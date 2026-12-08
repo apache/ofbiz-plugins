@@ -25,7 +25,142 @@ under the License.
         their own names. The entity engine creates the tables and adds the columns at start-up.</description>
     <version>1.0</version>
 
+    <!-- ================================================================================================
+         Requirement pegging: which demand a requirement proposed by an MRP run serves, one row per requirement and
+         demand, written by the run that proposed the requirement, in either mode. An approved requirement keeps the
+         rows of the run that proposed it.
+
+         The demand is named by its MRP event type and whichever identity applies to it: a sales order item in a
+         ship group, a production run whose components it needs, an approved requirement whose components it
+         needs, or a sales forecast line. Minimum stock needs no identity: its type, REQUIRED_MRP, says it.
+         ================================================================================================ -->
+    <entity entity-name="RequirementPegging" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="A demand a requirement proposed by MRP serves, and how that demand fared">
+        <field name="requirementId" type="id"/>
+        <field name="peggingSeqId" type="id"/>
+        <field name="mrpId" type="id"><description>The MRP run that proposed the requirement and wrote this row.</description></field>
+        <field name="mrpEventTypeId" type="id"><description>FK to MrpEventType: the type of the demand served, a type of class Demand (MRP_EVTC_DEMAND).</description></field>
+        <field name="orderId" type="id"><description>For a sales order demand: the order.</description></field>
+        <field name="shipGroupSeqId" type="id"><description>For a sales order demand: the ship group, since an order item is planned per ship group.</description></field>
+        <field name="orderItemSeqId" type="id"><description>For a sales order demand: the order item.</description></field>
+        <field name="workEffortId" type="id"><description>For the components of a production run: the production run.</description></field>
+        <field name="fromRequirementId" type="id"><description>For the components of an approved requirement: that requirement.</description></field>
+        <field name="salesForecastId" type="id"><description>For a sales forecast demand: the forecast.</description></field>
+        <field name="salesForecastDetailId" type="id"><description>For a sales forecast demand: the forecast line.</description></field>
+        <field name="parentRequirementId" type="id"><description>The requirement one bill of materials level up, for the same demand in the same run; when the level above is not stocked at the facility, the nearest stocked level above it. Empty at the demand's own product.</description></field>
+        <field name="quantity" type="fixed-point"><description>This demand's share of the requirement, net of the stock given to it. What a supplier minimum, a minimum lot or a rounding multiple adds is not pegged.</description></field>
+        <field name="idealRequiredByDate" type="date-time"><description>When this demand needs this level: its own due date at its own product, the start of the operation that consumes it at a component.</description></field>
+        <field name="isLate" type="indicator"><description>Y when this level is available only after this demand's ideal required-by date.</description></field>
+        <field name="isShort" type="indicator"><description>Y when part of this demand's share cannot be supplied within the planning horizon; always unmetQuantity greater than 0.</description></field>
+        <field name="unmetQuantity" type="fixed-point"><description>The part of this demand's share that cannot be supplied within the planning horizon.</description></field>
+        <field name="planningSequenceNum" type="numeric"><description>The place of the demand in the order the run planned its demands.</description></field>
+        <prim-key field="requirementId"/>
+        <prim-key field="peggingSeqId"/>
+        <relation type="one" fk-name="REQPEG_REQ" rel-entity-name="Requirement">
+            <key-map field-name="requirementId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_MRPETYP" rel-entity-name="MrpEventType">
+            <key-map field-name="mrpEventTypeId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_OHDR" rel-entity-name="OrderHeader">
+            <key-map field-name="orderId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_OISG" rel-entity-name="OrderItemShipGroup">
+            <key-map field-name="orderId"/>
+            <key-map field-name="shipGroupSeqId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_OITM" rel-entity-name="OrderItem">
+            <key-map field-name="orderId"/>
+            <key-map field-name="orderItemSeqId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_WEFF" rel-entity-name="WorkEffort">
+            <key-map field-name="workEffortId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_FROMREQ" title="From" rel-entity-name="Requirement">
+            <key-map field-name="fromRequirementId" rel-field-name="requirementId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_SFCST" rel-entity-name="SalesForecast">
+            <key-map field-name="salesForecastId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_SFCSTDT" rel-entity-name="SalesForecastDetail">
+            <key-map field-name="salesForecastId"/>
+            <key-map field-name="salesForecastDetailId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_PARREQ" title="Parent" rel-entity-name="Requirement">
+            <key-map field-name="parentRequirementId" rel-field-name="requirementId"/>
+        </relation>
+    </entity>
+
+    <!-- What held a demand back at one level of its plan: every constraint met at that level, one row each. A
+         component's constraints are on the component's own pegging. Exactly one row of each demand's pegging in a
+         run is primary: the planner's main constraint for the demand, which may sit on a lower level's row. -->
+    <entity entity-name="RequirementPeggingConstraint" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="A constraint that held a pegged demand back at one level">
+        <field name="requirementId" type="id"/>
+        <field name="peggingSeqId" type="id"/>
+        <field name="constraintSeqId" type="id"/>
+        <field name="constraintReasonEnumId" type="id"><description>FK to Enumeration (MRP_CONSTRAINT): what held the demand back at this level - something that limited the quantity when it is short, otherwise something that made it late.</description></field>
+        <field name="constraintProductId" type="id"><description>The product the constraint is about: the level made on a work center, the component that could not be had or came late, the product shipped.</description></field>
+        <field name="constraintFixedAssetId" type="id"><description>The work center, for a capacity or calendar constraint.</description></field>
+        <field name="constraintCalendarId" type="id"><description>The calendar: the work center's for a capacity or calendar constraint, SUPPLIER for a lead time, the one the days to ship were walked through for shipping.</description></field>
+        <field name="isPrimary" type="indicator"><description>Y on the one row, among all of a demand's pegging in a run, that is the planner's main constraint for the demand.</description></field>
+        <prim-key field="requirementId"/>
+        <prim-key field="peggingSeqId"/>
+        <prim-key field="constraintSeqId"/>
+        <relation type="one" fk-name="REQPEGCN_REQPEG" rel-entity-name="RequirementPegging">
+            <key-map field-name="requirementId"/>
+            <key-map field-name="peggingSeqId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_RSN" title="ConstraintReason" rel-entity-name="Enumeration">
+            <key-map field-name="constraintReasonEnumId" rel-field-name="enumId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_PROD" title="Constraint" rel-entity-name="Product">
+            <key-map field-name="constraintProductId" rel-field-name="productId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_FA" title="Constraint" rel-entity-name="FixedAsset">
+            <key-map field-name="constraintFixedAssetId" rel-field-name="fixedAssetId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_CAL" title="Constraint" rel-entity-name="TechDataCalendar">
+            <key-map field-name="constraintCalendarId" rel-field-name="calendarId"/>
+        </relation>
+    </entity>
+
+    <!-- How the demands of each requirement fared, one row per requirement: late or short when any of them is, their
+         unmet quantities added up, and the earliest of their ideal dates. -->
+    <view-entity entity-name="RequirementPeggingSummary" package-name="org.apache.ofbiz.manufacturing.mrp">
+        <member-entity entity-alias="RP" entity-name="RequirementPegging"/>
+        <alias entity-alias="RP" name="requirementId" group-by="true"/>
+        <alias entity-alias="RP" name="isLate" function="max"/>
+        <alias entity-alias="RP" name="isShort" function="max"/>
+        <alias entity-alias="RP" name="unmetQuantity" function="sum"/>
+        <alias entity-alias="RP" name="idealRequiredByDate" function="min"/>
+    </view-entity>
+
+    <!-- A requirement with the summary of its pegging, so requirements can be found by whether a demand they serve is
+         late or short. A requirement with no pegging - made by hand, or before pegging existed - is listed with the
+         summary fields empty. -->
+    <view-entity entity-name="RequirementAndPeggingSummary" package-name="org.apache.ofbiz.manufacturing.mrp">
+        <member-entity entity-alias="R" entity-name="Requirement"/>
+        <member-entity entity-alias="RPS" entity-name="RequirementPeggingSummary"/>
+        <alias-all entity-alias="R"/>
+        <alias entity-alias="RPS" name="isLate"/>
+        <alias entity-alias="RPS" name="isShort"/>
+        <alias entity-alias="RPS" name="unmetQuantity"/>
+        <alias entity-alias="RPS" name="idealRequiredByDate"/>
+        <view-link entity-alias="R" rel-entity-alias="RPS" rel-optional="true">
+            <key-map field-name="requirementId"/>
+        </view-link>
+    </view-entity>
+
     <!-- ================ Fields, relations and indexes added to stock entities ================ -->
+
+    <extend-entity entity-name="MrpEventType">
+        <field name="eventTypeName" type="name"><description>Short business name of the type, such as Sales Order or Minimum Stock, shown where a planner picks or reads a type; screens fall back to description when it is empty.</description></field>
+        <field name="mrpEventClassEnumId" type="id"><description>FK to Enumeration (MRP_EVENT_CLASS): whether an event of this type is demand or supply, firm or proposed by MRP.</description></field>
+        <relation type="one" fk-name="MRPEVTYP_CLASS" title="MrpEventClass" rel-entity-name="Enumeration">
+            <key-map field-name="mrpEventClassEnumId" rel-field-name="enumId"/>
+        </relation>
+    </extend-entity>
 
     <extend-entity entity-name="MrpEvent">
         <!-- Marks which MRP mode (Constrained/Unconstrained) produced this planned event. -->
@@ -33,7 +168,9 @@ under the License.
     </extend-entity>
 
     <extend-entity entity-name="Requirement">
-        <!-- Originating MRP mode on the requirement produced by MRP. -->
+        <!-- Originating MRP mode on the requirement produced by MRP. How each demand it serves fared - late, short, held
+             back by what - is on its RequirementPegging rows, since one requirement can serve demands that fared
+             differently. -->
         <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this requirement.</description></field>
         <!-- Additive index to keep the mode-scoped re-initialization delete on an index range, not a table scan. -->
         <index name="REQ_MRPMODE_IDX">

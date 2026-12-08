@@ -19,11 +19,53 @@
     under the License.
 -->
 <resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="ManufacturingMrpIsLate">
+        <value xml:lang="en">Late</value>
+    </property>
+    <property key="ManufacturingMrpIsShort">
+        <value xml:lang="en">Short</value>
+    </property>
     <property key="ManufacturingMrpRequirementNotCreated">
         <value xml:lang="en">Could not create the requirement for ${productId}: ${errorString}</value>
     </property>
+    <property key="ManufacturingMrpIdealRequiredByDate">
+        <value xml:lang="en">Ideal Required By Date</value>
+    </property>
     <property key="ManufacturingMrpMode">
         <value xml:lang="en">MRP Mode</value>
+    </property>
+    <property key="ManufacturingMrpUnmetQuantity">
+        <value xml:lang="en">Unmet Qty</value>
+    </property>
+    <property key="ManufacturingMrpPeggingNotRecorded">
+        <value xml:lang="en">MRP could not record the pegging of the requirements for facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstraintIsPrimary">
+        <value xml:lang="en">Main Constraint</value>
+    </property>
+    <property key="ManufacturingMrpConstraintReason">
+        <value xml:lang="en">Constraint</value>
+    </property>
+    <property key="ManufacturingMrpConstraintWorkCenter">
+        <value xml:lang="en">Work Center</value>
+    </property>
+    <property key="ManufacturingMrpDemandType">
+        <value xml:lang="en">Demand Type</value>
+    </property>
+    <property key="ManufacturingMrpFromRequirement">
+        <value xml:lang="en">From Requirement</value>
+    </property>
+    <property key="ManufacturingMrpParentRequirement">
+        <value xml:lang="en">Parent Requirement</value>
+    </property>
+    <property key="ManufacturingMrpPegging">
+        <value xml:lang="en">Pegging</value>
+    </property>
+    <property key="ManufacturingMrpPeggingConstraints">
+        <value xml:lang="en">Pegging Constraints</value>
+    </property>
+    <property key="ManufacturingMrpPlanningSequence">
+        <value xml:lang="en">Planning Sequence</value>
     </property>
     <property key="MrpMasterPlanning">
         <value xml:lang="en">Master Planning</value>

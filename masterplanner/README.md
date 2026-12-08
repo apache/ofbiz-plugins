@@ -19,9 +19,10 @@ under the License.
 
 # Master Planner (masterplanner)
 
-This plugin adds Master Planner to Apache OFBiz: its own copy of the classic, Unconstrained MRP run. Requirement
-Pegging, which ties every proposed Requirement to the demands it serves, and an Order-by-Order, Constrained MRP that
-plans each demand in priority order against the machine time and material still left follow in later changes.
+This plugin adds Master Planner to Apache OFBiz: its own copy of the classic, Unconstrained MRP run, whose every
+proposed Requirement is pegged to the demands it serves, with the date the demand needed it, the date the plan can
+achieve, and whether it is Late. An Order-by-Order, Constrained MRP that plans each demand in priority order against
+the machine time and material still left follows in a later change.
 
 Stock MRP stays as shipped: the plugin has services, screens and labels of its own under its own names, and reads and
 writes the stock entities, adding fields of its own to some of them.
@@ -48,6 +49,8 @@ the database at start-up:
 - **Master Planner shell** (OFBIZ-13929, OFBIZ-13930): the plugin, its data model, the Supply Chain Planner
   application, and its own copy of the classic, Unconstrained MRP run, which plans as stock MRP does apart from the
   corrections of OFBIZ-13930. Run it from Run MRP, per facility.
+- **Requirement Pegging** (OFBIZ-13787): every Requirement the run proposes is pegged to the demands it serves, with
+  the lead time that made a demand Late. The plan itself is the classic one.
 
 ## Tests
 

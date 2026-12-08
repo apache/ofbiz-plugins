@@ -52,5 +52,7 @@ under the License.
         <attribute name="manufacturingFacilityId" type="String" mode="IN" optional="false"/>
         <attribute name="reInitialize" type="Boolean" mode="IN" optional="false"/>
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <!-- The demands written into each merged event, kept by name for executeMrp to peg its requirements to. -->
+        <attribute name="demandLedger" type="Object" mode="OUT" optional="true"/>
     </service>
 </services>

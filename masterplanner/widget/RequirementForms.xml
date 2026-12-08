@@ -63,9 +63,11 @@ under the License.
     <form name="ListRequirements" type="list" target="" title="" list-name="listIt" paginate-target="FindRequirements"
         odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
         <actions>
+            <!-- Through the summary of each requirement's pegging, so a requirement is shown late or short when a
+                 demand it serves is. -->
             <service service-name="performFind" result-map="result" result-map-list="listIt">
                 <field-map field-name="inputFields" from-field="requestParameters"/>
-                <field-map field-name="entityName" value="Requirement"/>
+                <field-map field-name="entityName" value="RequirementAndPeggingSummary"/>
                 <field-map field-name="orderBy" value="statusId"/>
                 <field-map field-name="viewIndex" from-field="viewIndex"/>
                 <field-map field-name="viewSize" from-field="viewSize"/>
@@ -100,9 +102,17 @@ under the License.
         <field name="requirementStartDate"><display/></field>
         <field name="requiredByDate"><display/></field>
         <field name="quantity" title="${uiLabelMap.CommonQuantity}"><display type="number" format="quantity"/></field>
-        <!-- The MRP mode that proposed it. -->
+        <!-- The MRP mode that proposed it, then how the demands it serves fared, as its pegging records. -->
         <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
             <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
+        </field>
+        <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}"><display/></field>
+        <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}"><display/></field>
+        <field name="unmetQuantity" title="${uiLabelMap.ManufacturingMrpUnmetQuantity}">
+            <display type="number" format="quantity"/>
+        </field>
+        <field name="idealRequiredByDate" title="${uiLabelMap.ManufacturingMrpIdealRequiredByDate}">
+            <display/>
         </field>
         <field name="facilityQuantityOnHandTotal"><display type="number" format="quantity"/></field>
         <field name="quantityOnHandTotal"><display type="number" format="quantity"/></field>
@@ -137,5 +147,61 @@ under the License.
                 <parameter param-name="requirementId" from-field="requirement.requirementId"/>
             </hyperlink>
         </field>
+    </form>
+    <!-- The demands a requirement proposed by an MRP run serves, and how each fared at its level. -->
+    <form name="ListRequirementPeggings" type="list" list-name="requirementPeggings" title=""
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="peggingSeqId"><display/></field>
+        <field name="planningSequenceNum" title="${uiLabelMap.ManufacturingMrpPlanningSequence}"><display/></field>
+        <field name="mrpEventTypeId" title="${uiLabelMap.ManufacturingMrpDemandType}">
+            <display-entity entity-name="MrpEventType" description="${eventTypeName}"/>
+        </field>
+        <field name="orderId" title="${uiLabelMap.OrderOrderId}" widget-style="buttontext" use-when="orderId!=null">
+            <hyperlink target-type="inter-app" description="${orderId}" target="/ordermgr/control/orderview">
+                <parameter param-name="orderId"/>
+            </hyperlink>
+        </field>
+        <field name="orderId" title="${uiLabelMap.OrderOrderId}" use-when="orderId==null"><display/></field>
+        <field name="shipGroupSeqId" title="${uiLabelMap.OrderShipGroup}"><display/></field>
+        <field name="orderItemSeqId"><display/></field>
+        <field name="workEffortId" title="${uiLabelMap.ManufacturingProductionRunId}"><display/></field>
+        <field name="fromRequirementId" title="${uiLabelMap.ManufacturingMrpFromRequirement}" widget-style="buttontext"
+                use-when="fromRequirementId!=null">
+            <hyperlink description="${fromRequirementId}" target="EditRequirement">
+                <parameter param-name="requirementId" from-field="fromRequirementId"/>
+            </hyperlink>
+        </field>
+        <field name="fromRequirementId" title="${uiLabelMap.ManufacturingMrpFromRequirement}" use-when="fromRequirementId==null">
+            <display/>
+        </field>
+        <field name="salesForecastId"><display/></field>
+        <field name="salesForecastDetailId"><display/></field>
+        <field name="parentRequirementId" title="${uiLabelMap.ManufacturingMrpParentRequirement}" widget-style="buttontext"
+                use-when="parentRequirementId!=null">
+            <hyperlink description="${parentRequirementId}" target="EditRequirement">
+                <parameter param-name="requirementId" from-field="parentRequirementId"/>
+            </hyperlink>
+        </field>
+        <field name="parentRequirementId" title="${uiLabelMap.ManufacturingMrpParentRequirement}"
+                use-when="parentRequirementId==null"><display/></field>
+        <field name="quantity" title="${uiLabelMap.CommonQuantity}"><display type="number" format="quantity"/></field>
+        <field name="idealRequiredByDate" title="${uiLabelMap.ManufacturingMrpIdealRequiredByDate}"><display/></field>
+        <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}"><display/></field>
+        <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}"><display/></field>
+        <field name="unmetQuantity" title="${uiLabelMap.ManufacturingMrpUnmetQuantity}">
+            <display type="number" format="quantity"/>
+        </field>
+    </form>
+    <!-- Every constraint met by the demands of a requirement at its level, the main one of a demand marked. -->
+    <form name="ListRequirementPeggingConstraints" type="list" list-name="requirementPeggingConstraints" title=""
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="peggingSeqId"><display/></field>
+        <field name="isPrimary" title="${uiLabelMap.ManufacturingMrpConstraintIsPrimary}"><display/></field>
+        <field name="constraintReasonEnumId" title="${uiLabelMap.ManufacturingMrpConstraintReason}">
+            <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
+        </field>
+        <field name="constraintProductId" title="${uiLabelMap.ProductProductId}"><display/></field>
+        <field name="constraintFixedAssetId" title="${uiLabelMap.ManufacturingMrpConstraintWorkCenter}"><display/></field>
+        <field name="constraintCalendarId" title="${uiLabelMap.ManufacturingCalendar}"><display/></field>
     </form>
 </forms>

@@ -23,11 +23,13 @@ import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.ofbiz.base.util.Debug;
 import org.apache.ofbiz.base.util.UtilDateTime;
@@ -58,6 +60,7 @@ public class MrpServices {
 
     private static final String MODULE = MrpServices.class.getName();
     private static final String RESOURCE = "ManufacturingUiLabels";
+    private static final String MRP_RESOURCE = "MasterPlannerUiLabels";
     /** The supplier preference that marks a product's main supplier. */
     static final String MAIN_SUPPLIER_PREF_ORDER_ID = "10_MAIN_SUPPL";
     /**
@@ -66,6 +69,43 @@ public class MrpServices {
      * nothing.
      */
     public static final String MODE_UNCONSTRAINED = "MRP_UNCONSTRAINED";
+    /** How many requirements' pegging rows a re-initialization reads and removes at once. */
+    private static final int PEGGING_DELETE_BATCH = 500;
+
+    /**
+     * Clears the pegging of the requirements a re-initialization deletes, before any of them is deleted: their own
+     * rows and the constraint rows under them go, and a row that survives - of an approved requirement - keeps its
+     * place and has its reference to a deleted requirement set to null.
+     *
+     * <p>Every row is cleared before any requirement goes, because a row of one deleted requirement can name
+     * another as its parent. The rows are read and removed in batches, so a large plan does not build one huge
+     * IN condition.</p>
+     */
+    static void removePegging(Delegator delegator, List<GenericValue> requirements)
+            throws GenericEntityException {
+        List<String> requirementIds = EntityUtil.getFieldListFromEntityList(requirements, "requirementId", true);
+        if (UtilValidate.isEmpty(requirementIds)) {
+            return;
+        }
+        Set<String> deleted = new HashSet<>(requirementIds);
+        for (int from = 0; from < requirementIds.size(); from += PEGGING_DELETE_BATCH) {
+            List<String> batch = requirementIds.subList(from, Math.min(from + PEGGING_DELETE_BATCH,
+                    requirementIds.size()));
+            for (String field : MrpPegging.REQUIREMENT_REFERENCES) {
+                for (GenericValue row : EntityQuery.use(delegator).from(MrpPegging.ENTITY)
+                        .where(EntityCondition.makeCondition(field, EntityOperator.IN, batch)).queryList()) {
+                    List<String> cleared = MrpPegging.referencesToClear(row, deleted);
+                    if (UtilValidate.isNotEmpty(cleared)) {
+                        cleared.forEach(clearedField -> row.set(clearedField, null));
+                        row.store();
+                    }
+                }
+            }
+            EntityCondition ofBatch = EntityCondition.makeCondition("requirementId", EntityOperator.IN, batch);
+            delegator.removeByCondition(MrpPegging.CONSTRAINT_ENTITY, ofBatch);
+            delegator.removeByCondition(MrpPegging.ENTITY, ofBatch);
+        }
+    }
 
     /**
      * Supplier lead time in days for a product, preferring the main supplier.
@@ -164,6 +204,8 @@ public class MrpServices {
         List<GenericValue> requirementStatus = new ArrayList<>();
         if (listResult != null) {
             try {
+                // An Unconstrained requirement carries pegs too, which must go before it can.
+                removePegging(delegator, listResult);
                 for (GenericValue tmpRequirement : listResult) {
                     listResultRoles.addAll(tmpRequirement.getRelated("RequirementRole", null, null, false));
                     requirementStatus.addAll(tmpRequirement.getRelated("RequirementStatus", null, null, false));
@@ -188,6 +230,7 @@ public class MrpServices {
         }
         if (listResult != null) {
             try {
+                removePegging(delegator, listResult);
                 for (GenericValue tempRequirement : listResult) {
                     requirementStatus.addAll(tempRequirement.getRelated("RequirementStatus", null, null, false));
                 }
@@ -200,6 +243,8 @@ public class MrpServices {
 
         Map<String, Object> parameters = null;
         List<GenericValue> resultList = null;
+        // Each demand written into a merged event is also kept by name, so the run can peg its requirements to them.
+        MrpUnconstrainedPegging.Ledger ledger = new MrpUnconstrainedPegging.Ledger();
         // ----------------------------------------
         // Loads all the approved sales order items and purchase order items
         // ----------------------------------------
@@ -272,6 +317,9 @@ public class MrpServices {
                 return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventProblemInitializing", UtilMisc.toMap(
                         "mrpEventTypeId", "SALES_ORDER_SHIP"), locale));
             }
+            ledger.addDemand(productId, requiredByDate, "SALES_ORDER_SHIP", eventQuantityTmp.negate(),
+                    MrpPegging.salesOrderLine(genericResult.getString("orderId"), genericResult.getString("shipGroupSeqId"),
+                            genericResult.getString("orderItemSeqId")));
         }
         // ----------------------------------------
         // Loads all the approved product requirements (po requirements)
@@ -423,6 +471,10 @@ public class MrpServices {
                 String productionFacilityId = genericResult.getString("facilityId");
                 InventoryEventPlannedServices.createOrUpdateMrpEvent(parameters, eventQuantityTmp, productionFacilityId, eventName, false,
                         delegator);
+                // Pegged to the production run itself, the header the task belongs to.
+                ledger.addDemand(productId, estimatedShipDate, "MANUF_ORDER_REQ", eventQuantityTmp.negate(),
+                        MrpPegging.productionRun(UtilValidate.isEmpty(genericResult.getString("workEffortParentId"))
+                                ? genericResult.getString("workEffortId") : genericResult.getString("workEffortParentId")));
             }
         } catch (GenericEntityException e) {
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventProblemInitializing", UtilMisc.toMap(
@@ -571,12 +623,16 @@ public class MrpServices {
                             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventProblemInitializing",
                                     UtilMisc.toMap("mrpEventTypeId", "SALES_FORECAST"), locale));
                         }
+                        ledger.addDemand(productId, customTimePeriod.getTimestamp("fromDate"), "SALES_FORECAST",
+                                eventQuantityTmp.negate(), MrpPegging.salesForecastLine(sfd.getString("salesForecastId"),
+                                        sfd.getString("salesForecastDetailId")));
                     }
                 }
             }
         }
         Map<String, Object> result = new HashMap<>();
         result.put(ModelService.RESPONSE_MESSAGE, ModelService.RESPOND_SUCCESS);
+        result.put("demandLedger", ledger);
         Debug.logInfo("return from initMrpEvent", MODULE);
         return result;
     }
@@ -667,6 +723,18 @@ public class MrpServices {
 
     public static void processBomComponent(String mrpId, GenericValue product, BigDecimal eventQuantity, Timestamp startDate,
                                            Map<String, Object> routingTaskStartDate, List<BOMNode> listComponent, String facilityId) {
+        processBomComponent(mrpId, product, eventQuantity, startDate, routingTaskStartDate, listComponent, facilityId, null);
+    }
+
+    /**
+     * As {@link #processBomComponent(String, GenericValue, BigDecimal, Timestamp, Map, List, String)}, also listing
+     * each component demand written, so the run can peg the components' requirements to the demands behind it.
+     *
+     * @param written where each component demand written is added; null when nobody needs them
+     */
+    static void processBomComponent(String mrpId, GenericValue product, BigDecimal eventQuantity, Timestamp startDate,
+            Map<String, Object> routingTaskStartDate, List<BOMNode> listComponent, String facilityId,
+            List<MrpUnconstrainedPegging.ComponentDemand> written) {
         // TODO : change the return type to boolean to be able to test if all is ok or if it have had a exception
         Delegator delegator = product.getDelegator();
 
@@ -687,6 +755,10 @@ public class MrpServices {
                     try {
                         InventoryEventPlannedServices.createOrUpdateMrpEvent(parameters, componentEventQuantity.negate(), facilityId, product.get(
                                 "productId") + ": " + eventDate, false, delegator);
+                        if (written != null) {
+                            written.add(new MrpUnconstrainedPegging.ComponentDemand(node.getProduct().getString("productId"),
+                                    eventDate, componentEventQuantity));
+                        }
                     } catch (GenericEntityException e) {
                         Debug.logError("Error : findOne(\"MrpEvent\", parameters) =" + parameters + "--" + e.getMessage(), MODULE);
                         logMrpError(mrpId, node.getProduct().getString("productId"), facilityId,
@@ -793,6 +865,12 @@ public class MrpServices {
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpErrorRunningInitMrpEvents", UtilMisc.toMap(
                     "errorString", e.getMessage()), locale));
         }
+        // The pegging follows the netting below demand by demand. It only records which demands each proposed order
+        // serves: no quantity or date of the plan depends on it.
+        MrpUnconstrainedPegging.Ledger ledger = result.get("demandLedger") instanceof MrpUnconstrainedPegging.Ledger
+                ? (MrpUnconstrainedPegging.Ledger) result.get("demandLedger") : new MrpUnconstrainedPegging.Ledger();
+        MrpUnconstrainedPegging.Netting netting = null;
+        Set<String> primaryTaken = new HashSet<>();
         long bomLevel = 0;
         do {
             // Find all products in MrpEventView, ordered by bom and eventDate
@@ -824,6 +902,9 @@ public class MrpServices {
 
                 oldProductId = "";
                 int eventCount = 0;
+                // Phase A collects the level's proposed orders; Phase B, after this loop, schedules and creates them
+                // in the order collected.
+                List<PendingOrder> pendingOrders = new LinkedList<>();
                 for (GenericValue inventoryEventForMRP : listInventoryEventForMRP) {
                     eventCount++;
 
@@ -864,6 +945,7 @@ public class MrpServices {
                             minimumStock = BigDecimal.ZERO;
                             reorderQuantity = BigDecimal.ONE.negate();
                         }
+                        netting = new MrpUnconstrainedPegging.Netting(productId, stockTmp, minimumStock, now, ledger);
                         // -----------------------------------------------------
                         // The components are also loaded thru the configurator
                         Map<String, Object> serviceResponse = null;
@@ -890,6 +972,13 @@ public class MrpServices {
                         oldProductId = productId;
                     }
 
+                    // Read before the order below moves the event's date back.
+                    if (eventQuantity.signum() < 0) {
+                        netting.demand(ledger.take(productId, inventoryEventForMRP.getTimestamp("eventDate"),
+                                inventoryEventForMRP.getString("mrpEventTypeId"), eventQuantity.negate()));
+                    } else if (eventQuantity.signum() > 0) {
+                        netting.supply(eventQuantity);
+                    }
                     stockTmp = stockTmp.add(eventQuantity);
                     if (stockTmp.compareTo(minimumStock) < 0 && (eventQuantity.compareTo(BigDecimal.ZERO) < 0 || isLastEvent)) { // No need to
                         // create a supply event/requirement if the current event is not a demand and there are other events to process
@@ -953,46 +1042,79 @@ public class MrpServices {
                             }
                         }
 
-                        // calculate the ProposedOrder requirementStartDate and update the requirementStartDate object property.
-                        Map<String, Object> routingTaskStartDate = proposedOrder.calculateStartDate(mrpEventTypeId,
-                                facilityDaysToShip, supplierLeadTimeDays, routing, delegator, dispatcher, userLogin);
-                        if (isBuilt) {
-                            // process the product components
-                            processBomComponent(mrpId, product, proposedOrder.getQuantity(), proposedOrder.getRequirementStartDate(),
-                                    routingTaskStartDate, components, manufacturingFacilityId);
-                        }
-                        // create the  ProposedOrder (only if the product is warehouse managed), and the MrpEvent associated
-                        String requirementId = null;
-                        if (productFacility != null) {
-                            requirementId = proposedOrder.create(ctx, userLogin);
-                            // Record which MRP mode produced this requirement, so a plan can be attributed to (and
-                            // searched by) its mode and each mode's next run re-initializes only its own plan.
-                            stampRequirementMode(delegator, requirementId);
-                        }
-                        // Reported whether bought or made: a made product the facility does not stock otherwise left
-                        // the plan with a proposed receipt and nothing to say why no requirement stood behind it.
-                        if (UtilValidate.isEmpty(productFacility)) {
-                            logMrpError(mrpId, productId, now, notStockedMessage(facilityId), delegator);
-                        }
-                        String eventName = null;
-                        if (UtilValidate.isNotEmpty(requirementId)) {
-                            eventName = "*" + requirementId + " (" + proposedOrder.getRequirementStartDate() + ")*";
-                        }
-                        Map<String, Object> eventMap = UtilMisc.<String, Object>toMap("productId", product.getString("productId"),
-                                "mrpId", mrpId,
-                                "eventDate", eventDate,
-                                "mrpEventTypeId", (isBuilt ? "PROP_MANUF_O_RECP" : "PROP_PUR_O_RECP"));
-                        try {
-                            InventoryEventPlannedServices.createOrUpdateMrpEvent(eventMap, proposedOrder.getQuantity(), null,
-                                    eventName, (proposedOrder.getRequirementStartDate() != null
-                                            && proposedOrder.getRequirementStartDate().compareTo(now) < 0), delegator);
-                        } catch (GenericEntityException e) {
-                            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCreateOrUpdateEvent",
-                                    UtilMisc.toMap("parameters", parameters), locale));
-                        }
-                        //
+                        // Phase A: collect the proposed order and continue the material netting.
+                        pendingOrders.add(new PendingOrder(proposedOrder, product, productFacility, components, routing,
+                                isBuilt, mrpEventTypeId, facilityDaysToShip, supplierLeadTimeDays, eventDate,
+                                netting.order(proposedOrder.getQuantity())));
                         stockTmp = stockTmp.add(proposedOrder.getQuantity());
                     }
+                }
+                // Phase B: schedule and create the level's proposed orders (in the productId/eventDate order in
+                // which Phase A collected them). Component demand generated here feeds the next BOM level.
+                List<GenericValue> levelPegging = new LinkedList<>();
+                for (PendingOrder po : pendingOrders) {
+                    Map<String, Object> routingTaskStartDate = po.proposedOrder.calculateStartDate(po.mrpEventTypeId,
+                            po.facilityDaysToShip, po.supplierLeadTimeDays, po.routing, delegator, dispatcher, userLogin);
+                    List<MrpUnconstrainedPegging.ComponentDemand> componentDemands = new LinkedList<>();
+                    if (po.isBuilt) {
+                        // process the product components
+                        processBomComponent(mrpId, po.product, po.proposedOrder.getQuantity(),
+                                po.proposedOrder.getRequirementStartDate(), routingTaskStartDate, po.components,
+                                manufacturingFacilityId, componentDemands);
+                    }
+                    // create the ProposedOrder (only if the product is warehouse managed), and the MrpEvent associated
+                    String requirementId = null;
+                    if (po.productFacility != null) {
+                        requirementId = po.proposedOrder.create(ctx, userLogin);
+                        // Record which MRP mode produced this requirement, so a plan can be attributed to (and
+                        // searched by) its mode and each mode's next run re-initializes only its own plan.
+                        stampRequirementMode(delegator, requirementId);
+                    }
+                    // Reported whether bought or made: a made product the facility does not stock otherwise left
+                    // the plan with a proposed receipt and nothing to say why no requirement stood behind it.
+                    if (UtilValidate.isEmpty(po.productFacility)) {
+                        logMrpError(mrpId, po.product.getString("productId"), now, notStockedMessage(facilityId), delegator);
+                    }
+                    // The demands this order serves become the components' demands one level down, with this
+                    // requirement as their parent; the requirement itself is pegged to them.
+                    for (MrpUnconstrainedPegging.ComponentDemand componentDemand : componentDemands) {
+                        po.pegs.addComponentShares(ledger, componentDemand, requirementId);
+                    }
+                    if (UtilValidate.isNotEmpty(requirementId)) {
+                        for (MrpPegging.PegRow row : MrpUnconstrainedPegging.rowsFor(requirementId, po.pegs, mrpId,
+                                po.eventDate, po.proposedOrder.getRequirementStartDate(), now, primaryTaken)) {
+                            levelPegging.add(delegator.makeValue(MrpPegging.ENTITY, row.fields()));
+                            for (Map<String, Object> constraint : row.constraints()) {
+                                levelPegging.add(delegator.makeValue(MrpPegging.CONSTRAINT_ENTITY, constraint));
+                            }
+                        }
+                    }
+                    String eventName = null;
+                    if (UtilValidate.isNotEmpty(requirementId)) {
+                        eventName = "*" + requirementId + " (" + po.proposedOrder.getRequirementStartDate() + ")*";
+                    }
+                    Map<String, Object> eventMap = UtilMisc.<String, Object>toMap("productId", po.product.getString("productId"),
+                            "mrpId", mrpId,
+                            "eventDate", po.eventDate,
+                            "mrpEventTypeId", (po.isBuilt ? "PROP_MANUF_O_RECP" : "PROP_PUR_O_RECP"));
+                    try {
+                        InventoryEventPlannedServices.createOrUpdateMrpEvent(eventMap, po.proposedOrder.getQuantity(), null,
+                                eventName, (po.proposedOrder.getRequirementStartDate() != null
+                                        && po.proposedOrder.getRequirementStartDate().compareTo(now) < 0), delegator);
+                    } catch (GenericEntityException e) {
+                        return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCreateOrUpdateEvent",
+                                UtilMisc.toMap("parameters", po.product.getString("productId")), locale));
+                    }
+                }
+                try {
+                    for (GenericValue row : levelPegging) {
+                        delegator.create(row);
+                    }
+                } catch (GenericEntityException e) {
+                    // A failed write has already marked the transaction for rollback: stop with the reason.
+                    Debug.logError(e, "executeMrp: could not record the pegging for " + facilityId, MODULE);
+                    return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpPeggingNotRecorded",
+                            UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
                 }
             } else {
                 bomLevelWithNoEvent += 1;
@@ -1047,6 +1169,41 @@ public class MrpServices {
             }
         } catch (GenericEntityException e) {
             Debug.logWarning("Could not stamp the MRP mode on requirement " + requirementId + ": " + e.getMessage(), MODULE);
+        }
+    }
+
+    /**
+     * A proposed order collected during a BOM level's material netting (Phase A) and held until the level's
+     * scheduling/creation pass (Phase B).
+     */
+    private static final class PendingOrder {
+        private final ProposedOrder proposedOrder;
+        private final GenericValue product;
+        private final GenericValue productFacility;
+        private final List<BOMNode> components;
+        private final GenericValue routing;
+        private final boolean isBuilt;
+        private final String mrpEventTypeId;
+        private final int facilityDaysToShip;
+        private final int supplierLeadTimeDays;
+        private final Timestamp eventDate;
+        private final MrpUnconstrainedPegging.OrderPegs pegs;
+
+        PendingOrder(ProposedOrder proposedOrder, GenericValue product, GenericValue productFacility,
+                List<BOMNode> components, GenericValue routing, boolean isBuilt, String mrpEventTypeId,
+                int facilityDaysToShip, int supplierLeadTimeDays, Timestamp eventDate,
+                MrpUnconstrainedPegging.OrderPegs pegs) {
+            this.proposedOrder = proposedOrder;
+            this.product = product;
+            this.productFacility = productFacility;
+            this.components = components;
+            this.routing = routing;
+            this.isBuilt = isBuilt;
+            this.mrpEventTypeId = mrpEventTypeId;
+            this.facilityDaysToShip = facilityDaysToShip;
+            this.supplierLeadTimeDays = supplierLeadTimeDays;
+            this.eventDate = eventDate;
+            this.pegs = pegs;
         }
     }
 }
