@@ -48,6 +48,14 @@ under the License.
         <field name="description"><text-find/></field>
         <field name="requirementStartDate" title="${uiLabelMap.OrderRequirementStartDate}"><date-find type="date"/></field>
         <field name="requiredByDate" title="${uiLabelMap.OrderRequirementByDate}"><date-find type="date"/></field>
+        <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Enumeration" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" operator="equals" value="MRP_MODE"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
         <field name="submitButton" title="${uiLabelMap.CommonFind}" widget-style="smallSubmit">
             <submit button-type="button"/>
         </field>
@@ -92,6 +100,10 @@ under the License.
         <field name="requirementStartDate"><display/></field>
         <field name="requiredByDate"><display/></field>
         <field name="quantity" title="${uiLabelMap.CommonQuantity}"><display type="number" format="quantity"/></field>
+        <!-- The MRP mode that proposed it. -->
+        <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
+            <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
+        </field>
         <field name="facilityQuantityOnHandTotal"><display type="number" format="quantity"/></field>
         <field name="quantityOnHandTotal"><display type="number" format="quantity"/></field>
         <!-- A requirement's requests, its orders and its removal are Order's, so these links open Order. -->
@@ -117,6 +129,9 @@ under the License.
         <auto-fields-entity entity-name="Requirement" default-field-type="display"/>
         <field name="statusId"><display-entity entity-name="StatusItem"/></field>
         <field name="requirementTypeId"><display-entity entity-name="RequirementType"/></field>
+        <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
+            <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
+        </field>
         <field name="orderRequirementLink" title=" " widget-style="buttontext">
             <hyperlink target-type="inter-app" description="${uiLabelMap.OrderRequirement}" target="/ordermgr/control/EditRequirement">
                 <parameter param-name="requirementId" from-field="requirement.requirementId"/>

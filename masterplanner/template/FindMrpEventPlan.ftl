@@ -74,6 +74,18 @@ function lookupInventory() {
                     </td>
                   </tr>
                   <tr>
+                    <td width='20%' align='right' class="label">${uiLabelMap.ManufacturingMrpMode}</td>
+                    <td width='5%'>&nbsp;</td>
+                    <td>
+                      <select name="mrpModeEnumId">
+                        <option value="">${uiLabelMap.CommonAll}</option>
+                        <#list mrpModeOptions![] as mrpModeOption>
+                          <option value="${mrpModeOption.enumId}"<#if mrpModeOption.enumId == requestParameters.mrpModeEnumId!> selected="selected"</#if>>${mrpModeOption.get("description", locale)!mrpModeOption.enumId}</option>
+                        </#list>
+                      </select>
+                    </td>
+                  </tr>
+                  <tr>
                     <td width="20%" align="center" valign="top">&nbsp;</td>
                     <td width="5%">&nbsp;</td>
                     <td width="75%"> <a href="javascript:lookupInventory();" class="smallSubmit">&nbsp; ${uiLabelMap.CommonFind} &nbsp;</a></td>
@@ -136,6 +148,7 @@ document.lookupinventory.productId.focus();
           <td align="center">&nbsp;</td>
           <td align="right">${uiLabelMap.CommonQuantity}</td>
           <td align="right">${uiLabelMap.ManufacturingTotalQuantity}</td>
+          <td>${uiLabelMap.ManufacturingMrpMode}</td>
         </tr>
         <tr>
           <td colspan="8"><hr /></td>
@@ -212,6 +225,7 @@ document.lookupinventory.productId.focus();
               <td>&nbsp;</td>
               <td align="right">${inven.getString("quantity")}</td>
               <td align="right">${quantityAvailableAtDate!}</td>
+              <td><#if inven.mrpModeEnumId?has_content>${mrpModeDescriptions[inven.mrpModeEnumId]!inven.mrpModeEnumId}</#if></td>
             </tr>
             <#assign count=count+1>
            </#list>

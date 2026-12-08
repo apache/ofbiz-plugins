@@ -24,23 +24,30 @@ Pegging, which ties every proposed Requirement to the demands it serves, and an 
 plans each demand in priority order against the machine time and material still left follow in later changes.
 
 Stock MRP stays as shipped: the plugin has services, screens and labels of its own under its own names, and reads and
-writes the stock entities as they are.
+writes the stock entities, adding fields of its own to some of them.
 
 ## Before you install it
 
-Nothing outside the plugin needs changing.
+Nothing outside the plugin needs changing. It brings its own data model, which the entity engine adds to
+the database at start-up:
+
+- `entitydef/entitymodel.xml`: its own entities, and the fields, relations and indexes it adds to stock
+  entities with `extend-entity`, under their own names.
+- `data/MasterPlannerSeedData.xml`: its seed data.
 
 ## Install
 
 1. Put this directory in `plugins/masterplanner`.
-2. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
+2. Load the seed data: `./gradlew "ofbiz --load-data readers=seed"`.
+3. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
    Planner as its first module, under the Master Planning tab (running MRP and its results); later planning
    modules join it there. It uses the `MANUFACTURING` permissions.
 
 ## What it does
 
-- **Master Planner shell** (OFBIZ-13929): the plugin, the Supply Chain Planner application, and its own copy of
-  the classic, Unconstrained MRP run, which plans exactly as stock MRP does. Run it from Run MRP, per facility.
+- **Master Planner shell** (OFBIZ-13929, OFBIZ-13930): the plugin, its data model, the Supply Chain Planner
+  application, and its own copy of the classic, Unconstrained MRP run, which plans as stock MRP does apart from the
+  corrections of OFBIZ-13930. Run it from Run MRP, per facility.
 
 ## Tests
 

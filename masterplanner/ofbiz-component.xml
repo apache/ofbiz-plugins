@@ -22,7 +22,8 @@ under the License.
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-component.xsd">
     <!-- The engine plans with manufacturing's BOM and routing services, product's facilities and order's
-         requirements. -->
+         requirements. It brings its own data model: its entities, the fields it adds to stock entities, and its
+         seed data. -->
     <depends-on component-name="manufacturing"/>
     <depends-on component-name="product"/>
     <depends-on component-name="order"/>
@@ -31,6 +32,9 @@ under the License.
 
     <!-- place the config directory on the classpath to access configuration files -->
     <classpath type="dir" location="config"/>
+    <!-- Its own entities, and the fields, relations and indexes it adds to stock entities, names unchanged. -->
+    <entity-resource type="model" reader-name="main" loader="main" location="entitydef/entitymodel.xml"/>
+    <entity-resource type="data" reader-name="seed" loader="main" location="data/MasterPlannerSeedData.xml"/>
 
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
 

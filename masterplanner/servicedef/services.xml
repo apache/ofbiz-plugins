@@ -35,6 +35,15 @@ under the License.
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
         <attribute name="msgResult" type="List" mode="OUT" optional="false"/>
     </service>
+    <service name="createMrpRequirement" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpRequirementServices" invoke="createMrpRequirement" auth="true">
+        <description>Creates a requirement an MRP run proposes, with its first status written in line in the caller's
+            transaction, and assigns a purchase requirement to its supplier. Stock createRequirement writes the first
+            status after its transaction, by an async ECA, which a regenerative run can overtake.</description>
+        <implements service="requirementInterface"/>
+        <attribute name="requirementTypeId" type="String" mode="IN" optional="false"/>
+        <attribute name="requirementId" type="String" mode="OUT" optional="false"/>
+    </service>
     <service name="initUnconstrainedMrpEvents" engine="java"
             location="org.apache.ofbiz.masterplanner.MrpServices" invoke="initMrpEvents" auth="true">
         <description>Initialize data for the MRP</description>

@@ -58,6 +58,64 @@ public class MrpServices {
 
     private static final String MODULE = MrpServices.class.getName();
     private static final String RESOURCE = "ManufacturingUiLabels";
+    /** The supplier preference that marks a product's main supplier. */
+    static final String MAIN_SUPPLIER_PREF_ORDER_ID = "10_MAIN_SUPPL";
+    /**
+     * MRP modes, as seeded in the {@code MRP_MODE} enumeration. Named here rather than repeated as string
+     * literals so a rename is a single edit and a typo is a compile error instead of a plan that silently matches
+     * nothing.
+     */
+    public static final String MODE_UNCONSTRAINED = "MRP_UNCONSTRAINED";
+
+    /**
+     * Supplier lead time in days for a product, preferring the main supplier.
+     */
+    static int getSupplierProductLeadTimeDays(Delegator delegator, String productId, Timestamp effectiveDate)
+            throws GenericEntityException {
+        EntityQuery supplierProductQuery = EntityQuery.use(delegator)
+                .from("SupplierProduct")
+                .where("productId", productId)
+                .orderBy("availableFromDate", "supplierPrefOrderId", "partyId");
+        if (effectiveDate != null) {
+            supplierProductQuery.filterByDate(effectiveDate, "availableFromDate", "availableThruDate");
+        } else {
+            supplierProductQuery.filterByDate();
+        }
+
+        List<GenericValue> supplierProducts = supplierProductQuery.queryList();
+        if (UtilValidate.isEmpty(supplierProducts)) {
+            return 0;
+        }
+        GenericValue fallbackSupplierProduct = null;
+        for (GenericValue supplierProduct : supplierProducts) {
+            BigDecimal standardLeadTimeDays = supplierProduct.getBigDecimal("standardLeadTimeDays");
+            if (UtilValidate.isEmpty(standardLeadTimeDays)) {
+                continue;
+            }
+            if (MAIN_SUPPLIER_PREF_ORDER_ID.equals(supplierProduct.getString("supplierPrefOrderId"))) {
+                return standardLeadTimeDays.intValue();
+            }
+            if (fallbackSupplierProduct == null) {
+                fallbackSupplierProduct = supplierProduct;
+            }
+        }
+
+        return fallbackSupplierProduct != null
+                ? fallbackSupplierProduct.getBigDecimal("standardLeadTimeDays").intValue()
+                : 0;
+    }
+
+    /**
+     * Matches the rows belonging to an Unconstrained plan: this engine's own output, plus anything with no mode
+     * stamp (what it produced before mode stamping existed). Used both to re-initialize the plan and to read it
+     * back — the two must agree, or a run would plan against events it is not about to replace.
+     */
+    private static EntityCondition unconstrainedModeCondition() {
+        return EntityCondition.makeCondition(
+                EntityCondition.makeCondition("mrpModeEnumId", MODE_UNCONSTRAINED),
+                EntityOperator.OR,
+                EntityCondition.makeCondition("mrpModeEnumId", null));
+    }
 
     public static Map<String, Object> initMrpEvents(DispatchContext ctx, Map<String, ? extends Object> context) {
         Delegator delegator = ctx.getDelegator();
@@ -71,9 +129,12 @@ public class MrpServices {
         //Erases the old table for the moment and initializes it with the new orders,
         //Does not modify the old one now.
 
+        // Only this mode's plan: each MRP mode keeps its own plan, marked by mrpModeEnumId.
+        EntityCondition unconstrainedMode = unconstrainedModeCondition();
+
         List<GenericValue> listResult = null;
         try {
-            listResult = EntityQuery.use(delegator).from("MrpEvent").queryList();
+            listResult = EntityQuery.use(delegator).from("MrpEvent").where(unconstrainedMode).queryList();
         } catch (GenericEntityException e) {
             Debug.logError(e, "Error : findList(\"MrpEvent\", null, null, null, null, false)", MODULE);
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventFindError", locale));
@@ -91,8 +152,11 @@ public class MrpServices {
         List<GenericValue> listResultRoles = new LinkedList<>();
         try {
             listResult = EntityQuery.use(delegator).from("Requirement")
-                    .where("requirementTypeId", "PRODUCT_REQUIREMENT", "facilityId", facilityId,
-                            "statusId", "REQ_PROPOSED")
+                    .where(EntityCondition.makeCondition(
+                            EntityCondition.makeCondition("requirementTypeId", "PRODUCT_REQUIREMENT"),
+                            EntityCondition.makeCondition("facilityId", facilityId),
+                            EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
+                            unconstrainedMode))
                     .queryList();
         } catch (GenericEntityException e) {
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventFindError", locale));
@@ -113,8 +177,11 @@ public class MrpServices {
         }
         try {
             listResult = EntityQuery.use(delegator).from("Requirement")
-                    .where("requirementTypeId", "INTERNAL_REQUIREMENT", "facilityId", facilityId,
-                            "statusId", "REQ_PROPOSED")
+                    .where(EntityCondition.makeCondition(
+                            EntityCondition.makeCondition("requirementTypeId", "INTERNAL_REQUIREMENT"),
+                            EntityCondition.makeCondition("facilityId", facilityId),
+                            EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
+                            unconstrainedMode))
                     .queryList();
         } catch (GenericEntityException e) {
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventFindError", locale));
@@ -549,6 +616,14 @@ public class MrpServices {
         return ((BigDecimal) resultMap.get("quantityOnHandTotal"));
     }
 
+    /**
+     * What both engines record when supply is needed for a product the planned facility does not stock: without a
+     * {@code ProductFacility} row there, no requirement is raised for it.
+     */
+    static String notStockedMessage(String facilityId) {
+        return "No ProductFacility record for [" + facilityId + "]; no requirement created.";
+    }
+
     public static void logMrpError(String mrpId, String productId, String errorMessage, Delegator delegator) {
         logMrpError(mrpId, productId, null, UtilDateTime.nowTimestamp(), errorMessage, delegator);
     }
@@ -693,7 +768,6 @@ public class MrpServices {
         Timestamp eventDate = null;
         BigDecimal reorderQuantity = BigDecimal.ZERO;
         BigDecimal minimumStock = BigDecimal.ZERO;
-        int daysToShip = 0;
         List<BOMNode> components = null;
         boolean isBuilt = false;
         GenericValue routing = null;
@@ -730,6 +804,10 @@ public class MrpServices {
             } else {
                 filterByConditions = EntityCondition.makeCondition("billOfMaterialLevel", EntityOperator.EQUALS, bomLevel);
             }
+            // This pass must see ONLY its own mode's events: another mode's plan of record survives this run,
+            // and counting its events here would plan the same demand twice over.
+            filterByConditions = EntityCondition.makeCondition(filterByConditions, EntityOperator.AND,
+                    unconstrainedModeCondition());
             try {
                 listInventoryEventForMRP = EntityQuery.use(delegator).from("MrpEventView")
                         .where(filterByConditions)
@@ -777,15 +855,11 @@ public class MrpServices {
                         // days to ship is only relevant for sales order to plan for preparatory days to ship.  Otherwise MRP will push event dates
                         // for manufacturing parts
                         // as well and cause problems
-                        daysToShip = 0;
                         if (productFacility != null) {
                             reorderQuantity = (productFacility.getBigDecimal("reorderQuantity") != null ? productFacility.getBigDecimal(
                                     "reorderQuantity") : BigDecimal.ONE.negate());
                             minimumStock = (productFacility.getBigDecimal("minimumStock") != null ? productFacility.getBigDecimal("minimumStock")
                                     : BigDecimal.ZERO);
-                            if ("SALES_ORDER_SHIP".equals(inventoryEventForMRP.getString("mrpEventTypeId"))) {
-                                daysToShip = (productFacility.getLong("daysToShip") != null ? productFacility.getLong("daysToShip").intValue() : 0);
-                            }
                         } else {
                             minimumStock = BigDecimal.ZERO;
                             reorderQuantity = BigDecimal.ONE.negate();
@@ -863,9 +937,25 @@ public class MrpServices {
                         }
                         // #####################################################
 
+                        String mrpEventTypeId = inventoryEventForMRP.getString("mrpEventTypeId");
+                        int facilityDaysToShip = 0;
+                        if (productFacility != null && "SALES_ORDER_SHIP".equals(mrpEventTypeId)) {
+                            facilityDaysToShip = (productFacility.getLong("daysToShip") != null
+                                    ? productFacility.getLong("daysToShip").intValue() : 0);
+                        }
+                        int supplierLeadTimeDays = 0;
+                        if (!isBuilt && "SALES_ORDER_SHIP".equals(mrpEventTypeId)) {
+                            try {
+                                supplierLeadTimeDays = getSupplierProductLeadTimeDays(delegator, product.getString("productId"), eventDate);
+                            } catch (GenericEntityException e) {
+                                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCannotFindProductForEvent",
+                                        locale));
+                            }
+                        }
+
                         // calculate the ProposedOrder requirementStartDate and update the requirementStartDate object property.
-                        Map<String, Object> routingTaskStartDate = proposedOrder.calculateStartDate(daysToShip, routing, delegator, dispatcher,
-                                userLogin);
+                        Map<String, Object> routingTaskStartDate = proposedOrder.calculateStartDate(mrpEventTypeId,
+                                facilityDaysToShip, supplierLeadTimeDays, routing, delegator, dispatcher, userLogin);
                         if (isBuilt) {
                             // process the product components
                             processBomComponent(mrpId, product, proposedOrder.getQuantity(), proposedOrder.getRequirementStartDate(),
@@ -875,10 +965,14 @@ public class MrpServices {
                         String requirementId = null;
                         if (productFacility != null) {
                             requirementId = proposedOrder.create(ctx, userLogin);
+                            // Record which MRP mode produced this requirement, so a plan can be attributed to (and
+                            // searched by) its mode and each mode's next run re-initializes only its own plan.
+                            stampRequirementMode(delegator, requirementId);
                         }
-                        if (UtilValidate.isEmpty(productFacility) && !isBuilt) {
-                            logMrpError(mrpId, productId, now, "No ProductFacility record for [" + facilityId + "]; no requirement created.",
-                                    delegator);
+                        // Reported whether bought or made: a made product the facility does not stock otherwise left
+                        // the plan with a proposed receipt and nothing to say why no requirement stood behind it.
+                        if (UtilValidate.isEmpty(productFacility)) {
+                            logMrpError(mrpId, productId, now, notStockedMessage(facilityId), delegator);
                         }
                         String eventName = null;
                         if (UtilValidate.isNotEmpty(requirementId)) {
@@ -890,7 +984,8 @@ public class MrpServices {
                                 "mrpEventTypeId", (isBuilt ? "PROP_MANUF_O_RECP" : "PROP_PUR_O_RECP"));
                         try {
                             InventoryEventPlannedServices.createOrUpdateMrpEvent(eventMap, proposedOrder.getQuantity(), null,
-                                    eventName, (proposedOrder.getRequirementStartDate().compareTo(now) < 0), delegator);
+                                    eventName, (proposedOrder.getRequirementStartDate() != null
+                                            && proposedOrder.getRequirementStartDate().compareTo(now) < 0), delegator);
                         } catch (GenericEntityException e) {
                             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCreateOrUpdateEvent",
                                     UtilMisc.toMap("parameters", parameters), locale));
@@ -907,11 +1002,51 @@ public class MrpServices {
             // if there are 3 levels with no inventoryEvenPanned we stop
         } while (bomLevelWithNoEvent < 3);
 
+        // Stamp this run's output as Unconstrained, so a plan can be attributed to (and searched by) its run
+        // mode, and so the next run of each mode re-initializes only its own plan.
+        stampUnconstrainedMode(delegator, facilityId, mrpId);
+
         result = new HashMap<>();
         List<Object> msgResult = new LinkedList<>();
         result.put("msgResult", msgResult);
         result.put(ModelService.RESPONSE_MESSAGE, ModelService.RESPOND_SUCCESS);
         Debug.logInfo("return from executeMrp", MODULE);
         return result;
+    }
+
+    /**
+     * Mark the {@code MrpEvent}s this Unconstrained run produced with {@code MRP_UNCONSTRAINED}. Scoped to this
+     * run's {@code mrpId} and done once at the end, so the many classic event-creation call sites stay
+     * untouched. Requirements are stamped individually as they are created
+     * ({@link #stampRequirementMode}), which is precise: a bulk update by facility would also relabel
+     * proposed requirements this run did not create.
+     */
+    private static void stampUnconstrainedMode(Delegator delegator, String facilityId, String mrpId) {
+        try {
+            delegator.storeByCondition("MrpEvent", UtilMisc.toMap("mrpModeEnumId", MODE_UNCONSTRAINED),
+                    EntityCondition.makeCondition(
+                            EntityCondition.makeCondition("mrpId", mrpId),
+                            EntityCondition.makeCondition("mrpModeEnumId", null)));
+        } catch (GenericEntityException e) {
+            // The plan itself is already written; a missing mode stamp must not fail the run.
+            Debug.logWarning("Could not stamp the Unconstrained mode for facility " + facilityId + ": " + e.getMessage(), MODULE);
+        }
+    }
+
+    /** Stamp one requirement created by this Unconstrained run with its MRP mode. */
+    private static void stampRequirementMode(Delegator delegator, String requirementId) {
+        if (UtilValidate.isEmpty(requirementId)) {
+            return;
+        }
+        try {
+            GenericValue requirement = EntityQuery.use(delegator).from("Requirement")
+                    .where("requirementId", requirementId).queryOne();
+            if (requirement != null) {
+                requirement.set("mrpModeEnumId", MODE_UNCONSTRAINED);
+                requirement.store();
+            }
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Could not stamp the MRP mode on requirement " + requirementId + ": " + e.getMessage(), MODULE);
+        }
     }
 }
