@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements.  See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership.  The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+-->
+<resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="ManufacturingMrpIsLate">
+        <value xml:lang="en">Late</value>
+    </property>
+    <property key="ManufacturingMrpIsShort">
+        <value xml:lang="en">Short</value>
+    </property>
+    <property key="ManufacturingMrpRequirementNotCreated">
+        <value xml:lang="en">Could not create the requirement for ${productId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedDemandBeyondHorizon">
+        <value xml:lang="en">${count} demand(s) due after the planning horizon (${horizonEnd}) were left out of this run, the earliest due ${earliestDue}. A later run plans them, or lengthen the horizon to plan them now.</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedDemandFullyUnmet">
+        <value xml:lang="en">Demand fully unmet by capacity or material: ${quantity} of ${productId}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedEventRecordError">
+        <value xml:lang="en">Could not record the ${mrpEventTypeId} event for ${productId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedFacilityRequired">
+        <value xml:lang="en">A facility is required to run constrained MRP.</value>
+    </property>
+    <property key="ManufacturingMrpDatedFirstNo">
+        <value xml:lang="en">Undated demand first, within a priority class</value>
+    </property>
+    <property key="ManufacturingMrpDatedFirstYes">
+        <value xml:lang="en">Dated demand first, within a priority class</value>
+    </property>
+    <property key="ManufacturingMrpRule">
+        <value xml:lang="en">Planning Rule</value>
+    </property>
+    <property key="ManufacturingMrpRuleClone">
+        <value xml:lang="en">Clone Rule</value>
+    </property>
+    <property key="ManufacturingMrpRuleDatedDemand">
+        <value xml:lang="en">Dated Demand Order</value>
+    </property>
+    <property key="ManufacturingMrpRuleId">
+        <value xml:lang="en">Rule ID</value>
+    </property>
+    <property key="ManufacturingMrpRuleIdleCapacity">
+        <value xml:lang="en">Idle Capacity Use</value>
+    </property>
+    <property key="ManufacturingMrpRuleLadderAdd">
+        <value xml:lang="en">Rank a Demand Type</value>
+    </property>
+    <property key="ManufacturingMrpRuleDemandTypeNotPlanned">
+        <value xml:lang="en">Planning rule ${mrpRuleId} does not rank demand type ${demandTypeName} (${demandType}), so that type is not planned at ${facilityId}: ${count} demand(s) of it were left unplanned.</value>
+    </property>
+    <property key="ManufacturingMrpRuleNew">
+        <value xml:lang="en">New Planning Rule</value>
+    </property>
+    <property key="ManufacturingMrpRuleNotFound">
+        <value xml:lang="en">There is no planning rule ${mrpRuleId}.</value>
+    </property>
+    <property key="ManufacturingMrpRuleNewId">
+        <value xml:lang="en">New Rule ID</value>
+    </property>
+    <property key="ManufacturingMrpRuleSetting">
+        <value xml:lang="en">Setting</value>
+    </property>
+    <property key="ManufacturingMrpRuleSettings">
+        <value xml:lang="en">Settings</value>
+    </property>
+    <property key="ManufacturingMrpRules">
+        <value xml:lang="en">MRP Rules</value>
+    </property>
+    <property key="ManufacturingMrpRuleSettingUnknown">
+        <value xml:lang="en">${settingEnumId} is not an MRP rule setting.</value>
+    </property>
+    <property key="ManufacturingMrpRuleValueUnknown">
+        <value xml:lang="en">${settingValue} is not a valid value for ${settingEnumId}.</value>
+    </property>
+    <property key="ManufacturingMrpRuleValueNotHonoured">
+        <value xml:lang="en">${settingValue} cannot be honoured by this engine yet, so it may not be saved: splitting a job around a waiting order needs placement that does not exist.</value>
+    </property>
+    <property key="ManufacturingMrpRuleDemandTypeUnknown">
+        <value xml:lang="en">${settingValue} is not a demand type this engine plans, so ranking it would rank nothing.</value>
+    </property>
+    <property key="ManufacturingMrpRuleDemandTypeRanked">
+        <value xml:lang="en">${settingValue} is already ranked in this rule; a demand type may appear in the ladder once.</value>
+    </property>
+    <property key="ManufacturingMrpRuleEffectiveFrom">
+        <value xml:lang="en">Effective From</value>
+    </property>
+    <property key="ManufacturingMrpRuleEffectiveFromHelp">
+        <value xml:lang="en">When the change takes effect. Leave empty for now. Give several rows the same moment and they change together, so no run plans under a half-edited ladder.</value>
+    </property>
+    <property key="ManufacturingMrpRuleSettingsDatedHelp">
+        <value xml:lang="en">Settings are dated. A change ends the value in force and starts a new one, so a plan already made keeps the settings it was made under.</value>
+    </property>
+    <property key="ManufacturingMrpRuleSettingHistory">
+        <value xml:lang="en">Setting History</value>
+    </property>
+    <property key="ManufacturingMrpRuleCloneVariant">
+        <value xml:lang="en">Make a Variant of this Rule</value>
+    </property>
+    <property key="ManufacturingMrpRuleChangeInThePast">
+        <value xml:lang="en">A change cannot take effect in the past (${effectiveFromDate}): plans already made then read the settings as they were.</value>
+    </property>
+    <property key="ManufacturingMrpRuleSettingInUse">
+        <value xml:lang="en">A plan on record was made under rule ${mrpRuleId}, so its ${settingEnumId} setting can no longer be deleted; expire it instead, which keeps it as history.</value>
+    </property>
+    <property key="ManufacturingMrpRuleSettingEnded">
+        <value xml:lang="en">This ${settingEnumId} value ended at ${thruDate} and is kept as history; change the value in force instead.</value>
+    </property>
+    <property key="ManufacturingMrpRuleSettingEndsFirst">
+        <value xml:lang="en">This ${settingEnumId} value ends at ${thruDate}, before the change would take effect at ${effectiveFromDate}; change the value in force then instead.</value>
+    </property>
+    <property key="ManufacturingMrpRuleLadderRankMissing">
+        <value xml:lang="en">${settingValue} needs a sequence number: the number is its place in the ladder.</value>
+    </property>
+    <property key="ManufacturingMrpRuleLadderSequenceHelp">
+        <value xml:lang="en">Lower numbers are served first. Demand types given the same number share a priority, and their demands are served together by date. A demand type left out of the ladder is not planned under this rule; a rule with no ladder plans every type in the engine's order.</value>
+    </property>
+    <property key="ManufacturingMrpRuleFlagValueInvalid">
+        <value xml:lang="en">${settingEnumId} takes Y or N, not ${settingValue}.</value>
+    </property>
+    <property key="ManufacturingMrpRuleFromPick">
+        <value xml:lang="en">${facilityId}: planned under planning rule ${mrpRuleId}, picked for this run.</value>
+    </property>
+    <property key="ManufacturingMrpRuleFromGroupPick">
+        <value xml:lang="en">${facilityId}: planned under planning rule ${mrpRuleId}, picked for the whole run of facility group ${facilityGroupId}.</value>
+    </property>
+    <property key="ManufacturingMrpRuleFromFacilityDefault">
+        <value xml:lang="en">${facilityId}: planned under planning rule ${mrpRuleId}, the facility's default rule.</value>
+    </property>
+    <property key="ManufacturingMrpRuleFromGroupDefault">
+        <value xml:lang="en">${facilityId}: planned under planning rule ${mrpRuleId}, the default rule of facility group ${facilityGroupId}, as the facility has none of its own.</value>
+    </property>
+    <property key="ManufacturingMrpRuleFromNone">
+        <value xml:lang="en">${facilityId}: planned under no planning rule, as none was picked and no default rule is set: demand in the engine's own order, dated demand first, idle capacity fully used.</value>
+    </property>
+    <property key="ManufacturingMrpRuleNoDefaultWarning">
+        <value xml:lang="en">This facility has no default planning rule. Unless you pick one, it plans under none: demand in the engine's own order, dated demand first, idle capacity fully used.</value>
+    </property>
+    <property key="ManufacturingMrpRuleNotReadable">
+        <value xml:lang="en">The planning rules for facility ${facilityId} could not be read, so the run was stopped rather than planned under the wrong rule: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpRunHeaderNotRecorded">
+        <value xml:lang="en">The run for facility ${facilityId} could not record its run header, so its plan cannot be kept: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpRuleModeTakesNoRules">
+        <value xml:lang="en">Mode ${mrpModeEnumId} does not use planning rules, so no rule can be picked for it.</value>
+    </property>
+    <property key="ManufacturingMrpRuleRunOnlyHelp">
+        <value xml:lang="en">The facility's default rule is preselected. A rule picked here applies to this run only; scheduled runs use the default rule.</value>
+    </property>
+    <property key="ManufacturingMrpFacilityAndGroupExclusive">
+        <value xml:lang="en">Choose either a facility or a facility group, not both: facility ${facilityId} and facility group ${facilityGroupId} were both given.</value>
+    </property>
+    <property key="ManufacturingMrpGroupRunTakesMemberRules">
+        <value xml:lang="en">A facility group run takes the rule for the whole run in groupMrpRuleId and a member's in memberRuleIds; mrpRuleId cannot apply to group ${facilityGroupId}.</value>
+    </property>
+    <property key="ManufacturingMrpGroupRuleNeedsAGroup">
+        <value xml:lang="en">groupMrpRuleId applies only to a facility group run; facility ${facilityId} was named instead.</value>
+    </property>
+    <property key="ManufacturingMrpGroupRuleHelp">
+        <value xml:lang="en">Overrides every member's default rule for this run. A rule picked for a member below overrides this one.</value>
+    </property>
+    <property key="ManufacturingMrpMemberRuleHelp">
+        <value xml:lang="en">A rule picked for a member applies to it in this run only. A member with none picked plans under the rule shown with Not Picked. Scheduled runs use the default rules.</value>
+    </property>
+    <property key="ManufacturingMrpRuleEachMemberDefault">
+        <value xml:lang="en">Each member's default</value>
+    </property>
+    <property key="ManufacturingMrpRuleNotPicked">
+        <value xml:lang="en">Not Picked</value>
+    </property>
+    <property key="ManufacturingMrpMemberRulesNeedAGroup">
+        <value xml:lang="en">memberRuleIds applies only to a facility group run; facility ${facilityId} was named instead.</value>
+    </property>
+    <property key="ManufacturingMrpCycleMemberMustBeAFacility">
+        <value xml:lang="en">A run marked as part of MRP batch ${mrpBatchId} must name one facility, not group ${facilityGroupId}.</value>
+    </property>
+    <property key="ManufacturingMrpMemberRuleNotAMember">
+        <value xml:lang="en">Facility ${facilityId} was given a rule but is not a member of group ${facilityGroupId}.</value>
+    </property>
+    <property key="ManufacturingMrpGroupMemberFailed">
+        <value xml:lang="en">Planning ${facilityId}, member of ${facilityGroupId}, failed, so no plan in the group was changed: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpGroupMemberNoHeader">
+        <value xml:lang="en">the member wrote no MRP run header for mrpId ${mrpId}</value>
+    </property>
+    <property key="ManufacturingMrpGroupMemberPlanned">
+        <value xml:lang="en">${facilityId}: planned ${mrpModeEnumId} as ${mrpId}.</value>
+    </property>
+    <property key="ManufacturingMrpTransferTwoLevels">
+        <value xml:lang="en">Facility ${facilityId} is given more than one level by its facility groups (${levels}). A facility has one level, so the run was stopped before anything was planned.</value>
+    </property>
+    <property key="ManufacturingMrpTransferLaneAgainstLevels">
+        <value xml:lang="en">The lane from facility group ${facilityGroupId} (level ${level}) to ${facilityGroupIdTo} (level ${levelTo}) points against the levels and was ignored: its source is always planned before its destination.</value>
+    </property>
+    <property key="ManufacturingMrpTransferSourceWithoutLevel">
+        <value xml:lang="en">Facility ${facilityId} has no level, so it is planned first and cannot be a source for the other members of this run.</value>
+    </property>
+    <property key="ManufacturingMrpAssetLocatedElsewhere">
+        <value xml:lang="en">${facilityId} planned work on machine ${fixedAssetId}, which stands at ${locatedAtFacilityId}. It was planned on the machine's own calendar, so if both facilities use it, it may be over-committed; if they do not, correct the routing or the machine's location.</value>
+    </property>
+    <property key="ManufacturingMrpPoolLocationConflict">
+        <value xml:lang="en">Machine group ${fixedAssetId} and its members stand at different facilities (${locations}), so the group cannot be treated as one machine at one facility. Correct the location of the group or of its members.</value>
+    </property>
+    <property key="ManufacturingMrpFacilityGroupPlansEveryMember">
+        <value xml:lang="en">Plans every member of this group, one after another, each with its own plan. To plan one facility, choose it under Facility instead.</value>
+    </property>
+    <property key="ManufacturingMrpModeEachFacilityDefault">
+        <value xml:lang="en">Each facility's default</value>
+    </property>
+    <property key="ManufacturingMrpModeUnconstrainedByDefault">
+        <value xml:lang="en">Unconstrained (no default set)</value>
+    </property>
+    <property key="ManufacturingMrpRuleNotRead">
+        <value xml:lang="en">Not read in this mode</value>
+    </property>
+    <property key="ManufacturingMrpBatch">
+        <value xml:lang="en">MRP Batch</value>
+    </property>
+    <property key="ManufacturingMrpId">
+        <value xml:lang="en">MRP Run</value>
+    </property>
+    <property key="ManufacturingMrpGroupPlanNotCleared">
+        <value xml:lang="en">The plans of group ${facilityGroupId} could not be cleared: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpGroupPlanNotPublished">
+        <value xml:lang="en">Every member of ${facilityGroupId} was planned, but the new plans could not replace the previous ones, so no plan in the group was changed: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpCycleMemberNeedsGroupAndBatch">
+        <value xml:lang="en">A run of ${facilityId} as a member of a facility group run needs both the group (${facilityGroupId}) and the run's batch (${mrpBatchId}).</value>
+    </property>
+    <property key="ManufacturingMrpUnfinishedPlanNotRemoved">
+        <value xml:lang="en">The unfinished plan an earlier facility group run left for ${facilityId} could not be removed: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpPlansOfRecord">
+        <value xml:lang="en">Plans of Record</value>
+    </property>
+    <property key="ManufacturingMrpRuleOverridden">
+        <value xml:lang="en">Chosen Instead of Default</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedNoSalesDemand">
+        <value xml:lang="en">No sales-order demand found for ${facilityId}: approved order items must either have the ship group's facility set to this facility, or hold an inventory reservation against stock in it.</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedProductFacilityError">
+        <value xml:lang="en">Error reading the products stocked at facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedReInitError">
+        <value xml:lang="en">Error re-initializing the constrained plan for facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedShortDemand">
+        <value xml:lang="en">Short ${unmetQuantity} of ${requestedQuantity} for ${productId} due ${requiredByDate}; limited by ${bindingNode}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedBoundByCapacity">
+        <value xml:lang="en">${productId} (capacity)</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedBoundByMaterial">
+        <value xml:lang="en">${productId} (material)</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedBoundByDemand">
+        <value xml:lang="en">${productId} (demand)</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedFailed">
+        <value xml:lang="en">Constrained MRP failed: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedRequirementDescription">
+        <value xml:lang="en">Constrained MRP</value>
+    </property>
+    <property key="ManufacturingMrpIdealRequiredByDate">
+        <value xml:lang="en">Ideal Required By Date</value>
+    </property>
+    <property key="ManufacturingMrpPlanningHorizonDays">
+        <value xml:lang="en">Planning Horizon (Days)</value>
+    </property>
+    <property key="ManufacturingMrpPlanningHorizonDaysTooltip">
+        <value xml:lang="en">Constrained runs only: how far ahead capacity may be used. Empty = 180 days.</value>
+    </property>
+    <property key="ManufacturingMrpMode">
+        <value xml:lang="en">MRP Mode</value>
+    </property>
+    <property key="ManufacturingMrpUnmetQuantity">
+        <value xml:lang="en">Unmet Qty</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedPeggingNotRecorded">
+        <value xml:lang="en">Constrained MRP could not record the pegging of the requirements for facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpPeggingNotRecorded">
+        <value xml:lang="en">MRP could not record the pegging of the requirements for facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstraintIsPrimary">
+        <value xml:lang="en">Main Constraint</value>
+    </property>
+    <property key="ManufacturingMrpConstraintReason">
+        <value xml:lang="en">Constraint</value>
+    </property>
+    <property key="ManufacturingMrpConstraintWorkCenter">
+        <value xml:lang="en">Work Center</value>
+    </property>
+    <property key="ManufacturingMrpDemandType">
+        <value xml:lang="en">Demand Type</value>
+    </property>
+    <property key="ManufacturingMrpFromRequirement">
+        <value xml:lang="en">From Requirement</value>
+    </property>
+    <property key="ManufacturingMrpParentRequirement">
+        <value xml:lang="en">Parent Requirement</value>
+    </property>
+    <property key="ManufacturingMrpPegging">
+        <value xml:lang="en">Pegging</value>
+    </property>
+    <property key="ManufacturingMrpPeggingConstraints">
+        <value xml:lang="en">Pegging Constraints</value>
+    </property>
+    <property key="ManufacturingMrpPlanningSequence">
+        <value xml:lang="en">Planning Sequence</value>
+    </property>
+    <property key="MrpMasterPlanning">
+        <value xml:lang="en">Master Planning</value>
+    </property>
+    <property key="MrpPlanningSetup">
+        <value xml:lang="en">Planning Setup</value>
+    </property>
+    <property key="MrpApplication">
+        <value xml:lang="en">Supply Chain Planner</value>
+    </property>
+    <!-- Facility, facility group and product planning screens. -->
+    <property key="FormFieldTitle_facilityGroupIdTo">
+        <value xml:lang="en">Facility Group ID To</value>
+    </property>
+    <property key="MrpFacilityGroupLevel">
+        <value xml:lang="en">Facility Group Level</value>
+    </property>
+    <property key="MrpFacilityGroupLevelHelp">
+        <value xml:lang="en">Where the group sits in the supply network: 0 is the most upstream. A group run plans its members highest level first, and a lane runs from a group to one of the same or a higher level. Empty for a group that is not part of the network.</value>
+    </property>
+    <property key="MrpFacilityGroupPlanning">
+        <value xml:lang="en">Facility Group Planning</value>
+    </property>
+    <property key="MrpFacilityPlanning">
+        <value xml:lang="en">Facility Planning</value>
+    </property>
+    <property key="MrpProductPlanning">
+        <value xml:lang="en">Product Planning</value>
+    </property>
+    <property key="PageTitleEditProductFacilityAssocs">
+        <value xml:lang="en">Edit Product Facility Associations</value>
+    </property>
+    <property key="ProductAddFacilityAssoc">
+        <value xml:lang="en">Add Facility Association</value>
+    </property>
+    <property key="ProductAddFacilityGroupAssoc">
+        <value xml:lang="en">Add Facility Group Association</value>
+    </property>
+    <property key="ProductAddProductFacilityAssoc">
+        <value xml:lang="en">Add Product Facility Association</value>
+    </property>
+    <property key="ProductFacilityAssocSequenceNumTooltip">
+        <value xml:lang="en">Lower numbers are tried first; an empty number comes last. MRP transfers on a facility association only when no facility group association leads to its Facility ID To.</value>
+    </property>
+    <property key="ProductFacilityAssocTransitTimeTooltip">
+        <value xml:lang="en">Whole days of carriage from the Facility to the Facility ID To, not counting the Facility's own days to ship. Empty means zero. MRP uses it for this pair of facilities whichever association allowed the transfer.</value>
+    </property>
+    <property key="ProductFacilityAssociations">
+        <value xml:lang="en">Facility Associations</value>
+    </property>
+    <property key="ProductFacilityDefaultMrpMode">
+        <value xml:lang="en">Default MRP Mode</value>
+    </property>
+    <property key="ProductFacilityDefaultMrpModeHelp">
+        <value xml:lang="en">The mode an MRP run of this facility plans in when none is picked for the run. Empty: Unconstrained, as MRP plans today.</value>
+    </property>
+    <property key="ProductFacilityDefaultMrpRule">
+        <value xml:lang="en">Default Planning Rule</value>
+    </property>
+    <property key="ProductFacilityDefaultMrpRuleHelp">
+        <value xml:lang="en">The rule a Constrained MRP run of this facility uses when none is picked for the run. Empty: no rule, the engine's own demand order.</value>
+    </property>
+    <property key="ProductFacilityGroupAssocSequenceNumTooltip">
+        <value xml:lang="en">Lower numbers are tried first; an empty number comes last. Associations to the same Facility Group ID To that share a number are tried together.</value>
+    </property>
+    <property key="ProductFacilityGroupAssociations">
+        <value xml:lang="en">Facility Group Associations</value>
+    </property>
+    <property key="ProductFacilityGroupDefaultMrpRuleHelp">
+        <value xml:lang="en">In a Constrained MRP run of this group, the rule of a member that has no default rule of its own and for which none is picked. Not used when a member is run on its own or with another group.</value>
+    </property>
+    <property key="ProductProductFacilityAssocSequenceNumTooltip">
+        <value xml:lang="en">Lower numbers are tried first; an empty number comes last. For this product, its associations to a Facility ID To replace every other association to that facility.</value>
+    </property>
+    <property key="ProductTransitTimeDays">
+        <value xml:lang="en">Transit Time (days)</value>
+    </property>
+</resource>
