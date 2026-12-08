@@ -56,8 +56,8 @@ if (lookupFlag) {
         andExprs.add(EntityCondition.makeCondition('productId', EntityOperator.EQUALS, productId))
     }
 
-    // Filter by the MRP mode that produced the events, so each mode's plan can be reviewed on its own
-    // (each mode's plan is kept until its own next run).
+    // Filter by the MRP mode that produced the events, so a Constrained plan can be reviewed
+    // independently of an Unconstrained one (each mode's plan is kept until its own next run).
     mrpModeEnumId = parameters.mrpModeEnumId
     if (mrpModeEnumId) {
         paramList = paramList + '&mrpModeEnumId=' + mrpModeEnumId
@@ -67,9 +67,9 @@ if (lookupFlag) {
     // so both stay out of the event rows.
     andExprs.add(EntityCondition.makeCondition('mrpEventTypeId', EntityOperator.NOT_EQUAL, 'INITIAL_QOH'))
     andExprs.add(EntityCondition.makeCondition('mrpEventTypeId', EntityOperator.NOT_EQUAL, 'ERROR'))
-    // Show REQUIRED_MRP (below-minimum demand) only when it carries an actual requirement: an event with a real
-    // (negative) quantity belongs in the plan, while the zero-quantity REQUIRED_MRP marker the classic engine
-    // writes stays hidden.
+    // Show REQUIRED_MRP (below-minimum demand) only when it carries an actual requirement: the constrained
+    // engine records the safety-stock demand there with a real (negative) quantity, so it belongs in the plan;
+    // the classic engine writes a zero-quantity REQUIRED_MRP marker, which stays hidden.
     andExprs.add(EntityCondition.makeCondition(
             EntityCondition.makeCondition('mrpEventTypeId', EntityOperator.NOT_EQUAL, 'REQUIRED_MRP'),
             EntityOperator.OR,

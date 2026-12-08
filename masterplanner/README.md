@@ -19,10 +19,11 @@ under the License.
 
 # Master Planner (masterplanner)
 
-This plugin adds Master Planner to Apache OFBiz: its own copy of the classic, Unconstrained MRP run, whose every
-proposed Requirement is pegged to the demands it serves, with the date the demand needed it, the date the plan can
-achieve, and whether it is Late. An Order-by-Order, Constrained MRP that plans each demand in priority order against
-the machine time and material still left follows in a later change.
+This plugin adds an Order-by-Order, Constrained MRP to Apache OFBiz, next to its own copy of the classic
+Unconstrained run. Each demand is planned in priority order, down its whole Bill of Materials, against the machine
+time and material still left, before the next demand gets its turn. Every proposed Requirement is pegged to the
+demands it serves, with the date the demand needed it, the date the plan can achieve, and whether it is Late or
+Short.
 
 Stock MRP stays as shipped: the plugin has services, screens and labels of its own under its own names, and reads and
 writes the stock entities, adding fields of its own to some of them.
@@ -36,22 +37,27 @@ the database at start-up:
   entities with `extend-entity`, under their own names.
 - `data/MasterPlannerSeedData.xml`: its seed data.
 
+What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
+facility's default MRP mode).
+
 ## Install
 
 1. Put this directory in `plugins/masterplanner`.
 2. Load the seed data: `./gradlew "ofbiz --load-data readers=seed"`.
 3. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
-   Planner as its first module, under the Master Planning tab (running MRP and its results); later planning
-   modules join it there. It uses the `MANUFACTURING` permissions.
+   Planner as its first module, under two tabs: Planning Setup (its settings for facilities, facility groups and
+   products) and Master Planning (running MRP and its results); later planning modules join it there. It uses the
+   `MANUFACTURING` permissions.
 
 ## What it does
 
-- **Master Planner shell** (OFBIZ-13929, OFBIZ-13930): the plugin, its data model, the Supply Chain Planner
-  application, and its own copy of the classic, Unconstrained MRP run, which plans as stock MRP does apart from the
-  corrections of OFBIZ-13930. Run it from Run MRP, per facility.
-- **Requirement Pegging** (OFBIZ-13787): every Requirement the run proposes is pegged to the demands it serves, with
-  the lead time that made a demand Late. The plan itself is the classic one.
+- **Constrained MRP** (OFBIZ-13462): books machine time against the working calendars and material against what is
+  on hand and on order, and records the achievable date next to the date each demand needed. Run it from Run MRP,
+  per facility, with the facility's default mode set on Facility Planning.
+- **Requirement Pegging** (OFBIZ-13787): every Requirement of both runs is pegged to the demands it serves, with the
+  main constraint that made a demand Late or Short. The Unconstrained plan itself is the classic one.
 
 ## Tests
 
-Unit tests: `./gradlew test`. The integration suites come with the Constrained run.
+Unit tests: `./gradlew test`. Integration suites: `./gradlew "ofbiz --test component=masterplanner"`, on a database loaded
+with the seed and demo data.

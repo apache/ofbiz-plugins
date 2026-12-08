@@ -102,7 +102,7 @@ under the License.
         <field name="requirementStartDate"><display/></field>
         <field name="requiredByDate"><display/></field>
         <field name="quantity" title="${uiLabelMap.CommonQuantity}"><display type="number" format="quantity"/></field>
-        <!-- The MRP mode that proposed it, then how the demands it serves fared, as its pegging records. -->
+        <!-- The MRP mode that proposed it, then how the demands it serves fared, which only a Constrained run pegs. -->
         <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
             <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
         </field>
@@ -148,7 +148,7 @@ under the License.
             </hyperlink>
         </field>
     </form>
-    <!-- The demands a requirement proposed by an MRP run serves, and how each fared at its level. -->
+    <!-- The demands a requirement proposed by a Constrained MRP run serves, and how each fared at its level. -->
     <form name="ListRequirementPeggings" type="list" list-name="requirementPeggings" title=""
         odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
         <field name="peggingSeqId"><display/></field>

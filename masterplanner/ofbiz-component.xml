@@ -38,6 +38,7 @@ under the License.
 
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
 
+
     <!-- No position: every free position next to Manufacturing is taken by a stock application. -->
     <webapp name="masterplanner"
         title="Supply Chain Planner"

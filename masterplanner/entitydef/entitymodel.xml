@@ -181,4 +181,9 @@ under the License.
         </index>
     </extend-entity>
 
+    <extend-entity entity-name="Facility">
+        <!-- The mode a run of this facility plans in when it names none. Set on Facility Planning; MRP only reads it. -->
+        <field name="defaultMrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): default MRP mode at this facility (null = Unconstrained).</description></field>
+    </extend-entity>
+
 </entitymodel>

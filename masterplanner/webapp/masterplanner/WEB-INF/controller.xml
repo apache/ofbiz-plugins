@@ -62,6 +62,19 @@ under the License.
         <response name="success" type="view" value="LookupProduct"/>
     </request-map>
 
+    <!-- Facility, facility group and product planning: the MRP fields the plugin adds to Facility and FacilityGroup,
+         saved through stock updateFacility and updateFacilityGroup, and the transfer lanes. -->
+    <request-map uri="EditFacilityPlanning">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditFacilityPlanning"/>
+    </request-map>
+    <request-map uri="updateFacilityPlanning">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacility"/>
+        <response name="success" type="view" value="EditFacilityPlanning"/>
+        <response name="error" type="view" value="EditFacilityPlanning"/>
+    </request-map>
+
     <!-- View Mappings -->
     <!-- The view the stock login renders once a user signs in on this application's own login page. -->
     <view-map name="main" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrp"/>
@@ -71,4 +84,5 @@ under the License.
     <view-map name="FindRequirements" type="screen" page="component://masterplanner/widget/RequirementScreens.xml#FindRequirements"/>
     <view-map name="EditRequirement" type="screen" page="component://masterplanner/widget/RequirementScreens.xml#EditRequirement"/>
     <view-map name="LookupProduct" type="screen" page="component://product/widget/catalog/LookupScreens.xml#LookupProduct"/>
+    <view-map name="EditFacilityPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityPlanning"/>
 </site-conf>

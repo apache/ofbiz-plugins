@@ -61,54 +61,19 @@ public class MrpServices {
     private static final String MODULE = MrpServices.class.getName();
     private static final String RESOURCE = "ManufacturingUiLabels";
     private static final String MRP_RESOURCE = "MasterPlannerUiLabels";
-    /** The supplier preference that marks a product's main supplier. */
+    /** Package-private so the Constrained engine picks the same preferred supplier rather than re-defining it. */
     static final String MAIN_SUPPLIER_PREF_ORDER_ID = "10_MAIN_SUPPL";
     /**
      * MRP modes, as seeded in the {@code MRP_MODE} enumeration. Named here rather than repeated as string
      * literals so a rename is a single edit and a typo is a compile error instead of a plan that silently matches
      * nothing.
      */
+    public static final String MODE_CONSTRAINED = "MRP_CONSTRAINED";
     public static final String MODE_UNCONSTRAINED = "MRP_UNCONSTRAINED";
-    /** How many requirements' pegging rows a re-initialization reads and removes at once. */
-    private static final int PEGGING_DELETE_BATCH = 500;
 
     /**
-     * Clears the pegging of the requirements a re-initialization deletes, before any of them is deleted: their own
-     * rows and the constraint rows under them go, and a row that survives - of an approved requirement - keeps its
-     * place and has its reference to a deleted requirement set to null.
-     *
-     * <p>Every row is cleared before any requirement goes, because a row of one deleted requirement can name
-     * another as its parent. The rows are read and removed in batches, so a large plan does not build one huge
-     * IN condition.</p>
-     */
-    static void removePegging(Delegator delegator, List<GenericValue> requirements)
-            throws GenericEntityException {
-        List<String> requirementIds = EntityUtil.getFieldListFromEntityList(requirements, "requirementId", true);
-        if (UtilValidate.isEmpty(requirementIds)) {
-            return;
-        }
-        Set<String> deleted = new HashSet<>(requirementIds);
-        for (int from = 0; from < requirementIds.size(); from += PEGGING_DELETE_BATCH) {
-            List<String> batch = requirementIds.subList(from, Math.min(from + PEGGING_DELETE_BATCH,
-                    requirementIds.size()));
-            for (String field : MrpPegging.REQUIREMENT_REFERENCES) {
-                for (GenericValue row : EntityQuery.use(delegator).from(MrpPegging.ENTITY)
-                        .where(EntityCondition.makeCondition(field, EntityOperator.IN, batch)).queryList()) {
-                    List<String> cleared = MrpPegging.referencesToClear(row, deleted);
-                    if (UtilValidate.isNotEmpty(cleared)) {
-                        cleared.forEach(clearedField -> row.set(clearedField, null));
-                        row.store();
-                    }
-                }
-            }
-            EntityCondition ofBatch = EntityCondition.makeCondition("requirementId", EntityOperator.IN, batch);
-            delegator.removeByCondition(MrpPegging.CONSTRAINT_ENTITY, ofBatch);
-            delegator.removeByCondition(MrpPegging.ENTITY, ofBatch);
-        }
-    }
-
-    /**
-     * Supplier lead time in days for a product, preferring the main supplier.
+     * Supplier lead time in days for a product, preferring the main supplier. Package-private so the
+     * Constrained engine applies the same rule to its purchase requirements rather than duplicating it.
      */
     static int getSupplierProductLeadTimeDays(Delegator delegator, String productId, Timestamp effectiveDate)
             throws GenericEntityException {
@@ -169,7 +134,7 @@ public class MrpServices {
         //Erases the old table for the moment and initializes it with the new orders,
         //Does not modify the old one now.
 
-        // Only this mode's plan: each MRP mode keeps its own plan, marked by mrpModeEnumId.
+        // Only this mode's plan, so an Unconstrained run does not erase the Constrained plan of record.
         EntityCondition unconstrainedMode = unconstrainedModeCondition();
 
         List<GenericValue> listResult = null;
@@ -205,7 +170,7 @@ public class MrpServices {
         if (listResult != null) {
             try {
                 // An Unconstrained requirement carries pegs too, which must go before it can.
-                removePegging(delegator, listResult);
+                MrpConstrainedService.removePegging(delegator, listResult);
                 for (GenericValue tmpRequirement : listResult) {
                     listResultRoles.addAll(tmpRequirement.getRelated("RequirementRole", null, null, false));
                     requirementStatus.addAll(tmpRequirement.getRelated("RequirementStatus", null, null, false));
@@ -230,7 +195,7 @@ public class MrpServices {
         }
         if (listResult != null) {
             try {
-                removePegging(delegator, listResult);
+                MrpConstrainedService.removePegging(delegator, listResult);
                 for (GenericValue tempRequirement : listResult) {
                     requirementStatus.addAll(tempRequirement.getRelated("RequirementStatus", null, null, false));
                 }
@@ -471,7 +436,7 @@ public class MrpServices {
                 String productionFacilityId = genericResult.getString("facilityId");
                 InventoryEventPlannedServices.createOrUpdateMrpEvent(parameters, eventQuantityTmp, productionFacilityId, eventName, false,
                         delegator);
-                // Pegged to the production run itself, the header the task belongs to.
+                // Pegged to the production run itself, the header the task belongs to, as the Constrained run pegs it.
                 ledger.addDemand(productId, estimatedShipDate, "MANUF_ORDER_REQ", eventQuantityTmp.negate(),
                         MrpPegging.productionRun(UtilValidate.isEmpty(genericResult.getString("workEffortParentId"))
                                 ? genericResult.getString("workEffortId") : genericResult.getString("workEffortParentId")));
@@ -830,6 +795,42 @@ public class MrpServices {
                     locale));
         }
 
+        // Resolve the MRP mode: explicit parameter, else the facility default, else Unconstrained.
+        String mrpMode = (String) context.get("mrpMode");
+        if (UtilValidate.isEmpty(mrpMode)) {
+            try {
+                GenericValue facility = EntityQuery.use(delegator).from("Facility").where("facilityId", facilityId).queryOne();
+                if (facility != null) {
+                    mrpMode = facility.getString("defaultMrpModeEnumId");
+                }
+            } catch (GenericEntityException e) {
+                Debug.logWarning("Could not read defaultMrpModeEnumId for facility [" + facilityId + "]: " + e.getMessage(), MODULE);
+            }
+        }
+        // A Constrained run is handled by the order-based constrained engine, which resolves material and capacity
+        // together across all BOM and routing levels in one priority-ordered pass.
+        if (MODE_CONSTRAINED.equals(mrpMode)) {
+            Debug.logVerbose("executeMrp: delegating to the order-based constrained engine (executeConstrainedMrp)", MODULE);
+            try {
+                Map<String, Object> constrainedIn = UtilMisc.<String, Object>toMap("facilityId", facilityId,
+                        "userLogin", userLogin, "locale", locale);
+                if (context.get("planningHorizonDays") != null) {
+                    constrainedIn.put("planningHorizonDays", context.get("planningHorizonDays"));
+                }
+                Map<String, Object> constrainedResult = dispatcher.runSync("executeConstrainedMrp", constrainedIn);
+                if (ServiceUtil.isError(constrainedResult)) {
+                    return constrainedResult;
+                }
+                Map<String, Object> delegated = ServiceUtil.returnSuccess();
+                Object msgs = constrainedResult.get("msgResult");
+                delegated.put("msgResult", msgs != null ? msgs : new LinkedList<>());
+                delegated.put("timingMillis", constrainedResult.get("timingMillis"));
+                return delegated;
+            } catch (GenericServiceException e) {
+                return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpConstrainedFailed",
+                        UtilMisc.toMap("errorString", e.getMessage()), locale));
+            }
+        }
         int bomLevelWithNoEvent = 0;
         BigDecimal stockTmp = BigDecimal.ZERO;
         String oldProductId = null;
@@ -882,8 +883,8 @@ public class MrpServices {
             } else {
                 filterByConditions = EntityCondition.makeCondition("billOfMaterialLevel", EntityOperator.EQUALS, bomLevel);
             }
-            // This pass must see ONLY its own mode's events: another mode's plan of record survives this run,
-            // and counting its events here would plan the same demand twice over.
+            // This pass must see ONLY its own mode's events: a Constrained plan of record survives an Unconstrained
+            // run, and counting its events here would plan the same demand twice over.
             filterByConditions = EntityCondition.makeCondition(filterByConditions, EntityOperator.AND,
                     unconstrainedModeCondition());
             try {
