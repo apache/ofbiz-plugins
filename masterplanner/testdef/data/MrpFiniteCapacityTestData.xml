@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<!--
+    Finite-capacity MRP integration-test fixture.
+
+    A trimmed, self-contained slice of the skateboard manufacturing demo
+    (plugins/manufacturing-demo/data/ManufacturingMrpDemoData.xml) — same entity IDs and values —
+    reduced to just what the finite-capacity scheduling tests need: the plant, the AMC machine and its
+    5-day/8h calendar, the finished-good product, and its single-task routing on AMC. The company/party
+    and security bootstrap from the demo file are intentionally omitted so this loads standalone in a test.
+-->
+<entity-engine-xml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://ofbiz.apache.org/dtds/entity-engine-xml.xsd">
+
+    <!-- Production plant -->
+    <Facility facilityId="MFG_PLANT" facilityTypeId="PLANT" facilityName="Skateboard Manufacturing Plant"
+            defaultInventoryItemTypeId="NON_SERIAL_INV_ITEM"/>
+
+    <!-- AMC machine calendar: 5-day work week, 8h/day (28800000 ms). -->
+    <TechDataCalendarWeek calendarWeekId="CW_AMC_STD" description="Standard Work Week - 5 days, 8 hours/day"
+            mondayStartTime="08:30:00" mondayCapacity="28800000"
+            tuesdayStartTime="08:30:00" tuesdayCapacity="28800000"
+            wednesdayStartTime="08:30:00" wednesdayCapacity="28800000"
+            thursdayStartTime="08:30:00" thursdayCapacity="28800000"
+            fridayStartTime="08:30:00" fridayCapacity="28800000"/>
+    <TechDataCalendar calendarId="CAL_AMC" description="Production Calendar for AMC Machine" calendarWeekId="CW_AMC_STD"/>
+
+    <!-- AMC production machine at the plant -->
+    <FixedAsset fixedAssetId="AMC" fixedAssetTypeId="GROUP_EQUIPMENT" serialNumber="AMC-001"
+            locatedAtFacilityId="MFG_PLANT" calendarId="CAL_AMC"/>
+
+    <!-- Finished good -->
+    <Product productId="DCGAPSOSR12" productTypeId="FINISHED_GOOD" internalName="Skateboard Deck FG"
+            productName="Skateboard Deck FG" isVirtual="N" isVariant="N" billOfMaterialLevel="0"/>
+
+    <!-- Routing for the finished deck: apply transfer on AMC (300000 ms run + 900000 ms setup per the demo). -->
+    <WorkEffort workEffortId="MANUF10165" workEffortTypeId="ROUTING" currentStatusId="ROU_ACTIVE"
+            workEffortName="Apply Transfer to deck" description="Apply Transfer to deck"
+            quantityToProduce="0.000000" revisionNumber="1"/>
+    <WorkEffortGoodStandard workEffortId="MANUF10165" productId="DCGAPSOSR12"
+            workEffortGoodStdTypeId="ROU_PROD_TEMPLATE" fromDate="2024-01-01 00:00:00"/>
+    <WorkEffort workEffortId="MANUF10171" workEffortTypeId="ROU_TASK" currentStatusId="ROU_ACTIVE"
+            workEffortPurposeTypeId="ROU_ASSEMBLING" workEffortName="Apply Transfer to deck"
+            description="Apply Transfer to deck" fixedAssetId="AMC" revisionNumber="1"
+            estimatedMilliSeconds="300000" estimatedSetupMillis="900000"/>
+    <WorkEffortAssoc workEffortIdFrom="MANUF10165" workEffortIdTo="MANUF10171"
+            workEffortAssocTypeId="ROUTING_COMPONENT" sequenceNum="10" fromDate="2024-01-01 00:00:00"/>
+
+    <!-- MRP reorder parameters at the plant -->
+    <ProductFacility productId="DCGAPSOSR12" facilityId="MFG_PLANT" minimumStock="100.000000" reorderQuantity="1.000000"/>
+
+</entity-engine-xml>
