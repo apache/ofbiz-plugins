@@ -735,6 +735,51 @@ public class MrpServices {
     }
 
     /**
+     * The mode a run of this facility plans in: the one asked for, else the facility's own default mode.
+     *
+     * <p>Null means neither was set, which plans Unconstrained exactly as before the mode existed. Shared with
+     * the Run MRP screen so the screen offers rules for precisely the mode the run will use.</p>
+     */
+    public static String resolveMode(Delegator delegator, String facilityId, String requestedMode) {
+        if (UtilValidate.isNotEmpty(requestedMode)) {
+            return requestedMode;
+        }
+        try {
+            GenericValue facility = EntityQuery.use(delegator).from("Facility").where("facilityId", facilityId)
+                    .queryOne();
+            if (facility != null) {
+                return facility.getString("defaultMrpModeEnumId");
+            }
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Could not read defaultMrpModeEnumId for facility [" + facilityId + "]: "
+                    + e.getMessage(), MODULE);
+        }
+        return null;
+    }
+
+    /**
+     * Whether the engine planning in this mode reads the Default Years Offset.
+     *
+     * <p>Only the classic engine does: it dates a sales-order line carrying none of its ship dates that many years
+     * ahead. The constrained engine leaves such a line undated for the planning rule to place, so the offset would
+     * change nothing there, and the Run MRP screen does not offer it for a constrained run.</p>
+     */
+    public static boolean readsYearsOffset(String mrpMode) {
+        return !MODE_CONSTRAINED.equals(mrpMode);
+    }
+
+    /**
+     * Copy the named parameters into a nested service's input, leaving out any that were not given.
+     */
+    static void copyNonEmpty(Map<String, ? extends Object> from, Map<String, Object> to, String... names) {
+        for (String name : names) {
+            if (UtilValidate.isNotEmpty(from.get(name))) {
+                to.put(name, from.get(name));
+            }
+        }
+    }
+
+    /**
      * Launch the MRP.
      * <ul>
      * <li>PreConditions : none</li>
@@ -760,6 +805,12 @@ public class MrpServices {
         String manufacturingFacilityId = null;
         if (UtilValidate.isEmpty(facilityId) && UtilValidate.isEmpty(facilityGroupId)) {
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpFacilityNotAvailable", locale));
+        }
+        // A run names a facility or a facility group, never both. Scheduled jobs never see the screen that keeps the
+        // two apart, so the pair is refused here.
+        if (UtilValidate.isNotEmpty(facilityId) && UtilValidate.isNotEmpty(facilityGroupId)) {
+            return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpFacilityAndGroupExclusive",
+                    UtilMisc.toMap("facilityId", facilityId, "facilityGroupId", facilityGroupId), locale));
         }
         if (UtilValidate.isEmpty(facilityId)) {
             try {
@@ -795,17 +846,23 @@ public class MrpServices {
                     locale));
         }
 
-        // Resolve the MRP mode: explicit parameter, else the facility default, else Unconstrained.
-        String mrpMode = (String) context.get("mrpMode");
-        if (UtilValidate.isEmpty(mrpMode)) {
-            try {
-                GenericValue facility = EntityQuery.use(delegator).from("Facility").where("facilityId", facilityId).queryOne();
-                if (facility != null) {
-                    mrpMode = facility.getString("defaultMrpModeEnumId");
-                }
-            } catch (GenericEntityException e) {
-                Debug.logWarning("Could not read defaultMrpModeEnumId for facility [" + facilityId + "]: " + e.getMessage(), MODULE);
-            }
+        String mrpMode = resolveMode(delegator, facilityId, (String) context.get("mrpMode"));
+        // The rule is settled here, before an engine is chosen, so a pick the run cannot use is refused before any
+        // plan is touched. The constrained engine settles the same request again, and gets the same answer.
+        String requestedRuleId = (String) context.get("mrpRuleId");
+        MrpRuleInForce.SettledRule rule;
+        try {
+            rule = MrpRuleInForce.settle(delegator, mrpMode, facilityId, requestedRuleId);
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "executeMrp: could not read the planning rules for " + facilityId, MODULE);
+            return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpRuleNotReadable",
+                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
+        }
+        if (rule == null) {
+            String refusal = MrpRuleInForce.modeTakesRules(mrpMode) ? "ManufacturingMrpRuleNotFound"
+                    : "ManufacturingMrpRuleModeTakesNoRules";
+            return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, refusal, UtilMisc.toMap(
+                    "mrpRuleId", requestedRuleId, "facilityId", facilityId, "mrpModeEnumId", mrpMode), locale));
         }
         // A Constrained run is handled by the order-based constrained engine, which resolves material and capacity
         // together across all BOM and routing levels in one priority-ordered pass.
@@ -814,9 +871,12 @@ public class MrpServices {
             try {
                 Map<String, Object> constrainedIn = UtilMisc.<String, Object>toMap("facilityId", facilityId,
                         "userLogin", userLogin, "locale", locale);
-                if (context.get("planningHorizonDays") != null) {
-                    constrainedIn.put("planningHorizonDays", context.get("planningHorizonDays"));
-                }
+                // Everything this run was given travels with it: a parameter left out of this map is dropped
+                // without error.
+                copyNonEmpty(context, constrainedIn, "planningHorizonDays", "mrpName", "defaultYearsOffset");
+                // The pick as given rather than the rule settled from it, so the engine can report where its rule
+                // came from.
+                copyNonEmpty(context, constrainedIn, "mrpRuleId");
                 Map<String, Object> constrainedResult = dispatcher.runSync("executeConstrainedMrp", constrainedIn);
                 if (ServiceUtil.isError(constrainedResult)) {
                     return constrainedResult;

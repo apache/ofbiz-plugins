@@ -152,6 +152,73 @@ under the License.
         </view-link>
     </view-entity>
 
+    <!-- ================================================================================================
+         Planning rules: planning parameters as data rather than as constants.
+
+         NO rule is seeded and no facility has a default rule, and a run with no rule plans in the engine's own
+         order - which is what keeps an existing installation's results unchanged when it merely loads the new
+         reference data. A run uses the rule picked for it, else its facility's default rule
+         (Facility.defaultMrpRuleId).
+
+         Settings are dated, like the application. Changing one ends the row in force and starts a new one,
+         and a run reads the settings in force at its own start, so a rule can be corrected while it is in
+         use without rewriting what a plan already made under it read. Clone makes a different rule.
+         ================================================================================================ -->
+    <entity entity-name="MrpRule" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="A named set of MRP planning settings">
+        <field name="mrpRuleId" type="id"/>
+        <field name="ruleName" type="name"/>
+        <field name="description" type="description"/>
+        <prim-key field="mrpRuleId"/>
+    </entity>
+
+    <!-- One setting a rule carries, not a condition it is tested against: no row here is evaluated to decide
+         whether the rule applies - a run uses the rule picked for it or its facility's default. operatorEnumId is
+         for a future setting that compares, such as one asking whether a quantity is greater or less than
+         qualifierValue; no setting compares yet, so it is neither seeded nor shown on a screen. -->
+    <entity entity-name="MrpRuleSetting" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="One planning setting within a rule">
+        <field name="mrpRuleId" type="id"/>
+        <field name="mrpRuleSettingSeqId" type="id"/>
+        <field name="settingEnumId" type="id"><description>FK to Enumeration (MRP_RULE_SETTING): which setting this row carries.</description></field>
+        <field name="operatorEnumId" type="id"><description>Comparison operator where one applies; not meaningful for a row that is simply a member of a ranked list.</description></field>
+        <field name="settingValue" type="value"><description>The value: an Enumeration id for a setting whose name ends _ENUM, otherwise a scalar such as Y or N.</description></field>
+        <field name="qualifierValue" type="value"><description>A value that qualifies the setting's own value, such as the number of periods of an aggregation setting. What it holds, and how it is validated, is up to each setting.</description></field>
+        <field name="sequenceNum" type="numeric"><description>Rank within a multi-row setting, such as the demand priority ladder. Position decides the rank, not the number itself; types sharing a number share a rank.</description></field>
+        <field name="fromDate" type="date-time"><description>When this value takes effect; empty means it always has.</description></field>
+        <field name="thruDate" type="date-time"><description>When this value stopped applying: set when it was changed or expired, and never cleared, so the rows a plan read remain.</description></field>
+        <prim-key field="mrpRuleId"/>
+        <prim-key field="mrpRuleSettingSeqId"/>
+        <relation type="one" fk-name="MRPRULESET_RULE" rel-entity-name="MrpRule">
+            <key-map field-name="mrpRuleId"/>
+        </relation>
+    </entity>
+
+    <!-- What an MRP run was asked to do, kept for as long as its plan is the one of record. Its purpose is to
+         answer "which parameters and which rule produced the plan I am looking at", which is otherwise
+         unanswerable once planning parameters live in data. -->
+    <entity entity-name="MrpRun" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="One MRP run and the parameters it was given">
+        <field name="mrpId" type="id"><description>The run identifier the engine already stamps on every MrpEvent it writes.</description></field>
+        <field name="mrpName" type="name"/>
+        <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE). Decides which header a re-run replaces.</description></field>
+        <field name="planningHorizonDays" type="numeric"/>
+        <field name="startDatetime" type="date-time"><description>The engine's own reference moment - the value that anchors the fence and every clamped start date, not a separate insert timestamp.</description></field>
+        <field name="facilityId" type="id"/>
+        <field name="facilityGroupId" type="id"><description>Context when the run was one facility of a group.</description></field>
+        <field name="defaultYrsOffset" type="numeric"><description>The executeMrp defaultYearsOffset parameter this run was given.</description></field>
+        <field name="endDatetime" type="date-time"/>
+        <field name="mrpRuleId" type="id"><description>The planning rule the run used, recorded directly so provenance needs no dated join at read time.</description></field>
+        <field name="isRuleOverridden" type="indicator"><description>Y when the run used a rule other than the facility's default rule, N when it used that default, empty when it used no rule - so an audit can tell policy from a decision made on the day.</description></field>
+        <prim-key field="mrpId"/>
+        <relation type="one" fk-name="MRPRUN_FACILITY" rel-entity-name="Facility">
+            <key-map field-name="facilityId"/>
+        </relation>
+        <relation type="one" fk-name="MRPRUN_MRPRULE" rel-entity-name="MrpRule">
+            <key-map field-name="mrpRuleId"/>
+        </relation>
+    </entity>
+
     <!-- ================ Fields, relations and indexes added to stock entities ================ -->
 
     <extend-entity entity-name="MrpEventType">
@@ -168,10 +235,16 @@ under the License.
     </extend-entity>
 
     <extend-entity entity-name="Requirement">
-        <!-- Originating MRP mode on the requirement produced by MRP. How each demand it serves fared - late, short, held
-             back by what - is on its RequirementPegging rows, since one requirement can serve demands that fared
-             differently. -->
+        <!-- Originating MRP mode and planning rule on the requirement produced by MRP. The run header names the rule
+             too, but a header is replaced on every re-run while an approved requirement survives them, so the
+             requirement carries it itself - and no mrpId, which would point at a header the next run deletes. How each
+             demand it serves fared - late, short, held back by what - is on its RequirementPegging rows, since one
+             requirement can serve demands that fared differently. -->
         <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this requirement.</description></field>
+        <field name="mrpRuleId" type="id"><description>The planning rule the constrained run that proposed this requirement used; empty when it used none, and for an unconstrained run, which reads none. Read against the rule's settings as of the requirement's creation.</description></field>
+        <relation type="one" fk-name="REQ_MRPRULE" rel-entity-name="MrpRule">
+            <key-map field-name="mrpRuleId"/>
+        </relation>
         <!-- Additive index to keep the mode-scoped re-initialization delete on an index range, not a table scan. -->
         <index name="REQ_MRPMODE_IDX">
             <index-field name="facilityId"/>
@@ -182,8 +255,13 @@ under the License.
     </extend-entity>
 
     <extend-entity entity-name="Facility">
-        <!-- The mode a run of this facility plans in when it names none. Set on Facility Planning; MRP only reads it. -->
+        <!-- The mode and the planning rule a run of this facility uses when it names none. Set on Facility Planning;
+             MRP only reads them. -->
         <field name="defaultMrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): default MRP mode at this facility (null = Unconstrained).</description></field>
+        <field name="defaultMrpRuleId" type="id"><description>FK to MrpRule: the planning rule a Constrained MRP run of this facility uses when no rule is picked for the run. Empty means no rule: the engine's own demand order.</description></field>
+        <relation type="one" fk-name="FACILITY_MRPRULE" title="Default" rel-entity-name="MrpRule">
+            <key-map field-name="defaultMrpRuleId" rel-field-name="mrpRuleId"/>
+        </relation>
     </extend-entity>
 
 </entitymodel>

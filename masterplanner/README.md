@@ -38,13 +38,14 @@ the database at start-up:
 - `data/MasterPlannerSeedData.xml`: its seed data.
 
 What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
-facility's default MRP mode).
+facility's default MRP mode, default planning rule).
 
 ## Install
 
 1. Put this directory in `plugins/masterplanner`.
 2. Load the seed data: `./gradlew "ofbiz --load-data readers=seed"`.
-3. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
+3. Optionally load the demo data: `./gradlew "ofbiz --load-data readers=demo"`.
+4. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
    Planner as its first module, under two tabs: Planning Setup (its settings for facilities, facility groups and
    products) and Master Planning (running MRP and its results); later planning modules join it there. It uses the
    `MANUFACTURING` permissions.
@@ -56,6 +57,8 @@ facility's default MRP mode).
   per facility, with the facility's default mode set on Facility Planning.
 - **Requirement Pegging** (OFBIZ-13787): every Requirement of both runs is pegged to the demands it serves, with the
   main constraint that made a demand Late or Short. The Unconstrained plan itself is the classic one.
+- **Planning rules** (OFBIZ-13628): a named set of settings, e.g., the demand priority ladder and the use of idle
+  capacity, decides how a run plans, without any code change.
 
 ## Tests
 

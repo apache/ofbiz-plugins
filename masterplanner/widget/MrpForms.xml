@@ -25,12 +25,17 @@ under the License.
     <form name="RunMrp" type="single" target="runMrp" title=""
         header-row-style="header-row" default-table-style="basic-table">
         <field name="mrpName" title="${uiLabelMap.ManufacturingMrpName}"><text size="20"/></field>
-        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
+        <!-- Facility and Facility Group are alternatives: choosing one re-draws the form without the other, and
+             executeMrp refuses a request carrying both. Clearing the chosen one brings the other back. -->
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}" use-when="!facilityChosen"
+                event="onchange" action="javascript:(document.RunMrp.action = 'RunMrp'),(document.RunMrp.submit())">
             <drop-down allow-empty="true">
                 <entity-options entity-name="FacilityGroup" description="${facilityGroupName} [${facilityGroupId}]"/>
             </drop-down>
         </field>
-        <field name="facilityId" title="${uiLabelMap.ProductFacility}">
+        <!-- A new facility clears the rule, so the re-drawn form preselects that facility's own default. -->
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}" use-when="!groupChosen" event="onchange"
+                action="javascript:(document.RunMrp.mrpRuleId ? document.RunMrp.mrpRuleId.value = '' : null),(document.RunMrp.action = 'RunMrp'),(document.RunMrp.submit())">
             <drop-down allow-empty="true">
                 <!-- A plant that holds inventory can be planned too. -->
                 <entity-options entity-name="Facility" description="${facilityName} [${facilityId}]">
@@ -38,15 +43,32 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
-        <field name="defaultYearsOffset"><text size="5" default-value="1"/></field>
+        <!-- Only the classic engine reads the offset, so it is not offered when the effective mode is constrained. -->
+        <field name="defaultYearsOffset" use-when="showYearsOffset"><text size="5" default-value="1"/></field>
         <!-- Empty = use the facility's default MRP mode, else Unconstrained. -->
-        <field name="mrpMode" title="${uiLabelMap.ManufacturingMrpMode}">
+        <field name="mrpMode" title="${uiLabelMap.ManufacturingMrpMode}" event="onchange"
+                action="javascript:(document.RunMrp.action = 'RunMrp'),(document.RunMrp.submit())">
             <drop-down allow-empty="true">
                 <entity-options entity-name="Enumeration" key-field-name="enumId">
                     <entity-constraint name="enumTypeId" operator="equals" value="MRP_MODE"/>
                     <entity-order-by field-name="sequenceId"/>
                 </entity-options>
             </drop-down>
+        </field>
+        <!-- Shown only where the mode reads planning rules. Any rule may be picked; RunMrpRuleChoice.groovy
+             preselects the facility's default rule, and left empty the run uses that default too. -->
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" use-when="ruleOffered"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleRunOnlyHelp}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="MrpRule" key-field-name="mrpRuleId" description="${ruleName} [${mrpRuleId}]">
+                    <entity-order-by field-name="ruleName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <!-- A facility without a default plans under no rule unless one is picked, which the planner is told before
+             running. also-hidden="false" so the warning's text is not submitted. -->
+        <field name="noDefaultRule" title=" " use-when="ruleOffered &amp;&amp; facilityHasNoDefaultRule">
+            <display description="${uiLabelMap.ManufacturingMrpRuleNoDefaultWarning}" also-hidden="false"/>
         </field>
         <field name="planningHorizonDays" title="${uiLabelMap.ManufacturingMrpPlanningHorizonDays}"
                 tooltip="${uiLabelMap.ManufacturingMrpPlanningHorizonDaysTooltip}">
@@ -92,5 +114,19 @@ under the License.
         <field name="runtimeDataId"><hidden/></field>
         <field name="recurrenceInfoId"><hidden/></field>
         <field name="serviceName"><hidden/></field>
+    </grid>
+
+    <!-- The rule each plan of record was made under. The event list spans facilities and runs, so provenance is
+         shown per run header rather than per event row. -->
+    <grid name="ListMrpPlansOfRecord" list-name="plansOfRecord"
+            odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar">
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}"><display/></field>
+        <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
+            <display-entity entity-name="Enumeration" description="${description}" key-field-name="enumId"/>
+        </field>
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}"><display/></field>
+        <field name="isRuleOverridden" title="${uiLabelMap.ManufacturingMrpRuleOverridden}"><display/></field>
+        <field name="startDatetime" title="${uiLabelMap.CommonStartDateTime}"><display type="date-time"/></field>
+        <field name="endDatetime" title="${uiLabelMap.CommonEndDateTime}"><display type="date-time"/></field>
     </grid>
 </forms>

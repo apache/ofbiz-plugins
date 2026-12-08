@@ -30,6 +30,59 @@ under the License.
         <response name="success" type="view" value="RunMrp"/>
     </request-map>
 
+    <!-- MRP planning rules. An edit returns to EditMrpRule on error too, so a refused value is reported on the
+         page the planner was already on. -->
+    <request-map uri="FindMrpRule">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindMrpRule"/>
+    </request-map>
+    <request-map uri="EditMrpRule">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="createMrpRule">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createMrpRule"/>
+        <response name="success" type="view" value="FindMrpRule"/>
+        <response name="error" type="view" value="FindMrpRule"/>
+    </request-map>
+    <request-map uri="updateMrpRule">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateMrpRule"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="cloneMrpRule">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="cloneMrpRule"/>
+        <response name="success" type="view" value="FindMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="createMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="updateMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="expireMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="expireMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="deleteMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="deleteMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+
     <!-- MRP runs -->
     <request-map uri="RunMrp">
         <security https="true" auth="true"/>
@@ -78,6 +131,8 @@ under the License.
     <!-- View Mappings -->
     <!-- The view the stock login renders once a user signs in on this application's own login page. -->
     <view-map name="main" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrp"/>
+    <view-map name="FindMrpRule" type="screen" page="component://masterplanner/widget/MrpRuleScreens.xml#FindMrpRule"/>
+    <view-map name="EditMrpRule" type="screen" page="component://masterplanner/widget/MrpRuleScreens.xml#EditMrpRule"/>
     <view-map name="RunMrp" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrp"/>
     <view-map name="RunMrpGo" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrpGo"/>
     <view-map name="FindMrpEventPlan" type="screen" page="component://masterplanner/widget/MrpScreens.xml#FindMrpEventPlan"/>

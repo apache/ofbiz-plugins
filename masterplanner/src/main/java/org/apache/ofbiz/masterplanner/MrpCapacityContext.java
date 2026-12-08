@@ -70,6 +70,19 @@ public final class MrpCapacityContext {
     private final Map<String, Map<Integer, long[]>> weeklyPatternCache = new HashMap<>();
     /** Idle stretches held in front of orders waiting for parts, offered to later orders that fit whole. */
     private final List<IdleWindow> idleWindows = new ArrayList<>();
+    /**
+     * Whether a lower-priority order may take machine time held idle in front of an order waiting for parts.
+     *
+     * <p>True is what an absent {@code MRS_IDL_CAP_USE_ENUM} means, so a context nobody configures fills idle
+     * windows. False keeps strict demand priority: the window stays empty rather than serving a lower-priority
+     * order ahead of the one that is waiting.</p>
+     */
+    private boolean idleWindowFillingAllowed = true;
+
+    /** Set from the planning rule's {@code MRS_IDL_CAP_USE_ENUM}; see {@link #idleWindowFillingAllowed}. */
+    public void setIdleWindowFillingAllowed(boolean allowed) {
+        this.idleWindowFillingAllowed = allowed;
+    }
 
     /**
      * Package-private so the calendar arithmetic, which every date this class reports comes out of, can be
@@ -734,6 +747,11 @@ public final class MrpCapacityContext {
      */
     private OrderSchedule fillIdleWindow(List<TaskLoad> tasks, Map<String, Timestamp> starts,
             Timestamp requiredByDate) {
+        if (!idleWindowFillingAllowed) {
+            // MRP_CAPC_NONE: the window is held for the order that is waiting, and for nothing else. Idle
+            // time is accepted as the price of not serving a lower-priority demand ahead of a higher one.
+            return null;
+        }
         TaskLoad only = null;
         for (TaskLoad task : tasks) {
             if (!isTracked(task)) {
