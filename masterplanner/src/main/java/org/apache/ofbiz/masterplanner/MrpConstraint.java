@@ -38,4 +38,19 @@ public record MrpConstraint(String reasonEnumId, String productId, String fixedA
     static MrpConstraint leadTime(String productId, String calendarId) {
         return new MrpConstraint(LEAD_TIME, productId, null, calendarId);
     }
+
+    /**
+     * One work center of a level's routing, as the plan found it over the span that mattered: up to the need date
+     * for a level that is late, to the horizon's end for one that is short.
+     *
+     * @param fixedAssetId the work center
+     * @param calendarId the calendar its working time comes from
+     * @param works whether that calendar has any working time in the span; true for a span with no length, which no
+     *        closed day can have taken from the level
+     * @param full whether the time left free in the span is too little for the level's work on it
+     * @param booked whether work already booked on it took time the level's work needed: free, it would have offered
+     *        more of that work by then
+     */
+    public record WorkCenter(String fixedAssetId, String calendarId, boolean works, boolean full, boolean booked) {
+    }
 }
