@@ -100,7 +100,7 @@ under the License.
         <field name="peggingSeqId" type="id"/>
         <field name="constraintSeqId" type="id"/>
         <field name="constraintReasonEnumId" type="id"><description>FK to Enumeration (MRP_CONSTRAINT): what held the demand back at this level - something that limited the quantity when it is short, otherwise something that made it late.</description></field>
-        <field name="constraintProductId" type="id"><description>The product the constraint is about: the level made on a work center, the component that could not be had or came late, the product shipped.</description></field>
+        <field name="constraintProductId" type="id"><description>The product the constraint is about: the level made on a work center, the component that could not be had or came late, the product shipped or transferred.</description></field>
         <field name="constraintFixedAssetId" type="id"><description>The work center, for a capacity or calendar constraint.</description></field>
         <field name="constraintCalendarId" type="id"><description>The calendar: the work center's for a capacity or calendar constraint, SUPPLIER for a lead time, the one the days to ship were walked through for shipping.</description></field>
         <field name="isPrimary" type="indicator"><description>Y on the one row, among all of a demand's pegging in a run, that is the planner's main constraint for the demand.</description></field>

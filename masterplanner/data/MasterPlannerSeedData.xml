@@ -102,6 +102,11 @@ under the License.
     <FacilityAssocType facilityAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facilities"/>
     <FacilityGroupAssocType facilityGroupAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facility groups"/>
 
+    <!-- What held a demand back when a transfer could not cover it, recorded like the five MRP_CONSTRAINT values
+         OFBIZ-13462 seeds. Only where the facility has lanes for the product: with none, it
+         makes or buys the product, and what limits that is the constraint. -->
+    <Enumeration description="Transfer: the sources could not spare the stock, or the transit made it late" enumCode="TRANSFER" enumId="MRP_CNST_TRANSFER" enumTypeId="MRP_CONSTRAINT" sequenceId="06"/>
+
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>
 
