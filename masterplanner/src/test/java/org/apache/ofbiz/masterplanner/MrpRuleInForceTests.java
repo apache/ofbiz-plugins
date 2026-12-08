@@ -34,6 +34,8 @@ import org.junit.jupiter.api.Test;
 public class MrpRuleInForceTests {
 
     private static final String UNKNOWN_MODE = "MRP_NOT_A_MODE";
+    /** The facility group a run is for, in the group-run cases. */
+    private static final String RUN_GROUP = "RUN_GROUP";
 
     /** The constrained engine reads the three live settings, and a rule may carry only those. */
     @Test
@@ -125,13 +127,20 @@ public class MrpRuleInForceTests {
         assertEquals("N", rule.overriddenIndicator());
     }
 
-    /** A mode that reads no rule plans under none, whatever the facility's default, which is not even read. */
+    /** A mode that reads no rule plans under none, whatever the defaults, which are not even read. */
     @Test
-    public void aModeTakingNoRulesIgnoresTheDefault() throws Exception {
-        MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(MrpServices.MODE_UNCONSTRAINED, "FAC", null,
-                facilityId -> {
-                    throw new AssertionError("the default of " + facilityId + " was read");
-                });
+    public void aModeTakingNoRulesIgnoresTheDefaults() throws Exception {
+        MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(MrpServices.MODE_UNCONSTRAINED, "FAC", RUN_GROUP,
+                null, null, new NoDefaultMayBeRead());
+
+        assertEquals(MrpRuleInForce.RuleSource.NONE, rule.getSource());
+    }
+
+    /** Nor does a rule picked for the whole group run reach a member planned in such a mode. */
+    @Test
+    public void aModeTakingNoRulesIgnoresTheGroupPick() throws Exception {
+        MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(MrpServices.MODE_UNCONSTRAINED, "FAC", RUN_GROUP,
+                null, "GROUP_PICK", new NoDefaultMayBeRead());
 
         assertEquals(MrpRuleInForce.RuleSource.NONE, rule.getSource());
     }
@@ -145,12 +154,146 @@ public class MrpRuleInForceTests {
     /** The default read is the facility's own, by its id. */
     @Test
     public void theDefaultReadIsTheFacilitys() throws Exception {
-        assertEquals("FAC_RULE", MrpRuleInForce.settle(MrpServices.MODE_CONSTRAINED, "FAC", null,
-                facilityId -> "FAC".equals(facilityId) ? "FAC_RULE" : null).getMrpRuleId());
+        assertEquals("FAC_DEFAULT", MrpRuleInForce.settle(MrpServices.MODE_CONSTRAINED, "FAC", null, null, null,
+                new Defaults("FAC_DEFAULT", null)).getMrpRuleId());
+    }
+
+    /** In a group run, a rule picked for the whole run is used by a member nothing was picked for. */
+    @Test
+    public void aGroupPickIsUsedByAMemberWithNoPick() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleInGroup(null, "GROUP_PICK", "FAC_DEFAULT", "GROUP_DEFAULT");
+
+        assertEquals("GROUP_PICK", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.GROUP_PICK, rule.getSource());
+        assertEquals("Y", rule.overriddenIndicator(), "it overrides the member's default");
+    }
+
+    /** A rule picked for a member outranks the one picked for the whole run. */
+    @Test
+    public void aMemberPickOutranksTheGroupPick() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleInGroup("PICKED", "GROUP_PICK", "FAC_DEFAULT", "GROUP_DEFAULT");
+
+        assertEquals("PICKED", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.PICKED, rule.getSource());
+        assertEquals("Y", rule.overriddenIndicator());
+    }
+
+    /** With nothing picked, the member's own default outranks the group's: a facility's setting is its own. */
+    @Test
+    public void theFacilityDefaultOutranksTheGroupDefault() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleInGroup(null, null, "FAC_DEFAULT", "GROUP_DEFAULT");
+
+        assertEquals("FAC_DEFAULT", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.FACILITY_DEFAULT, rule.getSource());
+        assertEquals("N", rule.overriddenIndicator());
+    }
+
+    /** A member with no default of its own plans under the default of the group being run, not overridden. */
+    @Test
+    public void aMemberWithoutADefaultUsesTheGroupDefault() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleInGroup(null, null, null, "GROUP_DEFAULT");
+
+        assertEquals("GROUP_DEFAULT", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.GROUP_DEFAULT, rule.getSource());
+        assertEquals("N", rule.overriddenIndicator());
+    }
+
+    /** With nothing picked and no default anywhere, a member plans under none. */
+    @Test
+    public void aMemberWithNoRuleAnywhereUsesNone() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleInGroup(null, null, null, null);
+
+        assertEquals(MrpRuleInForce.RuleSource.NONE, rule.getSource());
+        assertNull(rule.overriddenIndicator());
+    }
+
+    /** Where the member has no default, a pick is measured against the group's default. */
+    @Test
+    public void aPickIsMeasuredAgainstTheGroupDefaultWhenTheMemberHasNone() throws Exception {
+        assertEquals("Y", settleInGroup("PICKED", null, null, "GROUP_DEFAULT").overriddenIndicator());
+        MrpRuleInForce.SettledRule same = settleInGroup("GROUP_DEFAULT", null, null, "GROUP_DEFAULT");
+        assertEquals(MrpRuleInForce.RuleSource.GROUP_DEFAULT,
+                same.getSource(),
+                "picking the rule that applies anyway is no choice");
+        assertEquals("N", same.overriddenIndicator());
+    }
+
+    /** A group pick that is the member's own default is that default, not an override. */
+    @Test
+    public void aGroupPickThatIsTheMembersDefaultIsTheDefault() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleInGroup(null, "FAC_DEFAULT", "FAC_DEFAULT", "GROUP_DEFAULT");
+
+        assertEquals(MrpRuleInForce.RuleSource.FACILITY_DEFAULT, rule.getSource());
+        assertEquals("N", rule.overriddenIndicator());
+    }
+
+    /** Outside a group run no group default is read, so a facility without a default plans under none. */
+    @Test
+    public void noGroupDefaultIsReadOutsideAGroupRun() throws Exception {
+        MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(MrpServices.MODE_CONSTRAINED, "FAC", null, null,
+                null, new Defaults(null, "GROUP_DEFAULT") {
+                    @Override
+                    public String ofGroup(String facilityGroupId) {
+                        throw new AssertionError("the default of group " + facilityGroupId + " was read");
+                    }
+                });
+
+        assertEquals(MrpRuleInForce.RuleSource.NONE, rule.getSource());
+    }
+
+    /** The group default read is the one of the group being run, by its id. */
+    @Test
+    public void theGroupDefaultReadIsTheRunGroups() throws Exception {
+        assertEquals("GROUP_DEFAULT", MrpRuleInForce.settle(MrpServices.MODE_CONSTRAINED, "FAC", RUN_GROUP, null,
+                null, new Defaults(null, "GROUP_DEFAULT")).getMrpRuleId());
+        assertNull(MrpRuleInForce.settle(
+                MrpServices.MODE_CONSTRAINED, "FAC", "OTHER_GROUP", null, null,
+                new Defaults(null, "GROUP_DEFAULT")).getMrpRuleId(),
+                "another group's default is no default of this run");
     }
 
     private static MrpRuleInForce.SettledRule settle(String mode, String picked, String facilityDefault)
             throws Exception {
-        return MrpRuleInForce.settle(mode, "FAC", picked, facilityId -> facilityDefault);
+        return MrpRuleInForce.settle(mode, "FAC", null, picked, null, new Defaults(facilityDefault, null));
+    }
+
+    private static MrpRuleInForce.SettledRule settleInGroup(String picked, String groupPick, String facilityDefault,
+            String groupDefault) throws Exception {
+        return MrpRuleInForce.settle(MrpServices.MODE_CONSTRAINED, "FAC", RUN_GROUP, picked, groupPick,
+                new Defaults(facilityDefault, groupDefault));
+    }
+
+    /** The default rules of facility FAC and of group RUN_GROUP; nothing else has one. */
+    private static class Defaults implements MrpRuleInForce.DefaultRules {
+        private final String facilityDefault;
+        private final String groupDefault;
+
+        Defaults(String facilityDefault, String groupDefault) {
+            this.facilityDefault = facilityDefault;
+            this.groupDefault = groupDefault;
+        }
+
+        @Override
+        public String ofFacility(String facilityId) {
+            return "FAC".equals(facilityId) ? facilityDefault : null;
+        }
+
+        @Override
+        public String ofGroup(String facilityGroupId) {
+            return RUN_GROUP.equals(facilityGroupId) ? groupDefault : null;
+        }
+    }
+
+    /** Defaults no case may read. */
+    private static final class NoDefaultMayBeRead implements MrpRuleInForce.DefaultRules {
+        @Override
+        public String ofFacility(String facilityId) {
+            throw new AssertionError("the default of " + facilityId + " was read");
+        }
+
+        @Override
+        public String ofGroup(String facilityGroupId) {
+            throw new AssertionError("the default of group " + facilityGroupId + " was read");
+        }
     }
 }
