@@ -1,0 +1,156 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ *******************************************************************************/
+package org.apache.ofbiz.masterplanner;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.apache.ofbiz.base.util.UtilMisc;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Unit tests for which settings the engine planning in a mode reads, and for which rule a run plans under.
+ *
+ * <p>Pure JUnit: the capability is a fact about the engine, held in code, and settling is handed the facility's
+ * default rather than reading it, so neither needs a database.</p>
+ */
+public class MrpRuleInForceTests {
+
+    private static final String UNKNOWN_MODE = "MRP_NOT_A_MODE";
+
+    /** The constrained engine reads the three live settings, and a rule may carry only those. */
+    @Test
+    public void constrainedRunsReadTheThreeLiveSettings() {
+        assertEquals(MrpRuleInForce.knownSettings(), MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED));
+    }
+
+    /** The classic engine reads no setting today, so an unconstrained run takes no rule. */
+    @Test
+    public void unconstrainedRunsReadNoSetting() {
+        assertTrue(MrpRuleInForce.settingsReadIn(MrpServices.MODE_UNCONSTRAINED).isEmpty());
+    }
+
+    /** A mode that is missing or not recognised reads nothing, rather than borrowing another mode's settings. */
+    @Test
+    public void aMissingOrUnknownModeReadsNoSetting() {
+        assertTrue(MrpRuleInForce.settingsReadIn(null).isEmpty());
+        assertTrue(MrpRuleInForce.settingsReadIn(UNKNOWN_MODE).isEmpty());
+    }
+
+    /**
+     * Taking rules is exactly reading a setting, for every mode.
+     *
+     * <p>This is what makes opening a second mode a registration: every gate asks {@code modeTakesRules}, and
+     * this pins that it can never disagree with {@code settingsReadIn}.</p>
+     */
+    @Test
+    public void aModeTakesRulesExactlyWhenItReadsASetting() {
+        for (String mode : UtilMisc.toList(MrpServices.MODE_CONSTRAINED, MrpServices.MODE_UNCONSTRAINED,
+                UNKNOWN_MODE)) {
+            assertEquals(!MrpRuleInForce.settingsReadIn(mode).isEmpty(), MrpRuleInForce.modeTakesRules(mode), mode);
+        }
+        assertEquals(!MrpRuleInForce.settingsReadIn(null).isEmpty(), MrpRuleInForce.modeTakesRules(null));
+    }
+
+    /** A rule picked for the run is used, and differs from the facility's default. */
+    @Test
+    public void aPickedRuleIsUsed() throws Exception {
+        MrpRuleInForce.SettledRule rule = settle(MrpServices.MODE_CONSTRAINED, "PICKED", "DEFAULT");
+
+        assertEquals("PICKED", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.PICKED, rule.getSource());
+        assertEquals("Y", rule.overriddenIndicator());
+    }
+
+    /** With nothing picked, the facility's own default is used and nothing is overridden. */
+    @Test
+    public void withNothingPickedTheFacilityDefaultIsUsed() throws Exception {
+        MrpRuleInForce.SettledRule rule = settle(MrpServices.MODE_CONSTRAINED, null, "DEFAULT");
+
+        assertEquals("DEFAULT", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.FACILITY_DEFAULT, rule.getSource());
+        assertEquals("N", rule.overriddenIndicator());
+    }
+
+    /** An empty pick is no pick: a form posts an empty field when nobody chose. */
+    @Test
+    public void anEmptyPickIsNoPick() throws Exception {
+        assertEquals(MrpRuleInForce.RuleSource.FACILITY_DEFAULT,
+                settle(MrpServices.MODE_CONSTRAINED, "", "DEFAULT").getSource());
+    }
+
+    /** With nothing picked and no default, the run uses no rule, and has nothing to have overridden. */
+    @Test
+    public void noPickAndNoDefaultIsNone() throws Exception {
+        MrpRuleInForce.SettledRule rule = settle(MrpServices.MODE_CONSTRAINED, null, null);
+
+        assertNull(rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.NONE, rule.getSource());
+        assertNull(rule.overriddenIndicator());
+    }
+
+    /** A rule picked where the facility has no default still differs from the default, which is none. */
+    @Test
+    public void aPickWhereThereIsNoDefaultIsOverridden() throws Exception {
+        MrpRuleInForce.SettledRule rule = settle(MrpServices.MODE_CONSTRAINED, "PICKED", null);
+
+        assertEquals(MrpRuleInForce.RuleSource.PICKED, rule.getSource());
+        assertEquals("Y", rule.overriddenIndicator());
+    }
+
+    /** Picking the rule the facility would use anyway is no choice: Run MRP preselects the default. */
+    @Test
+    public void pickingTheDefaultIsTheDefault() throws Exception {
+        MrpRuleInForce.SettledRule rule = settle(MrpServices.MODE_CONSTRAINED, "DEFAULT", "DEFAULT");
+
+        assertEquals("DEFAULT", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.FACILITY_DEFAULT, rule.getSource());
+        assertEquals("N", rule.overriddenIndicator());
+    }
+
+    /** A mode that reads no rule plans under none, whatever the facility's default, which is not even read. */
+    @Test
+    public void aModeTakingNoRulesIgnoresTheDefault() throws Exception {
+        MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(MrpServices.MODE_UNCONSTRAINED, "FAC", null,
+                facilityId -> {
+                    throw new AssertionError("the default of " + facilityId + " was read");
+                });
+
+        assertEquals(MrpRuleInForce.RuleSource.NONE, rule.getSource());
+    }
+
+    /** A rule picked for a mode that reads none is refused rather than recorded on a plan it cannot change. */
+    @Test
+    public void aPickForAModeTakingNoRulesIsRefused() throws Exception {
+        assertNull(settle(MrpServices.MODE_UNCONSTRAINED, "PICKED", "DEFAULT"));
+    }
+
+    /** The default read is the facility's own, by its id. */
+    @Test
+    public void theDefaultReadIsTheFacilitys() throws Exception {
+        assertEquals("FAC_RULE", MrpRuleInForce.settle(MrpServices.MODE_CONSTRAINED, "FAC", null,
+                facilityId -> "FAC".equals(facilityId) ? "FAC_RULE" : null).getMrpRuleId());
+    }
+
+    private static MrpRuleInForce.SettledRule settle(String mode, String picked, String facilityDefault)
+            throws Exception {
+        return MrpRuleInForce.settle(mode, "FAC", picked, facilityId -> facilityDefault);
+    }
+}
