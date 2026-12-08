@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<entitymodel xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/entitymodel.xsd">
+    <title>Entities of the MRP plugin</title>
+    <description>The plugin's own entities, and the fields, relations and indexes it adds to stock entities under
+        their own names. The entity engine creates the tables and adds the columns at start-up.</description>
+    <version>1.0</version>
+
+    <!-- ================================================================================================
+         Requirement pegging: which demand a requirement proposed by an MRP run serves, one row per requirement and
+         demand, written by the run that proposed the requirement, in either mode. An approved requirement keeps the
+         rows of the run that proposed it.
+
+         The demand is named by its MRP event type and whichever identity applies to it: a sales order item in a
+         ship group, a production run whose components it needs, an approved requirement whose components it
+         needs, or a sales forecast line. Minimum stock needs no identity: its type, REQUIRED_MRP, says it.
+         ================================================================================================ -->
+    <entity entity-name="RequirementPegging" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="A demand a requirement proposed by MRP serves, and how that demand fared">
+        <field name="requirementId" type="id"/>
+        <field name="peggingSeqId" type="id"/>
+        <field name="mrpId" type="id"><description>The MRP run that proposed the requirement and wrote this row.</description></field>
+        <field name="mrpEventTypeId" type="id"><description>FK to MrpEventType: the type of the demand served, a type of class Demand (MRP_EVTC_DEMAND).</description></field>
+        <field name="orderId" type="id"><description>For a sales order demand: the order.</description></field>
+        <field name="shipGroupSeqId" type="id"><description>For a sales order demand: the ship group, since an order item is planned per ship group.</description></field>
+        <field name="orderItemSeqId" type="id"><description>For a sales order demand: the order item.</description></field>
+        <field name="workEffortId" type="id"><description>For the components of a production run: the production run.</description></field>
+        <field name="fromRequirementId" type="id"><description>For the components of an approved requirement: that requirement.</description></field>
+        <field name="salesForecastId" type="id"><description>For a sales forecast demand: the forecast.</description></field>
+        <field name="salesForecastDetailId" type="id"><description>For a sales forecast demand: the forecast line.</description></field>
+        <field name="parentRequirementId" type="id"><description>The requirement one bill of materials level up, for the same demand in the same run; when the level above is not stocked at the facility, the nearest stocked level above it. Empty at the demand's own product.</description></field>
+        <field name="quantity" type="fixed-point"><description>This demand's share of the requirement, net of the stock given to it. What a supplier minimum, a minimum lot or a rounding multiple adds is not pegged.</description></field>
+        <field name="idealRequiredByDate" type="date-time"><description>When this demand needs this level: its own due date at its own product, the start of the operation that consumes it at a component.</description></field>
+        <field name="isLate" type="indicator"><description>Y when this level is available only after this demand's ideal required-by date.</description></field>
+        <field name="isShort" type="indicator"><description>Y when part of this demand's share cannot be supplied within the planning horizon; always unmetQuantity greater than 0.</description></field>
+        <field name="unmetQuantity" type="fixed-point"><description>The part of this demand's share that cannot be supplied within the planning horizon.</description></field>
+        <field name="planningSequenceNum" type="numeric"><description>The place of the demand in the order the run planned its demands.</description></field>
+        <prim-key field="requirementId"/>
+        <prim-key field="peggingSeqId"/>
+        <relation type="one" fk-name="REQPEG_REQ" rel-entity-name="Requirement">
+            <key-map field-name="requirementId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_MRPETYP" rel-entity-name="MrpEventType">
+            <key-map field-name="mrpEventTypeId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_OHDR" rel-entity-name="OrderHeader">
+            <key-map field-name="orderId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_OISG" rel-entity-name="OrderItemShipGroup">
+            <key-map field-name="orderId"/>
+            <key-map field-name="shipGroupSeqId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_OITM" rel-entity-name="OrderItem">
+            <key-map field-name="orderId"/>
+            <key-map field-name="orderItemSeqId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_WEFF" rel-entity-name="WorkEffort">
+            <key-map field-name="workEffortId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_FROMREQ" title="From" rel-entity-name="Requirement">
+            <key-map field-name="fromRequirementId" rel-field-name="requirementId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_SFCST" rel-entity-name="SalesForecast">
+            <key-map field-name="salesForecastId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_SFCSTDT" rel-entity-name="SalesForecastDetail">
+            <key-map field-name="salesForecastId"/>
+            <key-map field-name="salesForecastDetailId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEG_PARREQ" title="Parent" rel-entity-name="Requirement">
+            <key-map field-name="parentRequirementId" rel-field-name="requirementId"/>
+        </relation>
+    </entity>
+
+    <!-- What held a demand back at one level of its plan: every constraint met at that level, one row each. A
+         component's constraints are on the component's own pegging. Exactly one row of each demand's pegging in a
+         run is primary: the planner's main constraint for the demand, which may sit on a lower level's row. -->
+    <entity entity-name="RequirementPeggingConstraint" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="A constraint that held a pegged demand back at one level">
+        <field name="requirementId" type="id"/>
+        <field name="peggingSeqId" type="id"/>
+        <field name="constraintSeqId" type="id"/>
+        <field name="constraintReasonEnumId" type="id"><description>FK to Enumeration (MRP_CONSTRAINT): what held the demand back at this level - something that limited the quantity when it is short, otherwise something that made it late.</description></field>
+        <field name="constraintProductId" type="id"><description>The product the constraint is about: the level made on a work center, the component that could not be had or came late, the product shipped.</description></field>
+        <field name="constraintFixedAssetId" type="id"><description>The work center, for a capacity or calendar constraint.</description></field>
+        <field name="constraintCalendarId" type="id"><description>The calendar: the work center's for a capacity or calendar constraint, SUPPLIER for a lead time, the one the days to ship were walked through for shipping.</description></field>
+        <field name="isPrimary" type="indicator"><description>Y on the one row, among all of a demand's pegging in a run, that is the planner's main constraint for the demand.</description></field>
+        <prim-key field="requirementId"/>
+        <prim-key field="peggingSeqId"/>
+        <prim-key field="constraintSeqId"/>
+        <relation type="one" fk-name="REQPEGCN_REQPEG" rel-entity-name="RequirementPegging">
+            <key-map field-name="requirementId"/>
+            <key-map field-name="peggingSeqId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_RSN" title="ConstraintReason" rel-entity-name="Enumeration">
+            <key-map field-name="constraintReasonEnumId" rel-field-name="enumId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_PROD" title="Constraint" rel-entity-name="Product">
+            <key-map field-name="constraintProductId" rel-field-name="productId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_FA" title="Constraint" rel-entity-name="FixedAsset">
+            <key-map field-name="constraintFixedAssetId" rel-field-name="fixedAssetId"/>
+        </relation>
+        <relation type="one" fk-name="REQPEGCN_CAL" title="Constraint" rel-entity-name="TechDataCalendar">
+            <key-map field-name="constraintCalendarId" rel-field-name="calendarId"/>
+        </relation>
+    </entity>
+
+    <!-- How the demands of each requirement fared, one row per requirement: late or short when any of them is, their
+         unmet quantities added up, and the earliest of their ideal dates. -->
+    <view-entity entity-name="RequirementPeggingSummary" package-name="org.apache.ofbiz.manufacturing.mrp">
+        <member-entity entity-alias="RP" entity-name="RequirementPegging"/>
+        <alias entity-alias="RP" name="requirementId" group-by="true"/>
+        <alias entity-alias="RP" name="isLate" function="max"/>
+        <alias entity-alias="RP" name="isShort" function="max"/>
+        <alias entity-alias="RP" name="unmetQuantity" function="sum"/>
+        <alias entity-alias="RP" name="idealRequiredByDate" function="min"/>
+    </view-entity>
+
+    <!-- A requirement with the summary of its pegging, so requirements can be found by whether a demand they serve is
+         late or short. A requirement with no pegging - made by hand, or before pegging existed - is listed with the
+         summary fields empty. -->
+    <view-entity entity-name="RequirementAndPeggingSummary" package-name="org.apache.ofbiz.manufacturing.mrp">
+        <member-entity entity-alias="R" entity-name="Requirement"/>
+        <member-entity entity-alias="RPS" entity-name="RequirementPeggingSummary"/>
+        <alias-all entity-alias="R"/>
+        <alias entity-alias="RPS" name="isLate"/>
+        <alias entity-alias="RPS" name="isShort"/>
+        <alias entity-alias="RPS" name="unmetQuantity"/>
+        <alias entity-alias="RPS" name="idealRequiredByDate"/>
+        <view-link entity-alias="R" rel-entity-alias="RPS" rel-optional="true">
+            <key-map field-name="requirementId"/>
+        </view-link>
+    </view-entity>
+
+    <!-- ================================================================================================
+         Planning rules: planning parameters as data rather than as constants.
+
+         NO rule is seeded and no facility has a default rule, and a run with no rule plans in the engine's own
+         order - which is what keeps an existing installation's results unchanged when it merely loads the new
+         reference data. A run uses the rule picked for it, else its facility's default rule
+         (Facility.defaultMrpRuleId).
+
+         Settings are dated, like the application. Changing one ends the row in force and starts a new one,
+         and a run reads the settings in force at its own start, so a rule can be corrected while it is in
+         use without rewriting what a plan already made under it read. Clone makes a different rule.
+         ================================================================================================ -->
+    <entity entity-name="MrpRule" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="A named set of MRP planning settings">
+        <field name="mrpRuleId" type="id"/>
+        <field name="ruleName" type="name"/>
+        <field name="description" type="description"/>
+        <prim-key field="mrpRuleId"/>
+    </entity>
+
+    <!-- One setting a rule carries, not a condition it is tested against: no row here is evaluated to decide
+         whether the rule applies - a run uses the rule picked for it or its facility's default. operatorEnumId is
+         for a future setting that compares, such as one asking whether a quantity is greater or less than
+         qualifierValue; no setting compares yet, so it is neither seeded nor shown on a screen. -->
+    <entity entity-name="MrpRuleSetting" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="One planning setting within a rule">
+        <field name="mrpRuleId" type="id"/>
+        <field name="mrpRuleSettingSeqId" type="id"/>
+        <field name="settingEnumId" type="id"><description>FK to Enumeration (MRP_RULE_SETTING): which setting this row carries.</description></field>
+        <field name="operatorEnumId" type="id"><description>Comparison operator where one applies; not meaningful for a row that is simply a member of a ranked list.</description></field>
+        <field name="settingValue" type="value"><description>The value: an Enumeration id for a setting whose name ends _ENUM, otherwise a scalar such as Y or N.</description></field>
+        <field name="qualifierValue" type="value"><description>A value that qualifies the setting's own value, such as the number of periods of an aggregation setting. What it holds, and how it is validated, is up to each setting.</description></field>
+        <field name="sequenceNum" type="numeric"><description>Rank within a multi-row setting, such as the demand priority ladder. Position decides the rank, not the number itself; types sharing a number share a rank.</description></field>
+        <field name="fromDate" type="date-time"><description>When this value takes effect; empty means it always has.</description></field>
+        <field name="thruDate" type="date-time"><description>When this value stopped applying: set when it was changed or expired, and never cleared, so the rows a plan read remain.</description></field>
+        <prim-key field="mrpRuleId"/>
+        <prim-key field="mrpRuleSettingSeqId"/>
+        <relation type="one" fk-name="MRPRULESET_RULE" rel-entity-name="MrpRule">
+            <key-map field-name="mrpRuleId"/>
+        </relation>
+    </entity>
+
+    <!-- What an MRP run was asked to do, kept for as long as its plan is the one of record. Its purpose is to
+         answer "which parameters and which rule produced the plan I am looking at", which is otherwise
+         unanswerable once planning parameters live in data. -->
+    <entity entity-name="MrpRun" package-name="org.apache.ofbiz.manufacturing.mrp"
+            title="One MRP run and the parameters it was given">
+        <field name="mrpId" type="id"><description>The run identifier the engine already stamps on every MrpEvent it writes.</description></field>
+        <field name="mrpName" type="name"/>
+        <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE). Decides which header a re-run replaces.</description></field>
+        <field name="planningHorizonDays" type="numeric"/>
+        <field name="startDatetime" type="date-time"><description>The engine's own reference moment - the value that anchors the fence and every clamped start date, not a separate insert timestamp.</description></field>
+        <field name="facilityId" type="id"/>
+        <field name="facilityGroupId" type="id"><description>Context when the run was one facility of a group.</description></field>
+        <field name="mrpBatchId" type="id"><description>Joins the headers of one facility-group run, one per member facility; empty for a run of one facility. With several mrpIds per cycle nothing else says which plans were made together.</description></field>
+        <field name="defaultYrsOffset" type="numeric"><description>The executeMrp defaultYearsOffset parameter this run was given.</description></field>
+        <field name="endDatetime" type="date-time"/>
+        <field name="mrpRuleId" type="id"><description>The planning rule the run used, recorded directly so provenance needs no dated join at read time.</description></field>
+        <field name="isRuleOverridden" type="indicator"><description>Y when the run used a rule other than the facility's default rule - in a facility group run, the group's default rule when the facility has none - N when it used that default, empty when it used no rule - so an audit can tell policy from a decision made on the day.</description></field>
+        <prim-key field="mrpId"/>
+        <relation type="one" fk-name="MRPRUN_FACILITY" rel-entity-name="Facility">
+            <key-map field-name="facilityId"/>
+        </relation>
+        <relation type="one" fk-name="MRPRUN_MRPRULE" rel-entity-name="MrpRule">
+            <key-map field-name="mrpRuleId"/>
+        </relation>
+    </entity>
+
+    <!-- ================ Fields, relations and indexes added to stock entities ================ -->
+
+    <extend-entity entity-name="MrpEventType">
+        <field name="eventTypeName" type="name"><description>Short business name of the type, such as Sales Order or Minimum Stock, shown where a planner picks or reads a type; screens fall back to description when it is empty.</description></field>
+        <field name="mrpEventClassEnumId" type="id"><description>FK to Enumeration (MRP_EVENT_CLASS): whether an event of this type is demand or supply, firm or proposed by MRP.</description></field>
+        <relation type="one" fk-name="MRPEVTYP_CLASS" title="MrpEventClass" rel-entity-name="Enumeration">
+            <key-map field-name="mrpEventClassEnumId" rel-field-name="enumId"/>
+        </relation>
+    </extend-entity>
+
+    <extend-entity entity-name="MrpEvent">
+        <!-- Marks which MRP mode (Constrained/Unconstrained) produced this planned event. -->
+        <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this event.</description></field>
+    </extend-entity>
+
+    <extend-entity entity-name="Requirement">
+        <!-- Originating MRP mode and planning rule on the requirement produced by MRP. The run header names the rule
+             too, but a header is replaced on every re-run while an approved requirement survives them, so the
+             requirement carries it itself - and no mrpId, which would point at a header the next run deletes. How each
+             demand it serves fared - late, short, held back by what - is on its RequirementPegging rows, since one
+             requirement can serve demands that fared differently. -->
+        <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this requirement.</description></field>
+        <field name="mrpRuleId" type="id"><description>The planning rule the constrained run that proposed this requirement used; empty when it used none, and for an unconstrained run, which reads none. Read against the rule's settings as of the requirement's creation.</description></field>
+        <field name="facilityGroupId" type="id"><description>The Facility Group whose MRP run proposed this requirement, when it was
+            proposed while planning a member of a Facility Group run; empty for a single-facility run and for requirements not proposed
+            by MRP. It lets all the requirements of one group run be found together.</description></field>
+        <relation type="one" fk-name="REQ_MRPRULE" rel-entity-name="MrpRule">
+            <key-map field-name="mrpRuleId"/>
+        </relation>
+        <relation type="one" fk-name="REQ_FACGRP" rel-entity-name="FacilityGroup">
+            <key-map field-name="facilityGroupId"/>
+        </relation>
+        <!-- Additive index to keep the mode-scoped re-initialization delete on an index range, not a table scan. -->
+        <index name="REQ_MRPMODE_IDX">
+            <index-field name="facilityId"/>
+            <index-field name="statusId"/>
+            <index-field name="requirementTypeId"/>
+            <index-field name="mrpModeEnumId"/>
+        </index>
+        <!-- Finding every requirement a Facility Group run proposed, whichever member it was planned for. -->
+        <index name="REQ_FACGRP_IDX">
+            <index-field name="facilityGroupId"/>
+        </index>
+    </extend-entity>
+
+    <extend-entity entity-name="Facility">
+        <!-- The mode and the planning rule a run of this facility uses when it names none. Set on Facility Planning;
+             MRP only reads them. -->
+        <field name="defaultMrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): default MRP mode at this facility (null = Unconstrained).</description></field>
+        <field name="defaultMrpRuleId" type="id"><description>FK to MrpRule: the planning rule a Constrained MRP run of this facility uses when no rule is picked for the run. Empty means no rule: the engine's own demand order.</description></field>
+        <relation type="one" fk-name="FACILITY_MRPRULE" title="Default" rel-entity-name="MrpRule">
+            <key-map field-name="defaultMrpRuleId" rel-field-name="mrpRuleId"/>
+        </relation>
+    </extend-entity>
+
+    <extend-entity entity-name="FacilityGroup">
+        <!-- The planning rule a member uses in a run of this group when nothing is picked for it and it has no default
+             of its own. Read only in a run of this very group: a facility never inherits a rule from a group it is not
+             being run with. -->
+        <field name="defaultMrpRuleId" type="id"><description>FK to MrpRule: in a Constrained MRP run of this facility group, the planning rule of a member that has no default rule of its own and for which no rule is picked. Not read in any other run.</description></field>
+        <relation type="one" fk-name="FACGRP_MRPRULE" title="Default" rel-entity-name="MrpRule">
+            <key-map field-name="defaultMrpRuleId" rel-field-name="mrpRuleId"/>
+        </relation>
+    </extend-entity>
+
+</entitymodel>
