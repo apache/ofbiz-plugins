@@ -20,6 +20,7 @@ package org.apache.ofbiz.masterplanner;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -92,6 +93,10 @@ public final class MrpConstrainedService {
         Locale locale = (Locale) context.get("locale");
         Integer horizonParam = (Integer) context.get("planningHorizonDays");
         int horizonDays = (horizonParam != null && horizonParam > 0) ? horizonParam : DEFAULT_HORIZON_DAYS;
+        // The Facility Group whose run this member is planned for, put on every requirement it proposes.
+        String runFacilityGroupId = (String) context.get("runFacilityGroupId");
+        // The batch of that run: the member's plan is a draft of it until the whole group is planned.
+        String mrpBatchId = (String) context.get("mrpBatchId");
         List<Object> msgResult = new LinkedList<>();
         // Where a run spends its time, phase by phase. Planning behaviour never depends on it; it is reported so a
         // slow run can be diagnosed without a profiler, and a network run can say which member was slow and why.
@@ -101,6 +106,13 @@ public final class MrpConstrainedService {
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
                     "ManufacturingMrpConstrainedFacilityRequired", locale));
         }
+        // A member of a group run writes a draft that only the run's batch can publish; a group without a batch, or a
+        // batch without a group, would leave drafts nothing ever publishes.
+        if (UtilValidate.isEmpty(runFacilityGroupId) != UtilValidate.isEmpty(mrpBatchId)) {
+            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+                    "ManufacturingMrpCycleMemberNeedsGroupAndBatch", UtilMisc.toMap("facilityId", facilityId,
+                            "facilityGroupId", runFacilityGroupId, "mrpBatchId", mrpBatchId), locale));
+        }
         Debug.logInfo("executeConstrainedMrp: order-based constrained run for facility " + facilityId
                 + ", horizon " + horizonDays + " days", MODULE);
 
@@ -109,34 +121,47 @@ public final class MrpConstrainedService {
         // and the run header - so the three cannot disagree about which rule a plan was made under.
         MrpRuleInForce.SettledRule rule;
         try {
-            rule = MrpRuleInForce.settle(delegator, MrpServices.MODE_CONSTRAINED, facilityId,
-                    (String) context.get("mrpRuleId"));
+            rule = MrpRuleInForce.settle(delegator, MrpServices.MODE_CONSTRAINED, facilityId, runFacilityGroupId,
+                    (String) context.get("mrpRuleId"), (String) context.get("groupMrpRuleId"));
         } catch (GenericEntityException e) {
             Debug.logError(e, "executeConstrainedMrp: could not read the planning rules for " + facilityId, MODULE);
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleNotReadable",
                     UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
         }
         if (rule == null) {
+            String unknownRuleId;
+            try {
+                unknownRuleId = MrpRuleInForce.unknownRule(delegator, (String) context.get("mrpRuleId"),
+                        (String) context.get("groupMrpRuleId"));
+            } catch (GenericEntityException e) {
+                unknownRuleId = (String) context.get("mrpRuleId");
+            }
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleNotFound",
-                    UtilMisc.toMap("mrpRuleId", context.get("mrpRuleId")), locale));
+                    UtilMisc.toMap("mrpRuleId", unknownRuleId), locale));
         }
         String activeRuleId = rule.getMrpRuleId();
         // Said for every facility, none included: a plan made under no rule looks like any other unless the run
         // says so.
         msgResult.add(UtilProperties.getMessage(RESOURCE, rule.getSource().getMessageKey(),
-                UtilMisc.toMap("facilityId", facilityId, "mrpRuleId", activeRuleId), locale));
+                UtilMisc.toMap("facilityId", facilityId, "mrpRuleId", activeRuleId,
+                        "facilityGroupId", runFacilityGroupId), locale));
 
         // 0. Regenerative, mode-scoped re-initialization: this run replaces the previous Constrained plan for
         // this facility and leaves any Unconstrained plan of record alone. Runs before anything is written so a
-        // repeated run refreshes rather than accumulates.
+        // repeated run refreshes rather than accumulates. A member of a group run clears nothing: the previous plan
+        // stays the plan of record until the whole group is planned, and the group run replaces it then. Nothing
+        // here reads it - the run reads approved requirements and its own events only.
         String mrpId = delegator.getNextSeqId("MrpEvent");
-        Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, locale);
-        if (ServiceUtil.isError(cleared)) {
-            return cleared;
+        if (UtilValidate.isEmpty(mrpBatchId)) {
+            Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, locale);
+            if (ServiceUtil.isError(cleared)) {
+                return cleared;
+            }
         }
         try {
-            writeRunHeader(delegator, mrpId, facilityId, rule, (String) context.get("mrpName"), horizonDays,
-                    (Integer) context.get("defaultYearsOffset"), now);
+            MrpRunHeader.write(delegator, mrpId, MrpServices.MODE_CONSTRAINED, facilityId, rule,
+                    (String) context.get("mrpName"), horizonDays, (Integer) context.get("defaultYearsOffset"), now,
+                    runFacilityGroupId, mrpBatchId);
         } catch (GenericEntityException e) {
             // A failed write has already marked the whole transaction for rollback, so the plan could not be kept
             // even if the run went on: stop now, with the reason, rather than fail at commit without one.
@@ -300,8 +325,8 @@ public final class MrpConstrainedService {
                                 "productId", demand.getProductId()), locale));
             }
             created += persist(locale, delegator, dispatcher, userLogin, facilityId, due, plan,
-                    UtilMisc.toList(demand), ++planningSequenceNum, pegging, mrpId, activeRuleId, now, stocked,
-                    msgResult, timer);
+                    UtilMisc.toList(demand), ++planningSequenceNum, pegging, mrpId, activeRuleId, runFacilityGroupId,
+                    now, stocked, msgResult, timer);
         }
         try {
             writePegging(delegator, pegging);
@@ -315,8 +340,15 @@ public final class MrpConstrainedService {
         }
 
         Debug.logInfo("executeConstrainedMrp: created " + created + " constrained requirements (mrpId " + mrpId + ")", MODULE);
+        // Where a machine stands never changes this plan; what the planner is told is where the plan may be wrong.
+        for (MrpCapacityBuilder.Finding finding : capacity.getAssetFindings()) {
+            msgResult.add(UtilProperties.getMessage(RESOURCE, finding.getLabelKey(), finding.getArguments(), locale));
+        }
         try {
-            closeRunHeader(delegator, mrpId);
+            // A member's header stays open until the group run publishes the whole group's plan.
+            if (UtilValidate.isEmpty(mrpBatchId)) {
+                MrpRunHeader.close(delegator, mrpId);
+            }
         } catch (GenericEntityException e) {
             Debug.logError(e, "executeConstrainedMrp: could not close the run header for " + mrpId, MODULE);
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRunHeaderNotRecorded",
@@ -376,11 +408,38 @@ public final class MrpConstrainedService {
      * {@code Requirement}s (with the child rows the create ECAs add, deleted first so the parent delete cannot
      * fail a foreign key). Scoped by {@code mrpModeEnumId} so an Unconstrained plan of record is untouched —
      * the {@code REQ_MRPMODE_IDX} index keeps the requirement lookup on an index range.
+     *
+     * <p>A run of one facility calls it before it plans, after removing what an unfinished facility-group run left
+     * for the facility ({@link MrpDraftPlan#removeUnfinishedPlans}).</p>
      */
-    private static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId, Locale locale) {
+    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId, Locale locale) {
+        try {
+            MrpDraftPlan.removeUnfinishedPlans(delegator, UtilMisc.toList(facilityId), null);
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "Error removing an unfinished group run's plan for " + facilityId, MODULE);
+            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+                    "ManufacturingMrpConstrainedReInitError",
+                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
+        }
+        return reInitializeConstrainedPlan(delegator, facilityId, null, locale);
+    }
+
+    /**
+     * As above, for a facility-group run publishing its plan: the facility's previous Constrained plan goes, while the
+     * events of the run's own members - in {@code keptMrpIds} - stay. The run's draft requirements stay too, as only
+     * proposed ones are removed.
+     *
+     * @param keptMrpIds the runs whose events stay, or null to remove every Constrained event of the facility
+     */
+    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId,
+            Collection<String> keptMrpIds, Locale locale) {
         try {
             List<GenericValue> events = EntityQuery.use(delegator).from("MrpEvent")
                     .where("facilityId", facilityId, "mrpModeEnumId", MrpServices.MODE_CONSTRAINED).queryList();
+            if (UtilValidate.isNotEmpty(keptMrpIds)) {
+                events = EntityUtil.filterOutByCondition(events,
+                        EntityCondition.makeCondition("mrpId", EntityOperator.IN, keptMrpIds));
+            }
             if (UtilValidate.isNotEmpty(events)) {
                 delegator.removeAll(events);
             }
@@ -803,47 +862,6 @@ public final class MrpConstrainedService {
         }
     }
 
-    /**
-     * Record what this run was asked to do and which rule it used, replacing this mode's previous header.
-     *
-     * <p>Once planning parameters live in data, "which parameters and which rule produced the plan I am
-     * looking at" is otherwise unanswerable - the default rule now need not be the one the plan was made under,
-     * and a planner may have chosen another. The header is wiped and rewritten with its plan, exactly as the
-     * events are, and nothing references it, so there is nothing to dangle.</p>
-     *
-     * <p>{@code startDatetime} is the engine's own reference moment rather than an insert timestamp: that
-     * value anchors the planning fence and every clamped start date, and a stamp taken here would drift by
-     * seconds and misreport the anchor every date in the plan was measured against.</p>
-     */
-    private static void writeRunHeader(Delegator delegator, String mrpId, String facilityId,
-            MrpRuleInForce.SettledRule rule, String mrpName, int horizonDays, Integer defaultYearsOffset,
-            Timestamp now) throws GenericEntityException {
-        delegator.removeByAnd("MrpRun", UtilMisc.toMap("facilityId", facilityId,
-                "mrpModeEnumId", MrpServices.MODE_CONSTRAINED));
-        GenericValue header = delegator.makeValue("MrpRun", UtilMisc.toMap(
-                "mrpId", mrpId,
-                "mrpName", mrpName,
-                "mrpModeEnumId", MrpServices.MODE_CONSTRAINED,
-                "planningHorizonDays", (long) horizonDays,
-                "startDatetime", now,
-                "facilityId", facilityId,
-                "mrpRuleId", rule.getMrpRuleId(),
-                "isRuleOverridden", rule.overriddenIndicator()));
-        if (defaultYearsOffset != null) {
-            header.set("defaultYrsOffset", defaultYearsOffset.longValue());
-        }
-        header.create();
-    }
-
-    /** Stamp the run's finish on its header, so a header with no end date marks a run that did not finish. */
-    private static void closeRunHeader(Delegator delegator, String mrpId) throws GenericEntityException {
-        GenericValue header = EntityQuery.use(delegator).from("MrpRun").where("mrpId", mrpId).queryOne();
-        if (header != null) {
-            header.set("endDatetime", UtilDateTime.nowTimestamp());
-            header.store();
-        }
-    }
-
     /** How many demands of one priority class the run collected, for the per-class breakdown in the log. */
     private static long countOfClass(List<Demand> demands, int priorityClass) {
         return demands.stream().filter(d -> d.getPriorityClass() == priorityClass).count();
@@ -1083,8 +1101,8 @@ public final class MrpConstrainedService {
      */
     private static int persist(Locale locale, Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin, String facilityId,
             Timestamp requiredByDate, DemandPlan plan, List<Demand> members, long planningSequenceNum,
-            List<GenericValue> pegging, String mrpId, String mrpRuleId, Timestamp now, Set<String> stocked,
-            List<Object> msgResult, PhaseTimer timer) {
+            List<GenericValue> pegging, String mrpId, String mrpRuleId, String facilityGroupId, Timestamp now,
+            Set<String> stocked, List<Object> msgResult, PhaseTimer timer) {
         int count = 0;
         Map<String, String> requirementIdByProduct = new HashMap<>();
         for (SupplyOrder so : plan.getSupplyOrders()) {
@@ -1102,7 +1120,7 @@ public final class MrpConstrainedService {
             if (stocked.contains(so.getProductId())) {
                 timer.mark(PhaseTimer.PERSIST);
                 requirementId = createRequirement(locale, dispatcher, userLogin, facilityId, requiredByDate, so,
-                        mrpRuleId);
+                        mrpRuleId, facilityGroupId);
                 timer.mark(PhaseTimer.REQUIREMENTS);
             } else {
                 recordNotStocked(delegator, mrpId, so.getProductId(), facilityId, now);
@@ -1163,13 +1181,14 @@ public final class MrpConstrainedService {
     }
 
     private static String createRequirement(Locale locale, LocalDispatcher dispatcher, GenericValue userLogin,
-            String facilityId, Timestamp requiredByDate, SupplyOrder so, String mrpRuleId) {
+            String facilityId, Timestamp requiredByDate, SupplyOrder so, String mrpRuleId, String facilityGroupId) {
         // The run is already permitted: its requirements are written by the system user, as stock MRP's are.
         Map<String, Object> params = UtilMisc.toMap("userLogin",
                 MrpRequirementServices.systemUserLogin(dispatcher.getDelegator()));
         params.put("productId", so.getProductId());
         params.put("facilityId", facilityId);
-        params.put("statusId", "REQ_PROPOSED");
+        // A draft in a group run, until the run has planned every member and publishes the whole plan.
+        params.put("statusId", MrpDraftPlan.proposalStatus(facilityGroupId));
         params.put("requirementTypeId", so.isManufactured() ? "INTERNAL_REQUIREMENT" : "PRODUCT_REQUIREMENT");
         // The order quantity is this level's NET requirement (demand less on-hand), as classic MRP nets before
         // proposing an order, raised to the lot it is made or bought in. Capacity never shrinks it - it raises an
@@ -1194,6 +1213,9 @@ public final class MrpConstrainedService {
         // with the rule's dated settings and this row's creation time it can still be read against exactly the
         // settings that produced it.
         params.put("mrpRuleId", mrpRuleId);
+        // And the group run it was proposed in, when there was one, so a group run's requirements are found together
+        // whichever member they were planned for.
+        params.put("facilityGroupId", facilityGroupId);
 
         try {
             Map<String, Object> out = dispatcher.runSync("createMrpRequirement", params);

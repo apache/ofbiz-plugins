@@ -56,4 +56,32 @@ under the License.
         </field>
         <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
     </form>
+
+    <form name="SelectFacilityGroupPlanning" type="single" target="EditFacilityGroupPlanning" title="" default-map-name="parameters"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
+            <drop-down allow-empty="false">
+                <entity-options entity-name="FacilityGroup" description="${facilityGroupName} [${facilityGroupId}]">
+                    <entity-order-by field-name="facilityGroupName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonSelect}"><submit button-type="button"/></field>
+    </form>
+
+    <!-- Saved through stock updateFacilityGroup, whose nonpk attributes take the fields the plugin adds to
+         FacilityGroup: only the fields posted change. -->
+    <form name="EditFacilityGroupPlanning" type="single" target="updateFacilityGroupPlanning" title="" default-map-name="facilityGroup"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="facilityGroupId"><hidden/></field>
+        <field name="defaultMrpRuleId" title="${uiLabelMap.ProductFacilityDefaultMrpRule}"
+                tooltip="${uiLabelMap.ProductFacilityGroupDefaultMrpRuleHelp}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="MrpRule" key-field-name="mrpRuleId" description="${ruleName} [${mrpRuleId}]">
+                    <entity-order-by field-name="ruleName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
+    </form>
 </forms>

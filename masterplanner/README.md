@@ -38,7 +38,7 @@ the database at start-up:
 - `data/MasterPlannerSeedData.xml`: its seed data.
 
 What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
-facility's default MRP mode, default planning rule).
+facility's default MRP mode, default planning rule); Facility Group Planning (a group's default planning rule).
 
 ## Install
 
@@ -59,6 +59,7 @@ facility's default MRP mode, default planning rule).
   main constraint that made a demand Late or Short. The Unconstrained plan itself is the classic one.
 - **Planning rules** (OFBIZ-13628): a named set of settings, e.g., the demand priority ladder and the use of idle
   capacity, decides how a run plans, without any code change.
+- **Facility Group runs** (OFBIZ-13630): a whole network of facilities is planned in one run, level by level.
 
 ## Tests
 

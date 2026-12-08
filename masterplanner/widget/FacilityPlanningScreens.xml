@@ -48,4 +48,33 @@ under the License.
             </widgets>
         </section>
     </screen>
+
+    <!-- A facility group's MRP settings: pick the group, then edit them. -->
+    <screen name="EditFacilityGroupPlanning">
+        <section>
+            <actions>
+                <set field="titleProperty" value="MrpFacilityGroupPlanning"/>
+                <set field="tabButtonItem" value="EditFacilityGroupPlanning"/>
+                <set field="facilityGroupId" from-field="parameters.facilityGroupId"/>
+                <entity-one entity-name="FacilityGroup" value-field="facilityGroup" auto-field-map="true"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonPlanningSetupDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <screenlet title="${uiLabelMap.MrpFacilityGroupPlanning}">
+                            <include-form name="SelectFacilityGroupPlanning" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
+                        </screenlet>
+                        <section>
+                            <condition><not><if-empty field="facilityGroup"/></not></condition>
+                            <widgets>
+                                <screenlet title="${facilityGroup.facilityGroupName} [${facilityGroup.facilityGroupId}]">
+                                    <include-form name="EditFacilityGroupPlanning" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                        </section>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
 </screens>

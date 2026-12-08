@@ -29,6 +29,8 @@ under the License.
             transaction-timeout="7200" max-retry="0">
         <description>Performs a run of Mrp</description>
         <permission-service service-name="manufacturingPermissionService" main-action="CREATE"/>
+        <!-- Plan every member of this group, one after another, each with its own mrpId and header. Exclusive with
+             facilityId. -->
         <attribute name="facilityGroupId" type="String" mode="IN" optional="true"/>
         <attribute name="facilityId" type="String" mode="IN" optional="true"/>
         <attribute name="mrpName" type="String" mode="IN" optional="true"/>
@@ -40,11 +42,36 @@ under the License.
         <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
         <!-- The planning rule picked for this run; any rule may be picked for any facility. When omitted the
              facility's default rule (Facility.defaultMrpRuleId) applies, and with none the engine's own order.
-             Refused when the rule does not exist, or when the mode takes no rules. -->
+             Refused when the rule does not exist, or when the mode takes no rules. For a facility-group run the
+             rule for the whole run is groupMrpRuleId and a member's is in memberRuleIds. -->
         <attribute name="mrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- For a facility-group run: the rule every member plans under unless one is picked for it in
+             memberRuleIds, overriding each member's default rule for this run. Members planned in a mode that reads
+             no rule do not use it. executeMrpForFacilityGroup passes it on to each member. -->
+        <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the Facility Group the run is for,
+             recorded on every requirement the member proposes. It cannot be facilityGroupId, which would start a
+             cycle of its own. -->
+        <attribute name="runFacilityGroupId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member it runs, always with runFacilityGroupId: the member's
+             plan is a draft of this batch (requirements REQ_DRAFT, header open) until the group run publishes it,
+             and neither engine clears anything - the previous plan stays the plan of record until then, and the
+             members planned before this one are on file. A group run returns it too, joining its members' headers. -->
+        <attribute name="mrpBatchId" type="String" mode="INOUT" optional="true"/>
+        <!-- The run this plan was written under; a group run writes one per member, on each member's header. -->
+        <attribute name="mrpId" type="String" mode="OUT" optional="true"/>
+        <!-- For a facility-group run: the rule each named member plans under, keyed by facilityId. A member left
+             out uses the rule picked for the whole run, else its default. From a form, fields named
+             memberRule_<facilityId> arrive as this map; from a job, the text {FAC_A=RULE_1, FAC_B=RULE_2} converts
+             to it (a comma and a space between entries). -->
+        <attribute name="memberRuleIds" type="Map" mode="IN" optional="true" string-map-prefix="memberRule_"/>
+        <!-- For a facility-group run: the members, in the order they were planned. -->
+        <attribute name="facilitiesPlanned" type="List" mode="OUT" optional="true"/>
         <!-- For a Constrained single-facility run: milliseconds per phase of the engine (prepare, seed, collect, plan,
              persist, requirements, total). Reported only. -->
         <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
+        <!-- For a facility-group run: per member, its run in milliseconds and the engine's phases. Reported only. -->
+        <attribute name="memberTimings" type="Map" mode="OUT" optional="true"/>
         <attribute name="msgResult" type="List" mode="OUT" optional="false"/>
     </service>
     <service name="createMrpRequirement" engine="java"
@@ -65,15 +92,69 @@ under the License.
         <!-- The rule picked for this run, as executeMrp was given it. Settled here, before anything is wiped,
              because this service can be called directly; settling is idempotent, so it agrees with executeMrp. -->
         <attribute name="mrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member: the rule picked for the whole group run. -->
+        <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the Facility Group the run is for,
+             recorded on every requirement the member proposes. It cannot be facilityGroupId, which would start a
+             cycle of its own. -->
+        <attribute name="runFacilityGroupId" type="String" mode="IN" optional="true"/>
+        <!-- Set with runFacilityGroupId: the batch of the group run, whose draft the member's plan is. -->
+        <attribute name="mrpBatchId" type="String" mode="IN" optional="true"/>
         <attribute name="mrpName" type="String" mode="IN" optional="true"/>
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
         <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
         <attribute name="requirementsCreated" type="Long" mode="OUT" optional="true"/>
+        <attribute name="mrpId" type="String" mode="OUT" optional="true"/>
         <!-- Milliseconds per phase: prepare (set-up before any stock is read), seed (stock and supply), collect (demand), plan,
              persist (events and reporting), requirements (creating requirements), and total. Reported only; nothing
              planned depends on it. -->
         <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
-        <attribute name="mrpId" type="String" mode="OUT" optional="true"/>
+    </service>
+    <service name="executeMrpForFacilityGroup" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpFacilityGroupRun" invoke="executeMrpForFacilityGroup"
+            auth="true" transaction-timeout="7200" max-retry="0">
+        <description>Plan every member of a facility group, one after another, each exactly as it would be alone under
+            its own mrpId and in a transaction of its own, as a draft beside the previous plans; once every member is
+            planned the drafts replace the previous plans, and a failure anywhere removes the drafts and keeps every
+            previous plan</description>
+        <attribute name="facilityGroupId" type="String" mode="IN" optional="false"/>
+        <!-- Empty: each member plans in its own default mode. Given: every member plans in this mode. -->
+        <attribute name="mrpMode" type="String" mode="IN" optional="true"/>
+        <!-- The rule every member plans under unless one is picked for it in memberRuleIds; refused when mrpMode is
+             given and reads no rule. -->
+        <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <attribute name="memberRuleIds" type="Map" mode="IN" optional="true"/>
+        <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
+        <attribute name="mrpName" type="String" mode="IN" optional="true"/>
+        <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <attribute name="mrpBatchId" type="String" mode="OUT" optional="true"/>
+        <attribute name="facilitiesPlanned" type="List" mode="OUT" optional="true"/>
+        <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
+        <!-- Per member, keyed by facilityId: its whole run in milliseconds ("member") and, for a Constrained member,
+             the engine's phases. Reported only. -->
+        <attribute name="memberTimings" type="Map" mode="OUT" optional="true"/>
+    </service>
+    <service name="publishMrpGroupRun" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpDraftPlan" invoke="publishMrpGroupRun" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Make the draft plan of a facility group run whose members are all planned the plan of record: the
+            members' previous plans are removed, their draft requirements become proposed and their run headers are
+            closed, in one transaction. Run by executeMrpForFacilityGroup only.</description>
+        <attribute name="mrpBatchId" type="String" mode="IN" optional="false"/>
+        <!-- The members, in the order the run planned them. -->
+        <attribute name="facilityIds" type="List" mode="IN" optional="false"/>
+        <!-- What removing the previous plans has to say, as the group run reports it. -->
+        <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
+    </service>
+    <service name="removeUnfinishedMrpPlans" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpDraftPlan" invoke="removeUnfinishedMrpPlans" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Remove what a facility group run that did not finish wrote for these facilities - its draft
+            requirements and the events and headers of its member runs - leaving every plan of record as it is. Run by
+            executeMrpForFacilityGroup, before planning and after a member fails.</description>
+        <attribute name="facilityIds" type="List" mode="IN" optional="false"/>
+        <!-- Further member runs to remove, whatever their header says. -->
+        <attribute name="mrpIds" type="List" mode="IN" optional="true"/>
     </service>
     <service name="initUnconstrainedMrpEvents" engine="java"
             location="org.apache.ofbiz.masterplanner.MrpServices" invoke="initMrpEvents" auth="true">

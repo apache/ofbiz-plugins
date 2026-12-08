@@ -25,6 +25,7 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,6 +33,7 @@ import java.util.Set;
 
 import org.apache.ofbiz.base.util.Debug;
 import org.apache.ofbiz.base.util.UtilDateTime;
+import org.apache.ofbiz.base.util.UtilMisc;
 import org.apache.ofbiz.base.util.UtilValidate;
 import org.apache.ofbiz.entity.Delegator;
 import org.apache.ofbiz.entity.GenericEntityException;
@@ -102,15 +104,30 @@ public final class MrpCapacityBuilder {
     private final Map<String, long[][]> calendarWeekCache = new HashMap<>();
     /** "calendarId|dayStartMillis" -> exception-day capacity, or absent when that date has no exception. */
     private final Map<String, Long> exceptionDayCache = new HashMap<>();
+    /** The facility whose plan this ledger belongs to; null when capacity is built without one. */
+    private final String planningFacilityId;
+    /** What resolving assets found worth telling the planner, in the order it was found. */
+    private final List<Finding> findings = new ArrayList<>();
 
-    public MrpCapacityBuilder(Delegator delegator, MrpCapacityLedger ledger, Timestamp runStart, int horizonDays) {
+    /**
+     * @param planningFacilityId the facility being planned, so that a machine standing at another facility can be
+     *     named when this plan reaches for it
+     */
+    public MrpCapacityBuilder(Delegator delegator, MrpCapacityLedger ledger, Timestamp runStart, int horizonDays,
+            String planningFacilityId) {
         this.delegator = delegator;
         this.ledger = ledger;
         this.runStart = runStart;
         this.horizonDays = horizonDays;
+        this.planningFacilityId = planningFacilityId;
         Calendar c = Calendar.getInstance();
         c.setTime(runStart);
         this.startDayOfWeek = c.get(Calendar.DAY_OF_WEEK);
+    }
+
+    /** Where the machines this plan used stand, when that is worth a planner's attention. Never changes a booking. */
+    public List<Finding> getFindings() {
+        return findings;
     }
 
     // ------------------------------------------------------------------
@@ -432,6 +449,9 @@ public final class MrpCapacityBuilder {
         try {
             GenericValue asset = EntityQuery.use(delegator).from("FixedAsset")
                     .where("fixedAssetId", fixedAssetId).cache(true).queryOne();
+            if (asset != null) {
+                noteLocation(asset);
+            }
             // A member machine holds no capacity of its own: it draws on its pool's single timeline, so work
             // naming the machine and work naming the pool contend for the same hours instead of each booking a
             // private bucket and overselling the machine between them.
@@ -523,6 +543,38 @@ public final class MrpCapacityBuilder {
             }
         } catch (GenericEntityException e) {
             Debug.logError(e, "Finite MRP: error resolving fixed asset [" + fixedAssetId + "]: " + e.getMessage(), MODULE);
+        }
+    }
+
+    /**
+     * Report where this machine stands, if that is worth a planner's attention; the booking itself is unaffected.
+     *
+     * <p>A member of a pool with no location of its own inherits the pool's, and says nothing: the pool is resolved
+     * too, and reports once for all its members.</p>
+     */
+    private void noteLocation(GenericValue asset) throws GenericEntityException {
+        String fixedAssetId = asset.getString("fixedAssetId");
+        String location = asset.getString("locatedAtFacilityId");
+        if (asset.getString("calendarId") == null) {
+            List<String> memberLocations = new ArrayList<>();
+            for (GenericValue member : asset.getRelated("ChildFixedAsset", null, null, true)) {
+                memberLocations.add(member.getString("locatedAtFacilityId"));
+            }
+            MrpAssetLocation.PoolLocation pool = MrpAssetLocation.poolLocation(location, memberLocations);
+            if (pool.isConflicting()) {
+                Set<String> locations = new LinkedHashSet<>(memberLocations);
+                locations.add(location);
+                locations.remove(null);
+                findings.add(new Finding("ManufacturingMrpPoolLocationConflict", UtilMisc.toMap(
+                        "fixedAssetId", fixedAssetId, "locations", String.join(", ", locations))));
+            }
+            location = pool.getFacilityId();
+        }
+        if (MrpAssetLocation.bookedElsewhere(location, planningFacilityId)) {
+            Debug.logWarning("Finite MRP: " + planningFacilityId + " plans work on [" + fixedAssetId + "], which stands at "
+                    + location + "; it is planned on its own calendar and may be over-committed", MODULE);
+            findings.add(new Finding("ManufacturingMrpAssetLocatedElsewhere", UtilMisc.toMap(
+                    "fixedAssetId", fixedAssetId, "locatedAtFacilityId", location, "facilityId", planningFacilityId)));
         }
     }
 
@@ -923,6 +975,27 @@ public final class MrpCapacityBuilder {
         /** The day this step is anchored to: its own start if in the future, otherwise the run's start day. */
         public int getAnchorOffset() {
             return anchorOffset;
+        }
+    }
+
+    /** Something resolving a machine found for the planner: a label, and the values it names. */
+    public static final class Finding {
+        private final String labelKey;
+        private final Map<String, Object> arguments;
+
+        private Finding(String labelKey, Map<String, Object> arguments) {
+            this.labelKey = labelKey;
+            this.arguments = arguments;
+        }
+
+        /** The {@code ManufacturingUiLabels} key that phrases this finding. */
+        public String getLabelKey() {
+            return labelKey;
+        }
+
+        /** The values the label names. */
+        public Map<String, Object> getArguments() {
+            return arguments;
         }
     }
 }

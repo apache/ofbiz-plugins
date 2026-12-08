@@ -119,10 +119,15 @@ public final class MrpCapacityContext {
     public static MrpCapacityContext createAndSeed(Delegator delegator, String facilityId, Timestamp runStart,
             int horizonDays, MrpMaterialLedger material) {
         MrpCapacityLedger ledger = new MrpCapacityLedger(runStart.getTime(), horizonDays);
-        MrpCapacityBuilder builder = new MrpCapacityBuilder(delegator, ledger, runStart, horizonDays);
+        MrpCapacityBuilder builder = new MrpCapacityBuilder(delegator, ledger, runStart, horizonDays, facilityId);
         MrpCapacityContext context = new MrpCapacityContext(ledger, builder, runStart, horizonDays);
         context.placeCommittedRuns(builder.readOpenRuns(facilityId), material);
         return context;
+    }
+
+    /** Where the machines this plan used stand, when worth reporting; see {@link MrpCapacityBuilder#getFindings()}. */
+    public List<MrpCapacityBuilder.Finding> getAssetFindings() {
+        return builder.getFindings();
     }
 
     /**

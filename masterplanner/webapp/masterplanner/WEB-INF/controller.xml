@@ -127,6 +127,16 @@ under the License.
         <response name="success" type="view" value="EditFacilityPlanning"/>
         <response name="error" type="view" value="EditFacilityPlanning"/>
     </request-map>
+    <request-map uri="EditFacilityGroupPlanning">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditFacilityGroupPlanning"/>
+    </request-map>
+    <request-map uri="updateFacilityGroupPlanning">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacilityGroup"/>
+        <response name="success" type="view" value="EditFacilityGroupPlanning"/>
+        <response name="error" type="view" value="EditFacilityGroupPlanning"/>
+    </request-map>
 
     <!-- View Mappings -->
     <!-- The view the stock login renders once a user signs in on this application's own login page. -->
@@ -140,4 +150,5 @@ under the License.
     <view-map name="EditRequirement" type="screen" page="component://masterplanner/widget/RequirementScreens.xml#EditRequirement"/>
     <view-map name="LookupProduct" type="screen" page="component://product/widget/catalog/LookupScreens.xml#LookupProduct"/>
     <view-map name="EditFacilityPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityPlanning"/>
+    <view-map name="EditFacilityGroupPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityGroupPlanning"/>
 </site-conf>
