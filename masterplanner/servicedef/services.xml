@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/services.xsd">
+    <description>MRP plugin services</description>
+    <vendor>OFBiz</vendor>
+    <version>1.0</version>
+
+    <service name="runMrp" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpServices" invoke="executeMrp" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Performs a run of Mrp</description>
+        <permission-service service-name="manufacturingPermissionService" main-action="CREATE"/>
+        <attribute name="facilityGroupId" type="String" mode="IN" optional="true"/>
+        <attribute name="facilityId" type="String" mode="IN" optional="true"/>
+        <attribute name="mrpName" type="String" mode="IN" optional="true"/>
+        <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <!-- Finite-capacity planning: MRP_CONSTRAINED or MRP_UNCONSTRAINED.
+             When omitted, resolved from Facility.defaultMrpModeEnumId (null defaults to MRP_UNCONSTRAINED = current behavior). -->
+        <attribute name="mrpMode" type="String" mode="IN" optional="true"/>
+        <!-- Planning horizon in days; bounds the finite scheduler and its termination guards. Defaults to 180 when omitted. -->
+        <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
+        <!-- For a Constrained single-facility run: milliseconds per phase of the engine (prepare, seed, collect, plan,
+             persist, requirements, total). Reported only. -->
+        <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
+        <attribute name="msgResult" type="List" mode="OUT" optional="false"/>
+    </service>
+    <service name="createMrpRequirement" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpRequirementServices" invoke="createMrpRequirement" auth="true">
+        <description>Creates a requirement an MRP run proposes, with its first status written in line in the caller's
+            transaction, and assigns a purchase requirement to its supplier. Stock createRequirement writes the first
+            status after its transaction, by an async ECA, which a regenerative run can overtake.</description>
+        <implements service="requirementInterface"/>
+        <attribute name="requirementTypeId" type="String" mode="IN" optional="false"/>
+        <attribute name="requirementId" type="String" mode="OUT" optional="false"/>
+    </service>
+    <service name="executeConstrainedMrp" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpConstrainedService" invoke="executeConstrainedMrp" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Order-based, priority-sequenced constrained (finite material + capacity) MRP run</description>
+        <attribute name="facilityId" type="String" mode="IN" optional="false"/>
+        <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
+        <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
+        <attribute name="requirementsCreated" type="Long" mode="OUT" optional="true"/>
+        <!-- Milliseconds per phase: prepare (set-up before any stock is read), seed (stock and supply), collect (demand), plan,
+             persist (events and reporting), requirements (creating requirements), and total. Reported only; nothing
+             planned depends on it. -->
+        <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
+        <attribute name="mrpId" type="String" mode="OUT" optional="true"/>
+    </service>
+    <service name="initUnconstrainedMrpEvents" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpServices" invoke="initMrpEvents" auth="true">
+        <description>Initialize data for the MRP</description>
+        <attribute name="mrpId" type="String" mode="IN" optional="false"/>
+        <attribute name="facilityId" type="String" mode="IN" optional="false"/>
+        <attribute name="manufacturingFacilityId" type="String" mode="IN" optional="false"/>
+        <attribute name="reInitialize" type="Boolean" mode="IN" optional="false"/>
+        <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <!-- The demands written into each merged event, kept by name for executeMrp to peg its requirements to. -->
+        <attribute name="demandLedger" type="Object" mode="OUT" optional="true"/>
+    </service>
+</services>
