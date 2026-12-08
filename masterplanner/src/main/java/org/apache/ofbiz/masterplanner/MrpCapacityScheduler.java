@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntToLongFunction;
+import java.util.function.ToLongFunction;
 
 import org.apache.ofbiz.masterplanner.MrpCapacityLedger.Allocation;
 
@@ -72,6 +73,10 @@ public final class MrpCapacityScheduler {
     }
 
     private final MrpCapacityLedger ledger;
+    /** The day placement is held back to, or -1 when it is not; see {@link #startNoEarlierThan}. */
+    private int floorDay = -1;
+    /** Each machine's work offset on {@link #floorDay} that nothing may start before; null when there is no floor. */
+    private ToLongFunction<String> floorOffset;
 
     public MrpCapacityScheduler(MrpCapacityLedger ledger) {
         this.ledger = ledger;
@@ -166,7 +171,8 @@ public final class MrpCapacityScheduler {
             d = previousWorkingDay(assetKey, d);
             finish = (d >= 0) ? ledger.gross(assetKey, d) : 0L;
         }
-        if (remaining > 0) {
+        if (remaining > 0 || startsBeforeFloor(assetKey, firstDayTouched,
+                allocations.get(allocations.size() - 1).getStartOffsetMillis())) {
             ledger.releaseAll(allocations);
             return null;
         }
@@ -257,6 +263,41 @@ public final class MrpCapacityScheduler {
     }
 
     /**
+     * Hold placement back to a moment until {@link #clearStartFloor} is called: nothing is placed to start before the
+     * given day, nor on that day before the work offset the function gives for the machine. A step of a routing
+     * cannot begin before the step ahead of it finishes, and that finish is a moment within a day, not a whole day.
+     *
+     * @param dayOffset the day the moment falls on
+     * @param workOffsetOn the moment as a work offset into that day, for each machine
+     */
+    public void startNoEarlierThan(int dayOffset, ToLongFunction<String> workOffsetOn) {
+        floorDay = dayOffset;
+        floorOffset = workOffsetOn;
+    }
+
+    /** Let placement start anywhere again. */
+    public void clearStartFloor() {
+        floorDay = -1;
+        floorOffset = null;
+    }
+
+    /** Each day's opening for placement on a machine, held back on the floor's day to the floor's moment. */
+    private IntToLongFunction heldBackOpens(String assetKey, IntToLongFunction opens) {
+        if (floorOffset == null) {
+            return opens;
+        }
+        int day = floorDay;
+        long notBefore = floorOffset.applyAsLong(assetKey);
+        return d -> d == day ? Math.max(opens.applyAsLong(d), notBefore) : opens.applyAsLong(d);
+    }
+
+    /** Whether work starting at this work offset on this day would begin before the floor. */
+    private boolean startsBeforeFloor(String assetKey, int dayOffset, long startOffset) {
+        return floorOffset != null
+                && (dayOffset < floorDay || (dayOffset == floorDay && startOffset < floorOffset.applyAsLong(assetKey)));
+    }
+
+    /**
      * Place work forward as one unbroken block, at the earliest free moment it can run from without a gap: to the
      * close of that day's window and on from the opening of the next working day's, as {@link #scheduleBackward}
      * places it backward. A free stretch too short for the work, with work already booked after it, is left for a
@@ -268,13 +309,14 @@ public final class MrpCapacityScheduler {
      */
     private Result placeForward(String assetKey, int startDayOffset, long amountMillis, IntToLongFunction opens,
             IntToLongFunction closes) {
-        int start = Math.max(0, startDayOffset);
+        int start = Math.max(Math.max(0, startDayOffset), floorDay);
         if (amountMillis <= 0) {
             return Result.scheduled(start, start, new ArrayList<>());
         }
+        IntToLongFunction from = heldBackOpens(assetKey, opens);
         for (int day = start; day < ledger.getHorizonDays(); day++) {
-            for (long[] free : ledger.freeRanges(assetKey, day, opens.applyAsLong(day), closes.applyAsLong(day))) {
-                Result placed = placeStartingAt(assetKey, day, free, amountMillis, opens, closes);
+            for (long[] free : ledger.freeRanges(assetKey, day, from.applyAsLong(day), closes.applyAsLong(day))) {
+                Result placed = placeStartingAt(assetKey, day, free, amountMillis, from, closes);
                 if (placed != null) {
                     return placed;
                 }
