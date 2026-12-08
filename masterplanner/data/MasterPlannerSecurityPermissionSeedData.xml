@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<entity-engine-xml>
+    <!-- Master Planner security. The application opens on its own permission, so an install can sell it apart from
+         the stock Manufacturing application. The narrower actions exist for a later planner or viewer group; the
+         admin groups hold _ADMIN, which every check of the plugin accepts for any action. -->
+    <SecurityPermission description="View operations in Master Planner." permissionId="MASTERPLANNER_VIEW"/>
+    <SecurityPermission description="Create operations in Master Planner." permissionId="MASTERPLANNER_CREATE"/>
+    <SecurityPermission description="Update operations in Master Planner." permissionId="MASTERPLANNER_UPDATE"/>
+    <SecurityPermission description="Delete operations in Master Planner." permissionId="MASTERPLANNER_DELETE"/>
+    <SecurityPermission description="ALL operations in Master Planner." permissionId="MASTERPLANNER_ADMIN"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SUPER" permissionId="MASTERPLANNER_ADMIN"/>
+
+    <!-- Master Planner Admin: Master Planner alone. A customer keeps manufacturing, CRM and inventory in its own
+         systems, so no stock application, WebTools included, is open to the group: it holds only the stock create,
+         update and delete rights that the stock services called from Planning Setup check, never a stock _VIEW or
+         _ADMIN, which would put the stock application on its bar. -->
+    <SecurityGroup groupId="MPADMIN" groupName="Master Planner Admin"
+            description="Master Planner."/>
+    <!-- Supply Chain Planner Admin: everything Master Planner Admin has; every later Supply Chain Planner solution
+         grants its own _ADMIN permission to this group in its own seed data. -->
+    <SecurityGroup groupId="SCPADMIN" groupName="Supply Chain Planner Admin"
+            description="Every Supply Chain Planner solution installed."/>
+
+    <!-- Master Planner Admin's rights. -->
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="MASTERPLANNER_ADMIN"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="PARTYMGR_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="PARTYMGR_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="PARTYMGR_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="CATALOG_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="CATALOG_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="CATALOG_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="FACILITY_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="FACILITY_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="FACILITY_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="ORDERMGR_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="ORDERMGR_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="ORDERMGR_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="ACCOUNTING_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="ACCOUNTING_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="ACCOUNTING_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="MANUFACTURING_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="MANUFACTURING_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="MANUFACTURING_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="WORKEFFORTMGR_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="WORKEFFORTMGR_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="MPADMIN" permissionId="WORKEFFORTMGR_DELETE"/>
+
+    <!-- Supply Chain Planner Admin's rights, the same as Master Planner Admin's: groups do not inherit. -->
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="MASTERPLANNER_ADMIN"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="PARTYMGR_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="PARTYMGR_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="PARTYMGR_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="CATALOG_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="CATALOG_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="CATALOG_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="FACILITY_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="FACILITY_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="FACILITY_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="ORDERMGR_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="ORDERMGR_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="ORDERMGR_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="ACCOUNTING_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="ACCOUNTING_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="ACCOUNTING_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="MANUFACTURING_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="MANUFACTURING_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="MANUFACTURING_DELETE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="WORKEFFORTMGR_CREATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="WORKEFFORTMGR_UPDATE"/>
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="SCPADMIN" permissionId="WORKEFFORTMGR_DELETE"/>
+</entity-engine-xml>
