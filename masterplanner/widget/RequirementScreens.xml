@@ -54,7 +54,7 @@ under the License.
             </widgets>
         </section>
     </screen>
-    <!-- One requirement, read only. -->
+    <!-- One requirement, read only, and the demands it serves with the constraints they met. -->
     <screen name="EditRequirement">
         <section>
             <actions>
@@ -62,6 +62,15 @@ under the License.
                 <set field="tabButtonItem" value="FindRequirements"/>
                 <set field="requirementId" from-field="parameters.requirementId"/>
                 <entity-one entity-name="Requirement" value-field="requirement" auto-field-map="true"/>
+                <entity-and entity-name="RequirementPegging" list="requirementPeggings">
+                    <field-map field-name="requirementId" from-field="requirementId"/>
+                    <order-by field-name="peggingSeqId"/>
+                </entity-and>
+                <entity-and entity-name="RequirementPeggingConstraint" list="requirementPeggingConstraints">
+                    <field-map field-name="requirementId" from-field="requirementId"/>
+                    <order-by field-name="peggingSeqId"/>
+                    <order-by field-name="constraintSeqId"/>
+                </entity-and>
             </actions>
             <widgets>
                 <decorator-screen name="CommonMrpDecorator" location="${parameters.mainDecoratorLocation}">
@@ -69,6 +78,18 @@ under the License.
                         <screenlet title="${uiLabelMap.PageTitleEditRequirement}">
                             <include-form name="RequirementHeader" location="component://masterplanner/widget/RequirementForms.xml"/>
                         </screenlet>
+                        <!-- Only a pegged requirement has these. -->
+                        <section>
+                            <condition><not><if-empty field="requirementPeggings"/></not></condition>
+                            <widgets>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpPegging}">
+                                    <include-form name="ListRequirementPeggings" location="component://masterplanner/widget/RequirementForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpPeggingConstraints}">
+                                    <include-form name="ListRequirementPeggingConstraints" location="component://masterplanner/widget/RequirementForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                        </section>
                     </decorator-section>
                 </decorator-screen>
             </widgets>
