@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Form" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Form http://ofbiz.apache.org/dtds/widget-form.xsd">
+    <form name="FindRequirements" type="single" target="FindRequirements" title="" default-map-name="parameters"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="noConditionFind"><hidden value="Y"/><!-- if this isn't there then with all fields empty no query will be done --></field>
+        <field name="requirementId"><text-find/></field>
+        <field name="requirementTypeId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="RequirementType"/>
+            </drop-down>
+        </field>
+        <field name="statusId">
+            <drop-down allow-multiple="true">
+                <entity-options entity-name="StatusItem">
+                    <entity-constraint name="statusTypeId" operator="equals" value="REQUIREMENT_STATUS"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Facility" description="${facilityId}"/>
+            </drop-down>
+        </field>
+        <field name="productId">
+            <lookup target-form-name="LookupProduct"/>
+        </field>
+        <field name="description"><text-find/></field>
+        <field name="requirementStartDate" title="${uiLabelMap.OrderRequirementStartDate}"><date-find type="date"/></field>
+        <field name="requiredByDate" title="${uiLabelMap.OrderRequirementByDate}"><date-find type="date"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonFind}" widget-style="smallSubmit">
+            <submit button-type="button"/>
+        </field>
+    </form>
+    <form name="ListRequirements" type="list" target="" title="" list-name="listIt" paginate-target="FindRequirements"
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <actions>
+            <service service-name="performFind" result-map="result" result-map-list="listIt">
+                <field-map field-name="inputFields" from-field="requestParameters"/>
+                <field-map field-name="entityName" value="Requirement"/>
+                <field-map field-name="orderBy" value="statusId"/>
+                <field-map field-name="viewIndex" from-field="viewIndex"/>
+                <field-map field-name="viewSize" from-field="viewSize"/>
+            </service>
+        </actions>
+        <row-actions>
+            <set field="lookupProductId" value="${groovy: productId == null? '_NA_' : productId}" type="String"/>
+            <set field="lookupFacilityId" value="${groovy: facilityId == null? '_NA_' : facilityId}" type="String"/>
+            <service service-name="getInventoryAvailableByFacility" result-map="resultQoh">
+                <field-map field-name="productId" from-field="lookupProductId"/>
+                <field-map field-name="facilityId" from-field="lookupFacilityId"/>
+            </service>
+            <service service-name="getProductInventoryAvailable" result-map="resultQohTotal">
+                <field-map field-name="productId" from-field="lookupProductId"/>
+            </service>
+            <set field="facilityQuantityOnHandTotal" from-field="resultQoh.quantityOnHandTotal"/>
+            <set field="quantityOnHandTotal" from-field="resultQohTotal.quantityOnHandTotal"/>
+        </row-actions>
+        <field name="requirementId" widget-style="buttontext">
+            <hyperlink description="${requirementId}" target="EditRequirement">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+        <field name="statusId"><display-entity entity-name="StatusItem"/></field>
+        <field name="requirementTypeId">
+            <display-entity entity-name="RequirementType"/>
+        </field>
+        <field name="facilityId"><display/></field>
+        <field name="productId">
+            <display-entity entity-name="Product" key-field-name="productId" description="${productId} - ${internalName}"/>
+        </field>
+        <field name="requirementStartDate"><display/></field>
+        <field name="requiredByDate"><display/></field>
+        <field name="quantity" title="${uiLabelMap.CommonQuantity}"><display type="number" format="quantity"/></field>
+        <field name="facilityQuantityOnHandTotal"><display type="number" format="quantity"/></field>
+        <field name="quantityOnHandTotal"><display type="number" format="quantity"/></field>
+        <!-- A requirement's requests, its orders and its removal are Order's, so these links open Order. -->
+        <field name="requestsLink" widget-style="buttontext">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.OrderRequests}" target="/ordermgr/control/ListRequirementCustRequests">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+        <field name="ordersLink" widget-style="buttontext">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.CommonOrders}" target="/ordermgr/control/ListRequirementOrders">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+        <field name="deleteLink" widget-style="buttontext" title=" ">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.CommonRemove}" target="/ordermgr/control/deleteRequirement">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+    </form>
+    <!-- A requirement as the run proposed it, read only: it is approved, changed or removed in Order. -->
+    <form name="RequirementHeader" type="single" title="" default-map-name="requirement"
+        header-row-style="header-row" default-table-style="basic-table">
+        <auto-fields-entity entity-name="Requirement" default-field-type="display"/>
+        <field name="statusId"><display-entity entity-name="StatusItem"/></field>
+        <field name="requirementTypeId"><display-entity entity-name="RequirementType"/></field>
+        <field name="orderRequirementLink" title=" " widget-style="buttontext">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.OrderRequirement}" target="/ordermgr/control/EditRequirement">
+                <parameter param-name="requirementId" from-field="requirement.requirementId"/>
+            </hyperlink>
+        </field>
+    </form>
+</forms>
