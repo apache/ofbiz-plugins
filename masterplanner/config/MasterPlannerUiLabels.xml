@@ -19,6 +19,12 @@
     under the License.
 -->
 <resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="ManufacturingMrpRequirementNotCreated">
+        <value xml:lang="en">Could not create the requirement for ${productId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpMode">
+        <value xml:lang="en">MRP Mode</value>
+    </property>
     <property key="MrpMasterPlanning">
         <value xml:lang="en">Master Planning</value>
     </property>
@@ -26,4 +32,7 @@
         <value xml:lang="en">Supply Chain Planner</value>
     </property>
     <!-- Facility, facility group and product planning screens. -->
+    <property key="ManufacturingMrpSalesOrderNoFacility">
+        <value xml:lang="en">Sales order ${orderId} line ${orderItemSeqId} is not planned: its ship group, its origin facility and its product store name no facility.</value>
+    </property>
 </resource>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<entitymodel xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/entitymodel.xsd">
+    <title>Entities of the MRP plugin</title>
+    <description>The plugin's own entities, and the fields, relations and indexes it adds to stock entities under
+        their own names. The entity engine creates the tables and adds the columns at start-up.</description>
+    <version>1.0</version>
+
+    <!-- ================ Fields, relations and indexes added to stock entities ================ -->
+
+    <extend-entity entity-name="MrpEvent">
+        <!-- Marks which MRP mode (Constrained/Unconstrained) produced this planned event. -->
+        <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this event.</description></field>
+    </extend-entity>
+
+    <extend-entity entity-name="Requirement">
+        <!-- Originating MRP mode on the requirement produced by MRP. -->
+        <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this requirement.</description></field>
+        <!-- Additive index to keep the mode-scoped re-initialization delete on an index range, not a table scan. -->
+        <index name="REQ_MRPMODE_IDX">
+            <index-field name="facilityId"/>
+            <index-field name="statusId"/>
+            <index-field name="requirementTypeId"/>
+            <index-field name="mrpModeEnumId"/>
+        </index>
+    </extend-entity>
+
+</entitymodel>
