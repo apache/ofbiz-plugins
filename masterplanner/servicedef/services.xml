@@ -67,8 +67,8 @@ under the License.
 
     <service name="removeMrpRequirement" engine="java"
             location="org.apache.ofbiz.masterplanner.MrpRequirementServices" invoke="removeMrpRequirement" auth="true">
-        <description>Remove one requirement from the Requirements list. One that an order was placed for is refused, as it
-            is history of the order.</description>
+        <description>Remove one requirement with its pegging, which stock deleteRequirementAndRelated does not know. One that
+            an order was placed for is refused.</description>
         <permission-service service-name="masterPlannerPermissionService" main-action="DELETE"/>
         <attribute name="requirementId" type="String" mode="IN" optional="false"/>
     </service>
@@ -80,5 +80,7 @@ under the License.
         <attribute name="manufacturingFacilityId" type="String" mode="IN" optional="false"/>
         <attribute name="reInitialize" type="Boolean" mode="IN" optional="false"/>
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <!-- The demands written into each merged event, kept by name for executeMrp to peg its requirements to. -->
+        <attribute name="demandLedger" type="Object" mode="OUT" optional="true"/>
     </service>
 </services>

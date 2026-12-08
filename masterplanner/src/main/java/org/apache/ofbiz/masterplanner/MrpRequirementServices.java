@@ -19,6 +19,7 @@
 package org.apache.ofbiz.masterplanner;
 
 import java.sql.Timestamp;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -118,10 +119,10 @@ public final class MrpRequirementServices {
     }
 
     /**
-     * Service {@code removeMrpRequirement}: remove one requirement from the Requirements list.
+     * Service {@code removeMrpRequirement}: remove one requirement, with its pegging.
      *
-     * <p>A requirement that an order was placed for is history of the order, and stays. Stock
-     * {@code deleteRequirementAndRelated}, which does the removal, removes any requirement it is given.</p>
+     * <p>Stock {@code deleteRequirementAndRelated} does not know these rows, whose keys then refuse the removal of
+     * whatever a run proposed. A requirement that an order was placed for is history of the order, and stays.</p>
      *
      * @param dctx the dispatch context
      * @param context the requirementId and the user login
@@ -140,6 +141,7 @@ public final class MrpRequirementServices {
             if (EntityQuery.use(delegator).from("OrderRequirementCommitment").where(named).queryCount() > 0) {
                 return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRequirementHasOrder", named, locale));
             }
+            MrpServices.removePegging(delegator, List.of(requirement));
             Map<String, Object> removed = dctx.getDispatcher().runSync("deleteRequirementAndRelated", UtilMisc.toMap(
                     "requirementId", requirementId, "userLogin", context.get("userLogin"), "locale", locale));
             if (ServiceUtil.isError(removed)) {

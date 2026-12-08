@@ -20,7 +20,7 @@ under the License.
 
 <screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
-    <!-- The requirements an MRP run proposed. Approving them stays in Order. -->
+    <!-- The requirements an MRP run proposed, with how the demands they serve fared. Approving them stays in Order. -->
     <screen name="FindRequirements">
         <section>
             <actions>
@@ -54,7 +54,7 @@ under the License.
             </widgets>
         </section>
     </screen>
-    <!-- One requirement, read only. -->
+    <!-- One requirement, read only, and the demands it serves with the constraints they met. -->
     <screen name="EditRequirement">
         <section>
             <actions>
@@ -66,6 +66,15 @@ under the License.
                     <field-map field-name="requirementId" from-field="requirementId"/>
                     <order-by field-name="orderId"/>
                     <order-by field-name="orderItemSeqId"/>
+                </entity-and>
+                <entity-and entity-name="RequirementPegging" list="requirementPeggings">
+                    <field-map field-name="requirementId" from-field="requirementId"/>
+                    <order-by field-name="peggingSeqId"/>
+                </entity-and>
+                <entity-and entity-name="RequirementPeggingConstraint" list="requirementPeggingConstraints">
+                    <field-map field-name="requirementId" from-field="requirementId"/>
+                    <order-by field-name="peggingSeqId"/>
+                    <order-by field-name="constraintSeqId"/>
                 </entity-and>
             </actions>
             <widgets>
@@ -80,6 +89,18 @@ under the License.
                             <widgets>
                                 <screenlet title="${uiLabelMap.CommonOrders}">
                                     <include-form name="ListRequirementOrders" location="component://masterplanner/widget/RequirementForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                        </section>
+                        <!-- Only a pegged requirement has these. -->
+                        <section>
+                            <condition><not><if-empty field="requirementPeggings"/></not></condition>
+                            <widgets>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpPegging}">
+                                    <include-form name="ListRequirementPeggings" location="component://masterplanner/widget/RequirementForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpPeggingConstraints}">
+                                    <include-form name="ListRequirementPeggingConstraints" location="component://masterplanner/widget/RequirementForms.xml"/>
                                 </screenlet>
                             </widgets>
                         </section>

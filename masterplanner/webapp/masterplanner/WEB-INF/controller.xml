@@ -54,7 +54,7 @@ under the License.
         <response name="success" type="view" value="FindMrpEventPlan"/>
     </request-map>
 
-    <!-- Requirements; approving them stays in Order -->
+    <!-- Requirements with their pegs; approving them stays in Order -->
     <request-map uri="FindRequirements">
         <security https="true" auth="true"/>
         <response name="success" type="view" value="FindRequirements"/>
