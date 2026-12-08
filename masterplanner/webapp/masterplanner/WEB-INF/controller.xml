@@ -137,6 +137,76 @@ under the License.
         <response name="success" type="view" value="EditFacilityGroupPlanning"/>
         <response name="error" type="view" value="EditFacilityGroupPlanning"/>
     </request-map>
+    <request-map uri="FindFacilityAssoc">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <request-map uri="createFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createFacilityAssoc"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+        <response name="error" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <request-map uri="updateFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacilityAssoc"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+        <response name="error" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <request-map uri="deleteFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteFacilityAssoc"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+        <response name="error" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <request-map uri="FindFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="createFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createFacilityGroupAssoc"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+        <response name="error" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="updateFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacilityGroupAssoc"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+        <response name="error" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="deleteFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteFacilityGroupAssoc"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+        <response name="error" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="EditProductFacilityAssocs">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="createProductFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createProductFacilityAssoc"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+        <response name="error" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="updateProductFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateProductFacilityAssoc"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+        <response name="error" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="deleteProductFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteProductFacilityAssoc"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+        <response name="error" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="LookupFacility">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="LookupFacility"/>
+    </request-map>
 
     <!-- View Mappings -->
     <!-- The view the stock login renders once a user signs in on this application's own login page. -->
@@ -151,4 +221,8 @@ under the License.
     <view-map name="LookupProduct" type="screen" page="component://product/widget/catalog/LookupScreens.xml#LookupProduct"/>
     <view-map name="EditFacilityPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityPlanning"/>
     <view-map name="EditFacilityGroupPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityGroupPlanning"/>
+    <view-map name="FindFacilityAssoc" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#FindFacilityAssoc"/>
+    <view-map name="FindFacilityGroupAssoc" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#FindFacilityGroupAssoc"/>
+    <view-map name="EditProductFacilityAssocs" type="screen" page="component://masterplanner/widget/ProductPlanningScreens.xml#EditProductFacilityAssocs"/>
+    <view-map name="LookupFacility" type="screen" page="component://product/widget/facility/LookupScreens.xml#LookupFacility"/>
 </site-conf>

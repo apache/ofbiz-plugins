@@ -233,4 +233,61 @@ under the License.
         <attribute name="mrpRuleId" type="String" mode="IN" optional="false"/>
         <attribute name="newMrpRuleId" type="String" mode="IN" optional="false"/>
     </service>
+
+    <!-- The transfer lanes (OFBIZ-13666): a lane runs from its source (facilityId, facilityGroupId) to its destination
+         (facilityIdTo, facilityGroupIdTo). Stock has no services for these entities. -->
+    <service name="createProductFacilityAssoc" default-entity-name="ProductFacilityAssoc" engine="entity-auto" invoke="create" auth="true">
+        <description>Create a product facility association by which one facility (facilityIdTo) may be replenished with a product from another (facilityId)</description>
+        <permission-service service-name="checkProductFacilityRelatedPermission" main-action="CREATE"/>
+        <auto-attributes include="pk" mode="IN" optional="false"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateProductFacilityAssoc" default-entity-name="ProductFacilityAssoc" engine="entity-auto" invoke="update" auth="true">
+        <description>Update a product facility association between two facilities</description>
+        <permission-service service-name="checkProductFacilityRelatedPermission" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN" optional="false"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteProductFacilityAssoc" default-entity-name="ProductFacilityAssoc" engine="entity-auto" invoke="delete" auth="true">
+        <description>Delete a product facility association between two facilities</description>
+        <permission-service service-name="checkProductFacilityRelatedPermission" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN" optional="false"/>
+    </service>
+    <service name="createFacilityGroupAssoc" default-entity-name="FacilityGroupAssoc" engine="entity-auto" invoke="create" auth="true">
+        <description>Create a facility group association by which the members of one facility group (facilityGroupIdTo) may be replenished from the members of another (facilityGroupId)</description>
+        <permission-service service-name="facilityGenericPermission" main-action="CREATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateFacilityGroupAssoc" default-entity-name="FacilityGroupAssoc" engine="entity-auto" invoke="update" auth="true">
+        <description>Update a facility group association between two facility groups</description>
+        <permission-service service-name="facilityGenericPermission" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteFacilityGroupAssoc" default-entity-name="FacilityGroupAssoc" engine="entity-auto" invoke="delete" auth="true">
+        <description>Delete a facility group association between two facility groups</description>
+        <permission-service service-name="facilityGenericPermission" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN"/>
+    </service>
+    <service name="createFacilityAssoc" default-entity-name="FacilityAssoc" engine="entity-auto" invoke="create" auth="true">
+        <description>Create a facility association by which one facility (facilityIdTo) may be replenished from another (facilityId), with its transit time</description>
+        <permission-service service-name="facilityGenericPermission" main-action="CREATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateFacilityAssoc" default-entity-name="FacilityAssoc" engine="entity-auto" invoke="update" auth="true">
+        <description>Update a facility association between two facilities</description>
+        <permission-service service-name="facilityGenericPermission" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteFacilityAssoc" default-entity-name="FacilityAssoc" engine="entity-auto" invoke="delete" auth="true">
+        <description>Delete a facility association between two facilities</description>
+        <permission-service service-name="facilityGenericPermission" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN"/>
+    </service>
 </services>

@@ -220,6 +220,67 @@ under the License.
         </relation>
     </entity>
 
+    <entity entity-name="FacilityGroupAssoc" package-name="org.apache.ofbiz.product.facility" title="Which facility groups may source from which">
+        <description>A supply lane between two facility groups: every member of the destination group may draw on every
+            member of the source group, in the source group's member order. The two may be the same group, which makes
+            its members peers. Direction is source-first, matching FacilityAssoc and InventoryTransfer.</description>
+        <field name="facilityGroupId" type="id"><description>The supplying (source) group.</description></field>
+        <field name="facilityGroupIdTo" type="id"><description>The replenished (destination) group.</description></field>
+        <field name="facilityGroupAssocTypeId" type="id"/>
+        <field name="fromDate" type="date-time"/>
+        <field name="thruDate" type="date-time"/>
+        <field name="sequenceNum" type="numeric"><description>Lane priority among the lanes into a destination group; lanes sharing a number form one tier.</description></field>
+        <prim-key field="facilityGroupId"/>
+        <prim-key field="facilityGroupIdTo"/>
+        <prim-key field="facilityGroupAssocTypeId"/>
+        <prim-key field="fromDate"/>
+        <relation type="one" fk-name="FACGRPASSOC_FROM" title="From" rel-entity-name="FacilityGroup">
+            <key-map field-name="facilityGroupId"/>
+        </relation>
+        <relation type="one" fk-name="FACGRPASSOC_TO" title="To" rel-entity-name="FacilityGroup">
+            <key-map field-name="facilityGroupIdTo" rel-field-name="facilityGroupId"/>
+        </relation>
+        <relation type="one" fk-name="FACGRPASSOC_TYPE" rel-entity-name="FacilityGroupAssocType">
+            <key-map field-name="facilityGroupAssocTypeId"/>
+        </relation>
+        <index name="FACGRPASSOC_TO_IDX">
+            <index-field name="facilityGroupIdTo"/>
+        </index>
+    </entity>
+
+    <entity entity-name="FacilityGroupAssocType" package-name="org.apache.ofbiz.product.facility" title="Kind of association between two facility groups">
+        <field name="facilityGroupAssocTypeId" type="id"/>
+        <field name="description" type="description"/>
+        <prim-key field="facilityGroupAssocTypeId"/>
+    </entity>
+
+    <entity entity-name="FacilityAssoc" package-name="org.apache.ofbiz.product.facility" title="Transit between two facilities, and the lanes of a facility no group lane reaches">
+        <description>One direction of one facility pair. Its transitTime is the carriage time MRP uses for the pair,
+            whatever allowed it; empty, or no row, means zero. It is also a supply lane in its own right, ranked by
+            sequenceNum, but only for a destination no FacilityGroupAssoc lane reaches.</description>
+        <field name="facilityId" type="id"><description>The supplying (source) facility.</description></field>
+        <field name="facilityIdTo" type="id"><description>The replenished (destination) facility.</description></field>
+        <field name="facilityAssocTypeId" type="id"/>
+        <field name="fromDate" type="date-time"/>
+        <field name="thruDate" type="date-time"/>
+        <field name="sequenceNum" type="numeric"><description>Rank when the row serves as a lane.</description></field>
+        <field name="transitTime" type="numeric"><description>Whole days of carriage in this direction, exclusive of the
+            source's own days-to-ship. Empty means zero.</description></field>
+        <prim-key field="facilityId"/>
+        <prim-key field="facilityIdTo"/>
+        <prim-key field="facilityAssocTypeId"/>
+        <prim-key field="fromDate"/>
+        <relation type="one" fk-name="FACASSOC_FAC" title="From" rel-entity-name="Facility">
+            <key-map field-name="facilityId"/>
+        </relation>
+        <relation type="one" fk-name="FACASSOC_FACTO" title="To" rel-entity-name="Facility">
+            <key-map field-name="facilityIdTo" rel-field-name="facilityId"/>
+        </relation>
+        <relation type="one" fk-name="FACASSOC_TYPE" rel-entity-name="FacilityAssocType">
+            <key-map field-name="facilityAssocTypeId"/>
+        </relation>
+    </entity>
+
     <!-- ================ Fields, relations and indexes added to stock entities ================ -->
 
     <extend-entity entity-name="MrpEventType">
@@ -280,9 +341,20 @@ under the License.
              of its own. Read only in a run of this very group: a facility never inherits a rule from a group it is not
              being run with. -->
         <field name="defaultMrpRuleId" type="id"><description>FK to MrpRule: in a Constrained MRP run of this facility group, the planning rule of a member that has no default rule of its own and for which no rule is picked. Not read in any other run.</description></field>
+        <field name="facilityGroupLevel" type="numeric"><description>Where the group sits in the supply network: 0 is the
+            most upstream. Sets the order a group run plans its members in, highest first, and which lanes are allowed.
+            Empty for a group that is not part of the network's shape.</description></field>
         <relation type="one" fk-name="FACGRP_MRPRULE" title="Default" rel-entity-name="MrpRule">
             <key-map field-name="defaultMrpRuleId" rel-field-name="mrpRuleId"/>
         </relation>
+    </extend-entity>
+
+    <extend-entity entity-name="ProductFacilityAssoc">
+        <!-- Lane lookups run destination-first: "which facilities supply the one I am planning". -->
+        <index name="PRFACASSOC_TO_IDX">
+            <index-field name="facilityIdTo"/>
+            <index-field name="productId"/>
+        </index>
     </extend-entity>
 
 </entitymodel>

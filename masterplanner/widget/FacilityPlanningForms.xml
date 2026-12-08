@@ -82,6 +82,187 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <field name="facilityGroupLevel" title="${uiLabelMap.MrpFacilityGroupLevel}" tooltip="${uiLabelMap.MrpFacilityGroupLevelHelp}"><text size="5"/></field>
         <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
+    </form>
+
+    <!-- Facility associations (FacilityAssoc). An association runs from its Facility (facilityId) to its Facility Id To
+         (facilityIdTo). -->
+    <form name="FindFacilityAssoc" type="single" target="FindFacilityAssoc" default-map-name="parameters"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}"><lookup target-form-name="LookupFacility"/></field>
+        <field name="facilityIdTo" title="${uiLabelMap.FormFieldTitle_facilityIdTo}"><lookup target-form-name="LookupFacility"/></field>
+        <field name="facilityAssocTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityAssocType" description="${description}">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonFind}" widget-style="smallSubmit"><submit button-type="button"/></field>
+    </form>
+    <grid name="ListFacilityAssoc" list-name="listIt" target="updateFacilityAssoc" paginate-target="FindFacilityAssoc"
+        odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar" separate-columns="true">
+        <actions>
+            <!-- Only the three search fields filter the list, so after an add, update or delete it shows that pair's
+                 associations rather than one row matched on its dates, sequence number and transit time. -->
+            <set field="findParams.facilityId" from-field="parameters.facilityId" default-value=""/>
+            <set field="findParams.facilityIdTo" from-field="parameters.facilityIdTo"/>
+            <set field="findParams.facilityAssocTypeId" from-field="parameters.facilityAssocTypeId"/>
+            <service service-name="performFind" result-map="result" result-map-list="listIt">
+                <field-map field-name="inputFields" from-field="findParams"/>
+                <field-map field-name="entityName" value="FacilityAssoc"/>
+                <field-map field-name="orderBy" value="facilityIdTo|sequenceNum|facilityId"/>
+                <field-map field-name="noConditionFind" value="Y"/>
+                <field-map field-name="viewIndex" from-field="viewIndex"/>
+                <field-map field-name="viewSize" from-field="viewSize"/>
+            </service>
+        </actions>
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}">
+            <display-entity entity-name="Facility" description="${facilityName}">
+                <sub-hyperlink target="EditFacilityPlanning" description="[${facilityId}]">
+                    <parameter param-name="facilityId"/>
+                </sub-hyperlink>
+            </display-entity>
+        </field>
+        <field name="facilityIdTo" title="${uiLabelMap.FormFieldTitle_facilityIdTo}">
+            <display-entity entity-name="Facility" key-field-name="facilityId" description="${facilityName}">
+                <sub-hyperlink target="EditFacilityPlanning" description="[${facilityIdTo}]">
+                    <parameter param-name="facilityId" from-field="facilityIdTo"/>
+                </sub-hyperlink>
+            </display-entity>
+        </field>
+        <field name="facilityAssocTypeId" title="${uiLabelMap.CommonType}"><display-entity entity-name="FacilityAssocType"/></field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}"><text size="5"/></field>
+        <field name="transitTime" title="${uiLabelMap.ProductTransitTimeDays}"><text size="5"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
+        <field name="deleteLink" title=" " widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonDelete}" target="deleteFacilityAssoc" also-hidden="false">
+                <parameter param-name="facilityId"/>
+                <parameter param-name="facilityIdTo"/>
+                <parameter param-name="facilityAssocTypeId"/>
+                <parameter param-name="fromDate"/>
+            </hyperlink>
+        </field>
+    </grid>
+    <form name="AddFacilityAssoc" type="single" target="createFacilityAssoc" title=""
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}" required-field="true"><lookup target-form-name="LookupFacility"/></field>
+        <field name="facilityIdTo" title="${uiLabelMap.FormFieldTitle_facilityIdTo}" required-field="true"><lookup target-form-name="LookupFacility"/></field>
+        <field name="facilityAssocTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down>
+                <entity-options entity-name="FacilityAssocType" description="${description}">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><date-time default-value="${nowTimestamp}"/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}" tooltip="${uiLabelMap.ProductFacilityAssocSequenceNumTooltip}"><text size="5"/></field>
+        <field name="transitTime" title="${uiLabelMap.ProductTransitTimeDays}" tooltip="${uiLabelMap.ProductFacilityAssocTransitTimeTooltip}"><text size="5"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonAdd}"><submit button-type="button"/></field>
+    </form>
+
+    <!-- Facility group associations (FacilityGroupAssoc). An association runs from its Facility Group (facilityGroupId)
+         to its Facility Group Id To (facilityGroupIdTo). -->
+    <form name="FindFacilityGroupAssoc" type="single" target="FindFacilityGroupAssoc" default-map-name="parameters"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityGroup" description="${facilityGroupName} [${facilityGroupId}]">
+                    <entity-order-by field-name="facilityGroupName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityGroupIdTo" title="${uiLabelMap.FormFieldTitle_facilityGroupIdTo}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityGroup" key-field-name="facilityGroupId" description="${facilityGroupName} [${facilityGroupId}]">
+                    <entity-order-by field-name="facilityGroupName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityGroupAssocTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityGroupAssocType" description="${description}">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonFind}" widget-style="smallSubmit"><submit button-type="button"/></field>
+    </form>
+    <grid name="ListFacilityGroupAssoc" list-name="listIt" target="updateFacilityGroupAssoc" paginate-target="FindFacilityGroupAssoc"
+        odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar" separate-columns="true">
+        <actions>
+            <!-- Only the three search fields filter the list, so after an add, update or delete it shows that pair's
+                 associations rather than one row matched on its dates and sequence number. -->
+            <set field="findParams.facilityGroupId" from-field="parameters.facilityGroupId" default-value=""/>
+            <set field="findParams.facilityGroupIdTo" from-field="parameters.facilityGroupIdTo"/>
+            <set field="findParams.facilityGroupAssocTypeId" from-field="parameters.facilityGroupAssocTypeId"/>
+            <service service-name="performFind" result-map="result" result-map-list="listIt">
+                <field-map field-name="inputFields" from-field="findParams"/>
+                <field-map field-name="entityName" value="FacilityGroupAssoc"/>
+                <field-map field-name="orderBy" value="facilityGroupIdTo|sequenceNum|facilityGroupId"/>
+                <field-map field-name="noConditionFind" value="Y"/>
+                <field-map field-name="viewIndex" from-field="viewIndex"/>
+                <field-map field-name="viewSize" from-field="viewSize"/>
+            </service>
+        </actions>
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
+            <display-entity entity-name="FacilityGroup" description="${facilityGroupName}">
+                <sub-hyperlink target="EditFacilityGroupPlanning" description="[${facilityGroupId}]">
+                    <parameter param-name="facilityGroupId"/>
+                </sub-hyperlink>
+            </display-entity>
+        </field>
+        <field name="facilityGroupIdTo" title="${uiLabelMap.FormFieldTitle_facilityGroupIdTo}">
+            <display-entity entity-name="FacilityGroup" key-field-name="facilityGroupId" description="${facilityGroupName}">
+                <sub-hyperlink target="EditFacilityGroupPlanning" description="[${facilityGroupIdTo}]">
+                    <parameter param-name="facilityGroupId" from-field="facilityGroupIdTo"/>
+                </sub-hyperlink>
+            </display-entity>
+        </field>
+        <field name="facilityGroupAssocTypeId" title="${uiLabelMap.CommonType}"><display-entity entity-name="FacilityGroupAssocType"/></field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}"><text size="5"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
+        <field name="deleteLink" title=" " widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonDelete}" target="deleteFacilityGroupAssoc" also-hidden="false">
+                <parameter param-name="facilityGroupId"/>
+                <parameter param-name="facilityGroupIdTo"/>
+                <parameter param-name="facilityGroupAssocTypeId"/>
+                <parameter param-name="fromDate"/>
+            </hyperlink>
+        </field>
+    </grid>
+    <form name="AddFacilityGroupAssoc" type="single" target="createFacilityGroupAssoc" title=""
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}" required-field="true">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityGroup" description="${facilityGroupName} [${facilityGroupId}]">
+                    <entity-order-by field-name="facilityGroupName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityGroupIdTo" title="${uiLabelMap.FormFieldTitle_facilityGroupIdTo}" required-field="true">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityGroup" key-field-name="facilityGroupId" description="${facilityGroupName} [${facilityGroupId}]">
+                    <entity-order-by field-name="facilityGroupName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityGroupAssocTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down>
+                <entity-options entity-name="FacilityGroupAssocType" description="${description}">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><date-time default-value="${nowTimestamp}"/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}" tooltip="${uiLabelMap.ProductFacilityGroupAssocSequenceNumTooltip}"><text size="5"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonAdd}"><submit button-type="button"/></field>
     </form>
 </forms>
