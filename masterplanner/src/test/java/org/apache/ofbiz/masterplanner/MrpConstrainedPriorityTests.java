@@ -55,7 +55,7 @@ public class MrpConstrainedPriorityTests {
                 demand("P-LATE", 20),
                 demand("P-EARLY", 3),
                 demand("P-MID", 10)));
-        demands.sort(MrpConstrainedService.byPriority());
+        demands.sort(MrpConstrainedService.byPriority(null));
         assertEquals("P-EARLY", demands.get(0).getProductId());
         assertEquals("P-MID", demands.get(1).getProductId());
         assertEquals("P-LATE", demands.get(2).getProductId());
@@ -67,7 +67,7 @@ public class MrpConstrainedPriorityTests {
                 demand("PB", 5),
                 demand("PA", 5),
                 demand("PC", 5)));
-        demands.sort(MrpConstrainedService.byPriority());
+        demands.sort(MrpConstrainedService.byPriority(null));
         assertEquals("PA", demands.get(0).getProductId());
         assertEquals("PB", demands.get(1).getProductId());
         assertEquals("PC", demands.get(2).getProductId());
@@ -84,7 +84,7 @@ public class MrpConstrainedPriorityTests {
                 demand("FORECAST-DUE-FIRST", 1, Demand.PRIORITY_FORECAST),
                 demand("SAFETY-DUE-SECOND", 2, Demand.PRIORITY_SAFETY_STOCK),
                 demand("FIRM-DUE-LAST", 90, Demand.PRIORITY_SALES_ORDER)));
-        demands.sort(MrpConstrainedService.byPriority());
+        demands.sort(MrpConstrainedService.byPriority(null));
         assertEquals("FIRM-DUE-LAST", demands.get(0).getProductId());
         assertEquals("SAFETY-DUE-SECOND", demands.get(1).getProductId());
         assertEquals("FORECAST-DUE-FIRST", demands.get(2).getProductId());
@@ -97,7 +97,7 @@ public class MrpConstrainedPriorityTests {
                 demand("Q3", 60, Demand.PRIORITY_FORECAST),
                 demand("Q1", 1, Demand.PRIORITY_FORECAST),
                 demand("Q2", 30, Demand.PRIORITY_FORECAST)));
-        demands.sort(MrpConstrainedService.byPriority());
+        demands.sort(MrpConstrainedService.byPriority(null));
         assertEquals("Q1", demands.get(0).getProductId());
         assertEquals("Q2", demands.get(1).getProductId());
         assertEquals("Q3", demands.get(2).getProductId());
