@@ -28,8 +28,10 @@ import java.util.ListIterator;
 import java.util.Map;
 
 import org.apache.ofbiz.base.util.Debug;
+import org.apache.ofbiz.base.util.UtilDateTime;
 import org.apache.ofbiz.base.util.UtilGenerics;
 import org.apache.ofbiz.base.util.UtilMisc;
+import org.apache.ofbiz.base.util.UtilValidate;
 import org.apache.ofbiz.entity.Delegator;
 import org.apache.ofbiz.entity.GenericEntityException;
 import org.apache.ofbiz.entity.GenericValue;
@@ -99,7 +101,12 @@ public class ProposedOrder {
      *       <li> step by step calculate from the endDate the startDate</li>
      *     </ul>
      *   </li>
-     *   <li>For the bought product, the first ProductFacility.daysToShip is used to calculated the startDate</li>
+     *   <li>For SALES_ORDER_SHIP demand, ProductFacility.daysToShip first, as the facility's last leg after the
+     *       routing or the purchase: walked back from the ship date through the facility's SHIPPING calendar, else,
+     *       as OFBiz counts them, the calendar of the first routing task for a built product and the SUPPLIER calendar
+     *       for a purchased one, then the DEFAULT calendar, then calendar days ({@link MrpDaysToShip}).</li>
+     *   <li>For a purchased product, whatever the demand, the main supplier's lead time before that, through the
+     *       SUPPLIER calendar when there is one, as the Constrained run orders a purchase.</li>
      * </ul>
      * @return
      * <ul>
@@ -107,12 +114,11 @@ public class ProposedOrder {
      * <li>else null.</li>
      * </ul>
      **/
-    public Map<String, Object> calculateStartDate(int daysToShip, GenericValue routing, Delegator delegator, LocalDispatcher dispatcher,
-                                                  GenericValue userLogin) {
+    public Map<String, Object> calculateStartDate(String mrpEventTypeId, int facilityDaysToShip, int supplierLeadTimeDays,
+            GenericValue routing, Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin) {
         Map<String, Object> result = null;
         Timestamp endDate = (Timestamp) requiredByDate.clone();
         Timestamp startDate = endDate;
-        long timeToShip = daysToShip * 8 * 60 * 60 * 1000L;
         if (isBuilt) {
             List<GenericValue> listRoutingTaskAssoc = null;
             if (routing == null) {
@@ -173,6 +179,12 @@ public class ProposedOrder {
                     }
                 }
             }
+            if ("SALES_ORDER_SHIP".equals(mrpEventTypeId) && facilityDaysToShip > 0) {
+                // The days to ship come after the routing, as the Constrained run counts them, so the routing ends
+                // when the goods must be ready to ship.
+                endDate = readyToShip(delegator, listRoutingTaskAssoc, endDate, facilityDaysToShip);
+                startDate = endDate;
+            }
             if (listRoutingTaskAssoc != null) {
                 for (int i = 1; i <= listRoutingTaskAssoc.size(); i++) {
                     GenericValue routingTaskAssoc = listRoutingTaskAssoc.get(listRoutingTaskAssoc.size() - i);
@@ -185,11 +197,8 @@ public class ProposedOrder {
                         }
                         // Calculate the estimatedStartDate
                         long totalTime = ProductionRun.getEstimatedTaskTime(routingTask, quantity, dispatcher);
-                        if (i == listRoutingTaskAssoc.size()) {
-                            // add the daysToShip at the end of the routing
-                            totalTime += timeToShip;
-                        }
-                        startDate = TechDataServices.addBackward(TechDataServices.getTechDataCalendar(routingTask), endDate, totalTime);
+                        startDate = TechDataServices.addBackward(TechDataServices.getTechDataCalendar(routingTask), endDate,
+                                totalTime);
                         // record the routingTask with the startDate associated
                         result.put(routingTask.getString("workEffortId"), startDate);
                         endDate = startDate;
@@ -200,20 +209,50 @@ public class ProposedOrder {
                 Debug.logError("No routing found for product = " + product.getString("productId"), MODULE);
             }
         } else {
-            // the product is purchased
-            // TODO: REVIEW this code
+            // A bought product: the days to ship of a sales order first, the facility's last leg, then the supplier's
+            // lead time before them, whatever the demand, as the Constrained run orders a purchase.
+            long supplierLeadTime = supplierLeadTimeDays * 8 * 60 * 60 * 1000L;
             try {
-                GenericValue techDataCalendar = product.getDelegator().findOne("TechDataCalendar", UtilMisc.toMap("calendarId",
-                        "SUPPLIER"), true);
-                startDate = TechDataServices.addBackward(techDataCalendar, endDate, timeToShip);
+                if ("SALES_ORDER_SHIP".equals(mrpEventTypeId) && facilityDaysToShip > 0) {
+                    // Without a SHIPPING calendar, counted in the SUPPLIER calendar as OFBiz counts a bought
+                    // product's days to ship (decision 2026-10-14, A).
+                    startDate = MrpDaysToShip.before(delegator, facilityId, product.getString("productId"), false,
+                            null, startDate, facilityDaysToShip);
+                }
+                if (supplierLeadTimeDays > 0) {
+                    GenericValue techDataCalendar = EntityQuery.use(delegator).from("TechDataCalendar")
+                            .where("calendarId", "SUPPLIER").cache(true).queryOne();
+                    if (techDataCalendar != null) {
+                        startDate = TechDataServices.addBackward(techDataCalendar, startDate, supplierLeadTime);
+                    } else {
+                        startDate = UtilDateTime.addDaysToTimestamp(startDate, -supplierLeadTimeDays);
+                    }
+                }
             } catch (GenericEntityException e) {
-                Debug.logError(e, "Error : reading SUPPLIER TechDataCalendar: " + e.getMessage(), MODULE);
+                Debug.logError(e, "Error : reading purchased scheduling calendars: " + e.getMessage(), MODULE);
             }
         }
         requirementStartDate = startDate;
         return result;
     }
 
+
+    /**
+     * The moment a made product must be ready to ship: its days to ship walked back from the ship date through the
+     * facility's SHIPPING calendar, else the calendar of its first routing task ({@link MrpDaysToShip}).
+     */
+    private Timestamp readyToShip(Delegator delegator, List<GenericValue> routingTaskAssocs, Timestamp shipDate,
+            int daysToShip) {
+        try {
+            GenericValue firstTask = UtilValidate.isEmpty(routingTaskAssocs) ? null
+                    : routingTaskAssocs.get(0).getRelatedOne("ToWorkEffort", true);
+            return MrpDaysToShip.before(delegator, facilityId, product.getString("productId"), true, firstTask, shipDate,
+                    daysToShip);
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "Error : reading the calendar of the days to ship: " + e.getMessage(), MODULE);
+            return shipDate;
+        }
+    }
 
     /**
      * calculate the ProposedOrder quantity and update the quantity property.
@@ -229,7 +268,7 @@ public class ProposedOrder {
     }
 
     /**
-     * create a ProposedOrder in the Requirement Entity calling the createRequirement service, as the system user.
+     * create a ProposedOrder in the Requirement Entity calling the createMrpRequirement service, as the system user.
      * @param ctx The DispatchContext used to call service to create the Requirement Entity record.
      * @return String the requirementId
      **/
@@ -240,7 +279,9 @@ public class ProposedOrder {
         }
         LocalDispatcher dispatcher = ctx.getDispatcher();
         Delegator delegator = ctx.getDelegator();
-        Map<String, Object> parameters = UtilMisc.<String, Object>toMap("userLogin", userLogin);
+        // The run is already permitted: its requirements are written by the system user, as stock MRP's are.
+        Map<String, Object> parameters = UtilMisc.<String, Object>toMap("userLogin",
+                MrpRequirementServices.systemUserLogin(delegator));
         if (isBuilt) {
             try {
                 List<BOMNode> bom = new LinkedList<>();
@@ -260,25 +301,23 @@ public class ProposedOrder {
         parameters.put("requirementStartDate", requirementStartDate);
         parameters.put("quantity", quantity);
         parameters.put("requirementTypeId", (isBuilt ? "INTERNAL_REQUIREMENT" : "PRODUCT_REQUIREMENT"));
+        // Created with the mode that raised it, so each mode's next run re-initializes only its own plan.
+        parameters.put("mrpModeEnumId", MrpServices.MODE_UNCONSTRAINED);
         if (mrpName != null) {
             parameters.put("description", "MRP_" + mrpName);
         } else {
             parameters.put("description", "Automatically generated by MRP");
         }
         try {
-            // createRequirement requires ORDERMGR_CREATE; run as the "system" user since this is a trusted side effect of
-            // an already-permitted MRP run, not an action taken on behalf of the caller
-            parameters.put("userLogin", EntityQuery.use(delegator).from("UserLogin")
-                    .where("userLoginId", "system").cache().queryOne());
-            Map<String, Object> result = dispatcher.runSync("createRequirement", parameters);
+            Map<String, Object> result = dispatcher.runSync("createMrpRequirement", parameters);
             if (ServiceUtil.isError(result)) {
                 String errorMessage = ServiceUtil.getErrorMessage(result);
                 Debug.logError(errorMessage, MODULE);
                 return null;
             }
             return (String) result.get("requirementId");
-        } catch (GenericServiceException | GenericEntityException e) {
-            Debug.logError(e, "Error : createRequirement with parameters = " + parameters + "--" + e.getMessage(), MODULE);
+        } catch (GenericServiceException e) {
+            Debug.logError(e, "Error : createMrpRequirement with parameters = " + parameters + "--" + e.getMessage(), MODULE);
             return null;
         }
     }
