@@ -164,7 +164,7 @@ public class MrpResidualShipDateTests {
     public void itsOwnSupplyArrivingLaterHoldsItBack() {
         MrpSourceProfile dc = new MrpSourceProfile(BigDecimal.valueOf(100), BigDecimal.ZERO, 50, day(30));
         MrpTransferNetwork.Rows rows = new MrpTransferNetwork.Rows();
-        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane("DC", "PLANT", 1L, BigDecimal.valueOf(5)));
+        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane("DC", "PLANT", 1L, BigDecimal.valueOf(5), null));
         MrpTransferSearch.Legs plainDays = new MrpTransferSearch.Legs() {
             @Override
             public int daysToShip(String source, String productId) {

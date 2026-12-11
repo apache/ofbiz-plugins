@@ -143,7 +143,7 @@ public class MrpResidualSourceTests {
             rows.memberships.add(new MrpTransferNetwork.Membership("G_" + source, source, 1));
             rows.groupLanes.add(new MrpTransferNetwork.GroupLane("G_" + source, "DEST", seq));
             rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(source, "S1", seq++,
-                    BigDecimal.valueOf((Integer) sourceAndTransit[i + 1])));
+                    BigDecimal.valueOf((Integer) sourceAndTransit[i + 1]), null));
         }
         return MrpTransferNetwork.of(rows, Collections.emptyList());
     }

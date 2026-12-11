@@ -560,6 +560,33 @@ public final class MrpCapacityContextTests {
     }
 
     /**
+     * An order held to a planning time fence holds only the part of the fence's own day before it, not the whole days
+     * before: no new order may run there either, so a later one finds them free, and is moved to the fence in its own
+     * turn rather than queued behind hours held for nobody. Held for an order waiting for its parts, the same days are
+     * gone. Idle windows are not offered here, so the hours held cannot be handed out again.
+     */
+    @Test
+    public void anOrderHeldToAFenceLeavesTheDaysBeforeItFree() {
+        Timestamp runStart = midnight(2026, Calendar.JUNE, 1); // a Monday
+        long oneHour = 60L * 60L * 1000L;
+        Timestamp wednesdayOpen = new Timestamp(runStart.getTime() + 2L * 24L * oneHour + SHIFT_OPENS);
+        for (boolean holdDaysBefore : new boolean[] {false, true}) {
+            MrpCapacityContext context = contextFrom(runStart, Calendar.MONDAY, Calendar.TUESDAY,
+                    Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY);
+            context.setIdleWindowFillingAllowed(false);
+            MrpCapacityContext.OrderSchedule held = context.scheduleOrder(
+                    java.util.List.of(new MrpCapacityContext.TaskLoad("held", ASSET, oneHour)),
+                    shiftClose(runStart, 2), wednesdayOpen, holdDaysBefore);
+            assertFalse(held.getRequirementStartDate().before(wednesdayOpen), "never before the moment it is held to");
+            MrpCapacityContext.OrderSchedule monday = context.scheduleOrder(
+                    java.util.List.of(new MrpCapacityContext.TaskLoad("monday", ASSET, EIGHT_HOURS)),
+                    shiftClose(runStart, 0));
+            assertEquals(holdDaysBefore, monday.isLate(),
+                    "Monday is free after an order held to a fence, and taken after one waiting for parts");
+        }
+    }
+
+    /**
      * A pool on a day when only SOME of its members work still closes when their shift closes.
      *
      * <p>Parallelism was the member count, and the clock window is gross over that count. On a day when every
