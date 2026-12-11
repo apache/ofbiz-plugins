@@ -56,11 +56,11 @@ public class MrpBatchBucketsTests {
     }
 
     private static MrpBatchBuckets days(int periods, String run, Predicate<Timestamp> worksOn) {
-        return new MrpBatchBuckets(false, periods, at(run), at("2026-03-31 00:00:00"), worksOn, Locale.UK);
+        return new MrpBatchBuckets(false, periods, at(run), worksOn, Locale.UK);
     }
 
     private static MrpBatchBuckets weeks(int periods, String run, Locale locale) {
-        return new MrpBatchBuckets(true, periods, at(run), at("2026-03-31 00:00:00"), null, locale);
+        return new MrpBatchBuckets(true, periods, at(run), null, locale);
     }
 
     private static void same(MrpBatchBuckets buckets, String a, String b) {
@@ -191,6 +191,22 @@ public class MrpBatchBucketsTests {
             assertEquals(0, fromNewYear.bucketOf(at("2027-01-01 09:00:00")), locale + ": the run's own week");
             assertEquals(1, fromNewYear.bucketOf(at("2027-01-04 00:00:00")), locale + ": the week after the run's");
         }
+    }
+
+    /**
+     * OFBIZ-13832: a date beyond every date asked about so far, such as a requirement arriving after the horizon, still
+     * gets its own working day's bucket, and a weekend there its own.
+     */
+    @Test
+    public void aLaterDateIsReadWhenAsked() {
+        MrpBatchBuckets buckets = days(1, MONDAY_RUN, weekdays());
+        apart(buckets, "2026-09-03 00:00:00", "2026-09-04 00:00:00");
+        same(buckets, "2026-09-05 00:00:00", "2026-09-06 00:00:00");
+        apart(buckets, "2026-09-04 00:00:00", "2026-09-05 00:00:00");
+        apart(buckets, "2026-09-06 00:00:00", "2026-09-07 00:00:00");
+        // Counted from the run's day as 0, Thursday 3 September is working day 133, so it pairs with the Wednesday.
+        same(days(2, MONDAY_RUN, weekdays()), "2026-09-02 00:00:00", "2026-09-03 00:00:00");
+        apart(days(2, MONDAY_RUN, weekdays()), "2026-09-03 00:00:00", "2026-09-04 00:00:00");
     }
 
     /** With no calendar every day works from midnight, so Saturday and Sunday are working days of their own. */

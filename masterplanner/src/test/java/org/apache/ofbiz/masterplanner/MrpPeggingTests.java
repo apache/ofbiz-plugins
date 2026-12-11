@@ -379,4 +379,35 @@ public class MrpPeggingTests {
                 List.of(peg("R4", "TRANSFER_REQ_REQ", null)), more -> List.of());
         assertTrue(origins.isEmpty());
     }
+
+    /** A pegging row as a plan makes it, with the requirement id and number it was given. */
+    private static Map<String, Object> pegRow(String requirementId, String seq) {
+        return new HashMap<>(UtilMisc.toMap("requirementId", requirementId, "peggingSeqId", seq));
+    }
+
+    /** A constraint row of the pegging row before it. */
+    private static Map<String, Object> constraintRow(String requirementId, String seq) {
+        return new HashMap<>(UtilMisc.toMap("requirementId", requirementId, "peggingSeqId", seq,
+                "constraintSeqId", "00001"));
+    }
+
+    /**
+     * OFBIZ-13832: the rows two plans made for one merged requirement, each numbered from 1, are put on the
+     * requirement written for it and numbered again, each constraint row with its pegging row; the rows of a merged
+     * requirement that could not be written are dropped, and every other row is left as it is.
+     */
+    @Test
+    public void mergedRequirementRowsArePutOnTheRequirementWritten() {
+        List<Map<String, Object>> rows = new LinkedList<>(List.of(pegRow("~1", "00001"), constraintRow("~1", "00001"),
+                pegRow("REQ_MADE", "00001"), pegRow("~1", "00001"), constraintRow("~1", "00001"),
+                pegRow("~2", "00001")));
+        Map<String, String> written = new HashMap<>();
+        written.put("~1", "REQ_WHEEL");
+        written.put("~2", null);
+        MrpPegging.placeOnRequirements(rows, written);
+        assertEquals("REQ_WHEEL/00001,REQ_WHEEL/00001/00001,REQ_MADE/00001,REQ_WHEEL/00002,REQ_WHEEL/00002/00001",
+                rows.stream().map(row -> row.get("requirementId") + "/" + row.get("peggingSeqId")
+                        + (row.containsKey("constraintSeqId") ? "/" + row.get("constraintSeqId") : ""))
+                        .collect(Collectors.joining(",")));
+    }
 }

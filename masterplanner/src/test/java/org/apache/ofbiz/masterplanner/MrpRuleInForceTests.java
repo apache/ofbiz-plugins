@@ -47,6 +47,14 @@ public class MrpRuleInForceTests {
         assertEquals(MrpRuleInForce.knownSettings(), MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED));
     }
 
+    /** OFBIZ-13832: requirement aggregation is a setting the engine reads, so a rule can carry it. */
+    @Test
+    public void constrainedRunsReadRequirementAggregation() {
+        assertTrue(MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED)
+                .contains(MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION));
+        assertEquals("MRS_REQ_AGGR_ENUM", MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION);
+    }
+
     /** Transfer's three settings are read by the Constrained mode, so a rule carrying them can be saved. */
     @Test
     public void constrainedRunsReadTheTransferSettings() {
