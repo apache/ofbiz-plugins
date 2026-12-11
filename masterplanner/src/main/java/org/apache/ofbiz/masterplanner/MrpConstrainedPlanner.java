@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.apache.ofbiz.base.util.Debug;
@@ -105,6 +107,10 @@ public final class MrpConstrainedPlanner {
     private final Map<String, BigDecimal> orderQtyIncrementsCache = new HashMap<>();
     /** The facility's minimum lot per product (null value = none on file), resolved once per run. */
     private final Map<String, BigDecimal> reorderQuantityCache = new HashMap<>();
+    /** The destination's transfer search, set only when its rule proposes transfers; null means none (§5.1). */
+    private MrpTransferSearch transferSearch;
+    /** The products the facility stocks (ProductFacility rows), the only ones a transfer is searched for. */
+    private Set<String> stockedProducts = Collections.emptySet();
 
     public MrpConstrainedPlanner(Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin,
             MrpMaterialLedger materialLedger, MrpCapacityContext capacityContext, Timestamp referenceDate,
@@ -116,6 +122,54 @@ public final class MrpConstrainedPlanner {
         this.capacityContext = capacityContext;
         this.referenceDate = referenceDate;
         this.facilityId = facilityId;
+    }
+
+    /**
+     * Turns transfer sourcing on for this planner; the search is bound to the facility being planned. A facility
+     * plans only what it stocks, so only those products are searched: a transfer of anything else would claim a
+     * source's spare and book a receipt for material nobody will be asked to send.
+     */
+    public void setTransferSearch(MrpTransferSearch transferSearch, Set<String> stockedProducts) {
+        this.transferSearch = transferSearch;
+        this.stockedProducts = stockedProducts;
+    }
+
+    /**
+     * How products are made, for the transfer search to decide which source can make a residual from its spare
+     * (decision 2026-10-09, item 11). The bill of materials is the one this planner explodes, cached for the run,
+     * and making is OFBiz's own production run estimate - each routing task's estimated time walked forward through
+     * its machine's calendar, as a production run dates itself - without capacity: a source's machines are not
+     * loaded until that source is planned.
+     */
+    public MrpTransferSearch.Making making() {
+        return new MrpTransferSearch.Making() {
+            @Override
+            public List<MrpTransferSearch.Part> parts(String productId) {
+                List<MrpTransferSearch.Part> parts = new ArrayList<>();
+                for (FrozenNode node : frozenBom(productId)) {
+                    parts.add(new MrpTransferSearch.Part(node.productId, node.parentProductId, node.depth,
+                            node.ratioPerRootUnit, node.manufactured));
+                }
+                return parts;
+            }
+
+            @Override
+            public Timestamp madeBy(String productId, BigDecimal quantity, Timestamp start) {
+                List<GenericValue> tasks = cachedRoutingTasks(productId);
+                List<TaskLoad> loads = buildTaskLoads(tasks, quantity);
+                Timestamp end = start;
+                for (int i = 0; i < tasks.size(); i++) {
+                    long millis = loads.get(i).getTotalTimeMillis();
+                    if (millis <= 0L) {
+                        continue;
+                    }
+                    GenericValue calendar = TechDataServices.getTechDataCalendar(tasks.get(i));
+                    end = calendar == null ? new Timestamp(end.getTime() + millis)
+                            : TechDataServices.addForward(calendar, end, millis);
+                }
+                return end;
+            }
+        };
     }
 
     /**
@@ -176,12 +230,26 @@ public final class MrpConstrainedPlanner {
      */
     public DemandPlan planDemand(String productId, BigDecimal requestedQuantity, Timestamp dueDate,
             boolean shipsToCustomer) {
+        return planDemand(productId, requestedQuantity, dueDate, shipsToCustomer, true);
+    }
+
+    /**
+     * As {@link #planDemand(String, BigDecimal, Timestamp, boolean)}, choosing whether the product this one demand is
+     * for may be sourced from other facilities. A residual received from a destination is served from what this
+     * facility can spare and the rest made or bought here: its product is never searched on this facility's own
+     * lanes, so a residual is always exactly one hop and never becomes a chain. Off for this call's own product only;
+     * the components its plan explodes are searched like any other component ({@link #searchesLevel}).
+     *
+     * @param searchOwnProduct false to plan this demand's own product without the transfer search
+     */
+    public DemandPlan planDemand(String productId, BigDecimal requestedQuantity, Timestamp dueDate,
+            boolean shipsToCustomer, boolean searchOwnProduct) {
         Timestamp productionDueDate = shipsToCustomer ? beforeOutboundShippingLeg(productId, dueDate) : dueDate;
         // Production cannot start before every component it needs is on site, so a level that turns out to be
         // unmakeable is dated from this gate: the earliest it could have begun.
         MaterialGate gate = earliestMaterialAvailability(productId, requestedQuantity);
         Timestamp materialGate = (gate == null) ? null : gate.date;
-        List<PlanNode> nodes = gather(productId, requestedQuantity);
+        List<PlanNode> nodes = gather(productId, requestedQuantity, productionDueDate, searchOwnProduct);
         SizingResult sizing = MrpBottleneckSizer.size(requestedQuantity, toConstraintNodes(nodes));
         BigDecimal feasible = sizing.getFeasibleQuantity();
         // When a node caps the demand, report the numbers behind its ceiling, so "why did it stop there?" is
@@ -589,6 +657,22 @@ public final class MrpConstrainedPlanner {
         Binding binding = shorted
                 ? bindingLevel(productId, nodes, producible, capReasons, sizing.getBindingNodeLabel())
                 : new Binding(sizing.getBindingNodeLabel(), null);
+        // A level a transfer covers is pegged like any other: its requirement serves this demand's share. What held it
+        // back is the transfer itself - a residual no source could spare, or an arrival after the need - and that
+        // can hold the demand back even where nothing made here is short or late.
+        boolean heldByTransfer = false;
+        for (PlanNode node : nodes) {
+            if (node.transfer != null) {
+                SupplyOrder moved = SupplyOrder.transfer(node.productId, node.transfer);
+                moved.parentProductId = node.parentProductId;
+                supply.add(moved);
+                if (node.transfer.heldBack()) {
+                    MrpConstraint.addOnce(levelConstraints.computeIfAbsent(node.productId, k -> new ArrayList<>()),
+                            MrpConstraint.transfer(node.productId));
+                    heldByTransfer = true;
+                }
+            }
+        }
         // The days to ship belong to the demand's own product: ready by the ship date, but after the earlier date
         // the days to ship ask for.
         boolean heldByDaysToShip = readyOnlyForShipDate(productId, dueDate, productionDueDate, supply);
@@ -596,8 +680,8 @@ public final class MrpConstrainedPlanner {
             MrpConstraint.addOnce(levelConstraints.computeIfAbsent(productId, k -> new ArrayList<>()),
                     MrpConstraint.shipping(productId, outboundShippingCalendarId(productId, dueDate)));
         }
-        Primary primary = (shorted || late) ? mainConstraint(supply, levelConstraints, nodesByProduct, runsByProduct)
-                : null;
+        Primary primary = (shorted || late || heldByTransfer)
+                ? mainConstraint(supply, levelConstraints, nodesByProduct, runsByProduct) : null;
         pegToDemand(productId, dueDate, late, levelConstraints, primary, supply);
         Map<String, String> parentProductIds = new HashMap<>();
         for (PlanNode node : nodes) {
@@ -606,7 +690,7 @@ public final class MrpConstrainedPlanner {
             }
         }
         return new DemandPlan(productId, requestedQuantity, deliverable, unmet, shorted, late,
-                binding, supply, componentNeeds, parentProductIds);
+                binding, supply, componentNeeds, parentProductIds, supplyArrivalFloors.get(productId));
     }
 
     /**
@@ -881,7 +965,8 @@ public final class MrpConstrainedPlanner {
      * <p>Netting here only <em>peeks</em> at availability; nothing is consumed. Phase 1 still performs the real
      * allocation, and because no allocation happens in between it sees the same figures.</p>
      */
-    private List<PlanNode> gather(String rootProductId, BigDecimal requestedQuantity) {
+    private List<PlanNode> gather(String rootProductId, BigDecimal requestedQuantity, Timestamp dueDate,
+            boolean searchOwnProduct) {
         List<PlanNode> nodes = new LinkedList<>();
         // Parents before children, so a level's net requirement is known before its components are exploded.
         List<FrozenNode> byDepth = new ArrayList<>(frozenBom(rootProductId));
@@ -913,6 +998,12 @@ public final class MrpConstrainedPlanner {
                         ? frozen.ratioPerRootUnit
                         : frozen.ratioPerRootUnit.divide(parentRatio, QTY_SCALE + 4, RoundingMode.HALF_UP);
                 node.dependentDemand = parentNet.multiply(perParentUnit).setScale(QTY_SCALE, RoundingMode.HALF_UP);
+            }
+            // Transfer planning (OFBIZ-7356): the one shortfall branch, ahead of make-or-buy, so a level covered by a
+            // transfer nets to nothing here and passes nothing down to explode (design 7.1, 7.11, 7.12). Every level
+            // is searched except a received residual's own product (decision 2026-10-09, item 10).
+            if (searchesLevel(frozen.depth, searchOwnProduct)) {
+                coverByTransfer(node, dueDate);
             }
             // What this level still has to make once its own stock and firm supply are counted - the figure its
             // own components are exploded from. A level made here is made in the facility's minimum lot, so its
@@ -956,6 +1047,46 @@ public final class MrpConstrainedPlanner {
             nodes.add(node);
         }
         return nodes;
+    }
+
+    /**
+     * Whether one level of a demand's plan is searched for transfer. A component (depth above 0) always is: demand
+     * is pooled per product and facility, so a component's shortfall is sourced like any other, whatever demand it
+     * was exploded from (decision 2026-10-09, item 10). The product the demand is for (depth 0) is searched unless
+     * the demand is a residual this facility received, whose product is never sent on (item 7).
+     *
+     * @param depth the level's depth in the demand's bill of materials; 0 is the product the demand is for
+     * @param searchOwnProduct whether the product the demand is for may be searched
+     */
+    static boolean searchesLevel(int depth, boolean searchOwnProduct) {
+        return depth > 0 || searchOwnProduct;
+    }
+
+    /**
+     * Sources this level's shortfall from another facility before anything is made or bought (design §7.1,
+     * §7.12). A transfer or a residual brings the whole shortfall in, dated at its arrival, so the level nets to
+     * nothing and passes nothing down: a transfer explodes nothing and books no capacity (§2.4). Whatever consumes
+     * the receipt is floored at the arrival through the ledger's allocation, the existing mechanism (§8.4).
+     *
+     * <p>Every level is searched against the demand's own due date. A component's own need date is only known in
+     * Phase 1, after explosion has been decided, so a transferred component may be dated a little early; the case
+     * for transfers is the level a demand is for, where the two dates are the same.</p>
+     */
+    private void coverByTransfer(PlanNode node, Timestamp dueDate) {
+        if (transferSearch == null || !stockedProducts.contains(node.productId)) {
+            return;
+        }
+        BigDecimal shortfall = node.dependentDemand.subtract(node.availableBefore);
+        if (shortfall.signum() <= 0) {
+            return;
+        }
+        MrpTransferSearch.Decision decision = transferSearch.decide(node.productId, shortfall, dueDate);
+        if (decision.getKind() == MrpTransferSearch.Kind.MAKE_OR_BUY) {
+            return;
+        }
+        materialLedger.scheduleReceipt(node.productId, shortfall, decision.getArrivalDate());
+        node.availableBefore = node.availableBefore.add(shortfall);
+        node.transfer = decision;
     }
 
     /**
@@ -2053,6 +2184,21 @@ public final class MrpConstrainedPlanner {
         return cached;
     }
 
+    /**
+     * The calendar a product's days to ship are counted in at a facility without a SHIPPING calendar, null when there
+     * is none (decision 2026-10-14, A): its first routing task's for a made product, the SUPPLIER then the DEFAULT
+     * calendar for a bought one. Whether a product is made and how is not a facility's own, so a transfer's legs at
+     * any source use it.
+     */
+    GenericValue daysToShipCalendar(String productId) {
+        boolean made = isMade(productId);
+        List<GenericValue> tasks = made ? cachedRoutingTasks(productId) : null;
+        Supplier<GenericValue> taskCalendar = () -> UtilValidate.isEmpty(tasks) ? null
+                : TechDataServices.getTechDataCalendar(tasks.get(0));
+        return MrpDaysToShip.calendar(null, made, taskCalendar,
+                calendarId -> MrpDaysToShip.techDataCalendar(delegator, calendarId));
+    }
+
     /** Whether the product is made here rather than bought, as its bill of materials says at the run date. */
     private boolean isMade(String productId) {
         for (FrozenNode frozen : frozenBom(productId)) {
@@ -2092,6 +2238,8 @@ public final class MrpConstrainedPlanner {
         private BigDecimal supplyUnits;
         /** What each machine of its routing can make over the horizon, for the machines on which capacity binds. */
         private Map<String, Long> unitsByAsset = Map.of();
+        /** The transfer or residual that covers this level's whole shortfall; null when it is made or bought. */
+        private MrpTransferSearch.Decision transfer;
     }
 
     /**
@@ -2144,7 +2292,10 @@ public final class MrpConstrainedPlanner {
         }
     }
 
-    /** One supply line the driver will persist: a manufactured requirement or a raw purchase requirement. */
+    /**
+     * One supply line the driver will persist: a manufactured requirement, a raw purchase requirement, or a transfer
+     * from another facility.
+     */
     public static final class SupplyOrder {
         private final String productId;
         private final BigDecimal quantity;
@@ -2161,6 +2312,9 @@ public final class MrpConstrainedPlanner {
         /** The product one bill of materials level up, whose production consumes this one; null at the demand's. */
         private String parentProductId;
         private final List<PegShare> pegShares = new LinkedList<>();
+        private boolean transfer;
+        private boolean residual;
+        private String facilityIdFrom;
 
         private SupplyOrder(String productId, BigDecimal quantity, boolean manufactured, Timestamp startDate, boolean late) {
             this.productId = productId;
@@ -2176,6 +2330,40 @@ public final class MrpConstrainedPlanner {
 
         static SupplyOrder purchase(String productId, BigDecimal quantity, Timestamp startDate, boolean late) {
             return new SupplyOrder(productId, quantity, false, startDate, late);
+        }
+
+        /**
+         * A transfer or residual: inbound to the facility planned, from the source the search chose. Its start is
+         * the ship date and it is available at the arrival; a residual is Short for its whole quantity, since no
+         * source could give it and its source is asked to plan it (design §7.20, §9.1).
+         */
+        static SupplyOrder transfer(String productId, MrpTransferSearch.Decision decision) {
+            SupplyOrder order = new SupplyOrder(productId, decision.getQuantity(), false, decision.getShipDate(),
+                    decision.isLate());
+            order.transfer = true;
+            order.residual = decision.getKind() == MrpTransferSearch.Kind.RESIDUAL;
+            order.facilityIdFrom = decision.getSourceFacilityId();
+            order.availableDate = decision.getArrivalDate();
+            order.receiptDate = decision.getArrivalDate();
+            order.neededByDate = decision.getNeededBy();
+            order.requirementQuantity = decision.getQuantity();
+            order.unmetQuantity = order.residual ? decision.getQuantity() : BigDecimal.ZERO;
+            return order;
+        }
+
+        /** Whether this line is a transfer (or residual) from another facility rather than made or bought here. */
+        public boolean isTransfer() {
+            return transfer;
+        }
+
+        /** Whether this transfer is a residual: the whole shortfall handed to its source to plan (design §7.20). */
+        public boolean isResidual() {
+            return residual;
+        }
+
+        /** The source facility of a transfer; null for anything made or bought here. */
+        public String getFacilityIdFrom() {
+            return facilityIdFrom;
         }
 
         public String getProductId() {
@@ -2341,13 +2529,15 @@ public final class MrpConstrainedPlanner {
         private final List<SupplyOrder> supplyOrders;
         private final List<ComponentNeed> componentNeeds;
         private final Map<String, String> parentProductIds;
+        private final Timestamp firmSupplyArrival;
 
         DemandPlan(String productId, BigDecimal requestedQuantity, BigDecimal feasibleQuantity,
                 BigDecimal unmetQuantity, boolean shorted, boolean late, Binding binding,
                 List<SupplyOrder> supplyOrders, List<ComponentNeed> componentNeeds,
-                Map<String, String> parentProductIds) {
+                Map<String, String> parentProductIds, Timestamp firmSupplyArrival) {
             this.componentNeeds = componentNeeds;
             this.parentProductIds = parentProductIds;
+            this.firmSupplyArrival = firmSupplyArrival;
             this.productId = productId;
             this.requestedQuantity = requestedQuantity;
             this.feasibleQuantity = feasibleQuantity;
@@ -2415,6 +2605,15 @@ public final class MrpConstrainedPlanner {
          */
         public Map<String, String> getParentProductIds() {
             return parentProductIds;
+        }
+
+        /**
+         * The latest arrival among the firm receipts this demand's own product was netted against - a purchase
+         * order, an open run's output, a transfer on its way - or null when stock on hand covered it, or nothing
+         * was netted. With the demanded product's own supply orders, this says when the whole quantity can be had.
+         */
+        public Timestamp getFirmSupplyArrival() {
+            return firmSupplyArrival;
         }
     }
 }

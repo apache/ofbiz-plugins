@@ -19,8 +19,10 @@
 package org.apache.ofbiz.masterplanner;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import org.apache.ofbiz.base.util.Debug;
 import org.apache.ofbiz.base.util.UtilMisc;
@@ -76,13 +78,32 @@ public class InventoryEventPlannedServices {
      */
     public static void createOrUpdateMrpEvent(Map<String, Object> mrpEventKeyMap, BigDecimal newQuantity, String facilityId,
             String eventName, boolean isLate, String mrpModeEnumId, Delegator delegator) throws GenericEntityException {
-        GenericValue mrpEvent = null;
-        mrpEvent = EntityQuery.use(delegator).from("MrpEvent").where(mrpEventKeyMap).queryOne();
+        createOrUpdateMrpEvent(mrpEventKeyMap, newQuantity, facilityId, null, eventName, isLate, mrpModeEnumId, delegator);
+    }
+
+    /**
+     * As the other forms, also recording, on an inter-facility transfer receipt, the facility it comes from — and
+     * refusing to merge two facilities into one row (design §9.2). MrpEvent's key leaves the facility out, so two
+     * facilities' events for the same run, product, date and type share a key; merging them would declare one
+     * facility holds both quantities. Such a write stops the run instead, naming both. Same-facility writes merge
+     * as before, and the classic engine's facility-less events (null on both sides) still find each other.
+     */
+    public static void createOrUpdateMrpEvent(Map<String, Object> mrpEventKeyMap, BigDecimal newQuantity, String facilityId,
+            String facilityIdFrom, String eventName, boolean isLate, String mrpModeEnumId, Delegator delegator)
+            throws GenericEntityException {
+        GenericValue mrpEvent = EntityQuery.use(delegator).from("MrpEvent").where(mrpEventKeyMap).queryOne();
+        if (mrpEvent != null && !Objects.equals(mrpEvent.getString("facilityId"), facilityId)) {
+            Map<String, Object> params = new HashMap<>(mrpEventKeyMap);
+            params.put("facilityId", facilityId);
+            params.put("facilityIdExisting", mrpEvent.getString("facilityId"));
+            throw new MrpRunFailure("ManufacturingMrpEventFacilityCollision", params);
+        }
         if (mrpEvent == null) {
             mrpEvent = delegator.makeValue("MrpEvent", mrpEventKeyMap);
             mrpEvent.put("quantity", newQuantity.doubleValue());
             mrpEvent.put("eventName", eventName);
             mrpEvent.put("facilityId", facilityId);
+            mrpEvent.put("facilityIdFrom", facilityIdFrom);
             mrpEvent.put("isLate", (isLate ? "Y" : "N"));
             if (mrpModeEnumId != null) {
                 mrpEvent.put("mrpModeEnumId", mrpModeEnumId);

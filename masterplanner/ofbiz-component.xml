@@ -39,6 +39,11 @@ under the License.
 
     <!-- An example planning rule; no facility takes it as its default, so loading it changes no plan. -->
     <entity-resource type="data" reader-name="demo" loader="main" location="data/MrpRuleDemoData.xml"/>
+    <!-- The transfer demo network builds on the manufacturing demo data (MFG_PLANT, DCGAPSOSR12, the Company party and
+         the SUP_00n suppliers), which only the manufacturingDemo reader of plugins/manufacturing-demo loads. It has a
+         reader of its own so that a standard loadAll never loads it, and is loaded explicitly once that data is in,
+         as a second step: readers=mrpTransferDemo -->
+    <entity-resource type="data" reader-name="mrpTransferDemo" loader="main" location="data/MrpTransferDemoData.xml"/>
 
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
 

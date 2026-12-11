@@ -28,8 +28,10 @@ under the License.
     <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00001" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_ORDER_SHIP" sequenceNum="10"/>
     <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00002" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="MANUF_ORDER_REQ" sequenceNum="20"/>
     <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00003" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="INTERNAL_REQ_REQ" sequenceNum="30"/>
-    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00004" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="REQUIRED_MRP" sequenceNum="50"/>
-    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00005" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_FORECAST" sequenceNum="60"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00008" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="INV_XFER_REQ" sequenceNum="40"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00009" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="TRANSFER_REQ_REQ" sequenceNum="50"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00004" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="REQUIRED_MRP" sequenceNum="60"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00005" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_FORECAST" sequenceNum="70"/>
 
     <!-- Both are also what an absent setting means; stated so the example shows every setting. -->
     <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00006" settingEnumId="MRS_DATED_DMD_FIRST" settingValue="Y"/>

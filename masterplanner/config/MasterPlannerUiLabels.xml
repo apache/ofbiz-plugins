@@ -19,6 +19,12 @@
     under the License.
 -->
 <resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="ManufacturingMrpGenerateTransfersNo">
+        <value xml:lang="en">No: make or buy every shortfall at this facility</value>
+    </property>
+    <property key="ManufacturingMrpGenerateTransfersYes">
+        <value xml:lang="en">Yes: cover a shortfall from this facility's sources before making or buying</value>
+    </property>
     <property key="ManufacturingMrpIsLate">
         <value xml:lang="en">Late</value>
     </property>
@@ -28,6 +34,30 @@
     <property key="ManufacturingMrpRequirementNotCreated">
         <value xml:lang="en">Could not create the requirement for ${productId}: ${errorString}</value>
     </property>
+    <property key="ManufacturingMrpRuleGenerateTransfers">
+        <value xml:lang="en">Generate Transfer Requirements</value>
+    </property>
+    <property key="ManufacturingMrpRuleGenerateTransfersHelp">
+        <value xml:lang="en">Read from the rule of the facility with the shortfall (the destination). When the rule does not set it, no transfers are proposed.</value>
+    </property>
+    <property key="ManufacturingMrpRuleTransferKeepsMinimum">
+        <value xml:lang="en">Transfers Keep Minimum Stock</value>
+    </property>
+    <property key="ManufacturingMrpRuleTransferKeepsMinimumHelp">
+        <value xml:lang="en">Read from the rule of the facility the stock moves from (the source). When the rule does not set it, the source keeps its minimum stock.</value>
+    </property>
+    <property key="ManufacturingMrpRuleTransferResidual">
+        <value xml:lang="en">Transfer Remainder</value>
+    </property>
+    <property key="ManufacturingMrpRuleTransferResidualHelp">
+        <value xml:lang="en">Where the quantity the sources cannot cover from stock is planned. Read from the destination's rule; when the rule does not set it, the destination makes or buys it.</value>
+    </property>
+    <property key="ManufacturingMrpSourceFacility">
+        <value xml:lang="en">Source Facility</value>
+    </property>
+    <property key="ManufacturingMrpIsXferResidual">
+        <value xml:lang="en">Residual (Source to Plan)</value>
+    </property>
     <property key="ManufacturingMrpConstrainedDemandBeyondHorizon">
         <value xml:lang="en">${count} demand(s) due after the planning horizon (${horizonEnd}) were left out of this run, the earliest due ${earliestDue}. A later run plans them, or lengthen the horizon to plan them now.</value>
     </property>
@@ -36,6 +66,9 @@
     </property>
     <property key="ManufacturingMrpConstrainedEventRecordError">
         <value xml:lang="en">Could not record the ${mrpEventTypeId} event for ${productId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpEventFacilityCollision">
+        <value xml:lang="en">Two facilities' events would share one record (run ${mrpId}, product ${productId}, ${mrpEventTypeId} on ${eventDate}: ${facilityIdExisting} and ${facilityId}); the run was stopped rather than merge them.</value>
     </property>
     <property key="ManufacturingMrpConstrainedFacilityRequired">
         <value xml:lang="en">A facility is required to run constrained MRP.</value>
@@ -66,6 +99,9 @@
     </property>
     <property key="ManufacturingMrpRuleDemandTypeNotPlanned">
         <value xml:lang="en">Planning rule ${mrpRuleId} does not rank demand type ${demandTypeName} (${demandType}), so that type is not planned at ${facilityId}: ${count} demand(s) of it were left unplanned.</value>
+    </property>
+    <property key="ManufacturingMrpRuleTransferOriginNotPlanned">
+        <value xml:lang="en">Transfer requirement ${requirementId} to ${destinationFacilityId} serves ${demandTypeNames} there, which planning rule ${mrpRuleId} does not rank, so it is not planned at ${facilityId}.</value>
     </property>
     <property key="ManufacturingMrpRuleNew">
         <value xml:lang="en">New Planning Rule</value>
@@ -149,10 +185,10 @@
         <value xml:lang="en">${facilityId}: planned under planning rule ${mrpRuleId}, the default rule of facility group ${facilityGroupId}, as the facility has none of its own.</value>
     </property>
     <property key="ManufacturingMrpRuleFromNone">
-        <value xml:lang="en">${facilityId}: planned under no planning rule, as none was picked and no default rule is set: demand in the engine's own order, dated demand first, idle capacity fully used.</value>
+        <value xml:lang="en">${facilityId}: planned under no planning rule, as none was picked and no default rule is set: demand in the engine's own order, dated demand first, idle capacity fully used, and no transfer proposed.</value>
     </property>
     <property key="ManufacturingMrpRuleNoDefaultWarning">
-        <value xml:lang="en">This facility has no default planning rule. Unless you pick one, it plans under none: demand in the engine's own order, dated demand first, idle capacity fully used.</value>
+        <value xml:lang="en">This facility has no default planning rule. Unless you pick one, it plans under none: demand in the engine's own order, dated demand first, idle capacity fully used, and no transfer proposed.</value>
     </property>
     <property key="ManufacturingMrpRuleNotReadable">
         <value xml:lang="en">The planning rules for facility ${facilityId} could not be read, so the run was stopped rather than planned under the wrong rule: ${errorString}</value>
@@ -205,6 +241,12 @@
     <property key="ManufacturingMrpGroupMemberPlanned">
         <value xml:lang="en">${facilityId}: planned ${mrpModeEnumId} as ${mrpId}.</value>
     </property>
+    <property key="ManufacturingMrpTransferKeepsMinimumNo">
+        <value xml:lang="en">No: a transfer may take this facility below its minimum stock</value>
+    </property>
+    <property key="ManufacturingMrpTransferKeepsMinimumYes">
+        <value xml:lang="en">Yes: a transfer leaves this facility's minimum stock in place</value>
+    </property>
     <property key="ManufacturingMrpTransferTwoLevels">
         <value xml:lang="en">Facility ${facilityId} is given more than one level by its facility groups (${levels}). A facility has one level, so the run was stopped before anything was planned.</value>
     </property>
@@ -222,6 +264,21 @@
     </property>
     <property key="ManufacturingMrpTransferSourceNotPlanning">
         <value xml:lang="en">${facilityId} is not asked to supply ${facilityIdTo}: its planning rule ranks demand types but not Transfer Requirement (TRANSFER_REQ_REQ), so it would not plan one.</value>
+    </property>
+    <property key="ManufacturingMrpTransferResidualNotRedated">
+        <value xml:lang="en">The run for facility ${facilityId} could not write its dates back onto residual transfer requirement ${requirementId}, so its plan cannot be kept: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpTransferOutboundShort">
+        <value xml:lang="en">Transfer requirement ${requirementId} asks for ${quantity} ${productId}; only ${availableQuantity} can be given. The rest is recorded on it as short; nothing is bought or made for it here.</value>
+    </property>
+    <property key="ManufacturingMrpTransferGapNotRecorded">
+        <value xml:lang="en">The run for facility ${facilityId} could not record the shortfall on transfer requirement ${requirementId}, so its plan cannot be kept: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpTransferRequirementOrphaned">
+        <value xml:lang="en">Transfer requirement ${requirementId} at ${facilityId} was removed; requirement ${orphanRequirementId} at ${orphanFacilityId} was raised for it. Re-plan ${orphanFacilityId} or run the facility group.</value>
+    </property>
+    <property key="ManufacturingMrpTransferNetworkNotReadable">
+        <value xml:lang="en">The transfer lanes of ${facilityId} could not be read, so it was not planned: ${errorString}</value>
     </property>
     <property key="ManufacturingMrpAssetLocatedElsewhere">
         <value xml:lang="en">${facilityId} planned work on machine ${fixedAssetId}, which stands at ${locatedAtFacilityId}. It was planned on the machine's own calendar, so if both facilities use it, it may be over-committed; if they do not, correct the routing or the machine's location.</value>

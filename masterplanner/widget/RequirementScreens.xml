@@ -78,6 +78,14 @@ under the License.
                         <screenlet title="${uiLabelMap.PageTitleEditRequirement}">
                             <include-form name="RequirementHeader" location="component://masterplanner/widget/RequirementForms.xml"/>
                         </screenlet>
+                        <section>
+                            <condition><not><if-empty field="requirement"/></not></condition>
+                            <widgets>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpSourceFacility}">
+                                    <include-form name="EditRequirementSource" location="component://masterplanner/widget/RequirementForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                        </section>
                         <!-- Only a pegged requirement has these. -->
                         <section>
                             <condition><not><if-empty field="requirementPeggings"/></not></condition>

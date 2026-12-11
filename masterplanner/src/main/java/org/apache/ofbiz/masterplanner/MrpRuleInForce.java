@@ -48,6 +48,29 @@ public final class MrpRuleInForce {
     public static final String SETTING_DATED_DEMAND_FIRST = "MRS_DATED_DMD_FIRST";
     /** Which demand may use machine time held idle in front of an order waiting for its parts. */
     public static final String SETTING_IDLE_CAPACITY_USE = "MRS_IDL_CAP_USE_ENUM";
+    /**
+     * Whether a facility proposes transfers for its shortfalls. Read from the destination's rule; absent means N,
+     * so no facility draws on another until its planner says so.
+     */
+    public static final String SETTING_GENERATE_TRANSFERS = "MRS_GEN_XFER_REQ";
+    /**
+     * Whether a transfer leaves the source's minimum stock in place. Read from the source's rule, because the
+     * buffer is the source's; absent means Y.
+     */
+    public static final String SETTING_TRANSFER_KEEPS_MINIMUM = "MRS_XFER_KEEP_MINSTK";
+    /**
+     * Where the remainder no source can cover is planned: {@link #RESIDUAL_AT_DESTINATION} or
+     * {@link #RESIDUAL_AT_SOURCE}. Read from the destination's rule; absent means {@code MRP_RESID_DEST}.
+     */
+    public static final String SETTING_TRANSFER_RESIDUAL = "MRS_XFER_RESID_ENUM";
+
+    /** The remainder no source can cover is made or bought at the destination. */
+    public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
+    /**
+     * The remainder goes, whole, to a source on the destination's list: the first that can make it from its spare
+     * components, else the last (decision 2026-10-09, item 11).
+     */
+    public static final String RESIDUAL_AT_SOURCE = "MRP_RESID_SOURCE";
 
     /** Idle capacity may be taken by lower-priority work that completes entirely inside the window. */
     public static final String IDLE_CAPACITY_FULL = "MRP_CAPC_FULL";
@@ -67,7 +90,8 @@ public final class MrpRuleInForce {
      */
     public static Set<String> knownSettings() {
         return Collections.unmodifiableSet(new LinkedHashSet<>(UtilMisc.toList(
-                SETTING_DEMAND_PRIORITY, SETTING_DATED_DEMAND_FIRST, SETTING_IDLE_CAPACITY_USE)));
+                SETTING_DEMAND_PRIORITY, SETTING_DATED_DEMAND_FIRST, SETTING_IDLE_CAPACITY_USE,
+                SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL)));
     }
 
     /**

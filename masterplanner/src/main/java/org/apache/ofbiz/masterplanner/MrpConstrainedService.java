@@ -21,6 +21,7 @@ package org.apache.ofbiz.masterplanner;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,11 +33,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.ofbiz.base.util.Debug;
 import org.apache.ofbiz.base.util.UtilDateTime;
+import org.apache.ofbiz.base.util.UtilGenerics;
 import org.apache.ofbiz.base.util.UtilMisc;
 import org.apache.ofbiz.base.util.UtilProperties;
 import org.apache.ofbiz.base.util.UtilValidate;
@@ -78,8 +81,12 @@ public final class MrpConstrainedService {
     private static final int DEFAULT_HORIZON_DAYS = 180;
     /** How many requirements' pegging a re-initialization clears per statement, to keep each IN list short. */
     private static final int PEGGING_DELETE_BATCH = 500;
+    /** How many transfer requirements' pegging is read per statement, for the same reason. */
+    private static final int PEGGING_READ_BATCH = 500;
     /** One working day, the unit OFBiz measures supplier lead times in. */
     private static final long MILLIS_PER_WORK_DAY = 8L * 60L * 60L * 1000L;
+    /** How far apart two quantities may be and still be the same: well above a double's rounding, below any unit. */
+    private static final BigDecimal QUANTITY_TOLERANCE = new BigDecimal("0.000001");
 
     private MrpConstrainedService() {
     }
@@ -93,11 +100,15 @@ public final class MrpConstrainedService {
         Locale locale = (Locale) context.get("locale");
         Integer horizonParam = (Integer) context.get("planningHorizonDays");
         int horizonDays = (horizonParam != null && horizonParam > 0) ? horizonParam : DEFAULT_HORIZON_DAYS;
+        MrpTransferNetwork transferNetwork = (MrpTransferNetwork) context.get("transferNetwork");
+        Map<String, String> runMemberRuleIds = UtilGenerics.cast(context.get("runMemberRuleIds"));
         // The Facility Group whose run this member is planned for, put on every requirement it proposes.
         String runFacilityGroupId = (String) context.get("runFacilityGroupId");
         // The batch of that run: the member's plan is a draft of it until the whole group is planned.
         String mrpBatchId = (String) context.get("mrpBatchId");
         List<Object> msgResult = new LinkedList<>();
+        // The gaps found on approved transfer requirements, which a member of a group run leaves to the run to write.
+        List<Map<String, Object>> approvedTransferGaps = new LinkedList<>();
         // Where a run spends its time, phase by phase. Planning behaviour never depends on it; it is reported so a
         // slow run can be diagnosed without a profiler, and a network run can say which member was slow and why.
         PhaseTimer timer = new PhaseTimer();
@@ -146,224 +157,353 @@ public final class MrpConstrainedService {
                 UtilMisc.toMap("facilityId", facilityId, "mrpRuleId", activeRuleId,
                         "facilityGroupId", runFacilityGroupId), locale));
 
-        // 0. Regenerative, mode-scoped re-initialization: this run replaces the previous Constrained plan for
-        // this facility and leaves any Unconstrained plan of record alone. Runs before anything is written so a
-        // repeated run refreshes rather than accumulates. A member of a group run clears nothing: the previous plan
-        // stays the plan of record until the whole group is planned, and the group run replaces it then. Nothing
-        // here reads it - the run reads approved requirements and its own events only.
-        String mrpId = delegator.getNextSeqId("MrpEvent");
-        if (UtilValidate.isEmpty(mrpBatchId)) {
-            Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, locale);
-            if (ServiceUtil.isError(cleared)) {
-                return cleared;
-            }
-        }
+        // A condition that must stop the run rather than let it write a wrong plan (a facility with two levels, two
+        // facilities' events on one key) surfaces as a MrpRunFailure from anywhere below, and ends the run here
+        // as the service's error, in the caller's language.
         try {
-            MrpRunHeader.write(delegator, mrpId, MrpServices.MODE_CONSTRAINED, facilityId, rule,
-                    (String) context.get("mrpName"), horizonDays, (Integer) context.get("defaultYearsOffset"), now,
-                    runFacilityGroupId, mrpBatchId);
-        } catch (GenericEntityException e) {
-            // A failed write has already marked the whole transaction for rollback, so the plan could not be kept
-            // even if the run went on: stop now, with the reason, rather than fail at commit without one.
-            Debug.logError(e, "executeConstrainedMrp: could not record the run header for " + facilityId, MODULE);
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRunHeaderNotRecorded",
-                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
-        }
-
-        timer.mark(PhaseTimer.PREPARE);
-
-        // 1. Seed ledgers. Material first and capacity last, because placing the production runs already on the
-        // floor needs to know when their parts can be there - including parts still on an approved purchase
-        // order - and a run cannot be dated before the parts feeding it.
-        MrpMaterialLedger material = new MrpMaterialLedger();
-        List<GenericValue> productFacilities;
-        try {
-            productFacilities = EntityQuery.use(delegator).from("ProductFacility").where("facilityId", facilityId).queryList();
-        } catch (GenericEntityException e) {
-            Debug.logError(e, "Error reading ProductFacility for " + facilityId, MODULE);
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
-                    "ManufacturingMrpConstrainedProductFacilityError",
-                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
-        }
-        // On-hand stock for the whole facility, read once. Every product this facility stocks is REGISTERED,
-        // including those at zero: registration is what makes a product tracked, and the engine uses that to tell
-        // "stocked here, currently none" from "not stocked here at all". Iterating the inventory rows alone would
-        // silently drop the out-of-stock items and change how they net.
-        Map<String, BigDecimal> onHandByProduct = onHandForFacility(delegator, facilityId);
-        // What this facility stocks is also what it plans, as in the classic engine: supply for any other product
-        // is reported rather than raised here.
-        Set<String> stocked = new HashSet<>();
-        for (GenericValue pf : productFacilities) {
-            String productId = pf.getString("productId");
-            stocked.add(productId);
-            BigDecimal qoh = onHandByProduct.getOrDefault(productId, BigDecimal.ZERO);
-            material.register(productId, qoh);
-            // Record the starting balance the plan nets against, as classic MRP does.
-            if (qoh.compareTo(BigDecimal.ZERO) != 0) {
-                recordMrpEvent(locale, delegator, mrpId, productId, now, "INITIAL_QOH", qoh, facilityId, null, false, msgResult);
+            // 0. Regenerative, mode-scoped re-initialization: this run replaces the previous Constrained plan for
+            // this facility and leaves any Unconstrained plan of record alone. Runs before anything is written so a
+            // repeated run refreshes rather than accumulates. A member of a group run clears nothing: the previous
+            // plan stays the plan of record until the whole group is planned, and the group run replaces it then.
+            // Nothing here reads it - the run reads approved requirements, its own events and this run's drafts.
+            String mrpId = delegator.getNextSeqId("MrpEvent");
+            if (UtilValidate.isEmpty(mrpBatchId)) {
+                Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, locale);
+                if (ServiceUtil.isError(cleared)) {
+                    return cleared;
+                }
+                msgResult.addAll(UtilGenerics.cast(cleared.get("msgResult")));
             }
-        }
+            try {
+                MrpRunHeader.write(delegator, mrpId, MrpServices.MODE_CONSTRAINED, facilityId, rule,
+                        (String) context.get("mrpName"), horizonDays, (Integer) context.get("defaultYearsOffset"), now,
+                        runFacilityGroupId, mrpBatchId);
+            } catch (GenericEntityException e) {
+                // A failed write has already marked the whole transaction for rollback, so the plan could not be kept
+                // even if the run went on: stop now, with the reason, rather than fail at commit without one.
+                Debug.logError(e, "executeConstrainedMrp: could not record the run header for " + facilityId, MODULE);
+                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRunHeaderNotRecorded",
+                        UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
+            }
 
-        // 1b. Approved purchase orders: firm supply already bought, each dated when it can be on site. Netted
-        // before anything else so the run never re-buys what is already ordered - and so the production runs
-        // placed next can be floored on parts that are still with the supplier.
-        seedPurchaseOrderSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
+            timer.mark(PhaseTimer.PREPARE);
 
-        // Approved purchase requirements: a buyer has committed to these, so they are supply too, as the classic
-        // engine's PROD_REQ_RECP; otherwise the run would raise a second requisition for the same need.
-        seedProductRequirementSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
-
-        // 1c. Capacity, with the runs already on the floor laid into it: chained through their routings, held
-        // back until their components can be there, and stacked behind each other. Their output is credited to
-        // the material ledger at the moment each run really finishes.
-        MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, facilityId, now,
-                horizonDays, material);
-        capacity.setIdleWindowFillingAllowed(
-                MrpRuleInForce.idleWindowFillingAllowed(delegator, activeRuleId, now));
-        recordProductionRunSupply(locale, delegator, capacity, facilityId, mrpId, msgResult);
-
-        // The planner is built here rather than at step 3 because booking the approved production run requirements
-        // below needs its routing resolution, and they must occupy their machines before any proposal is sized
-        // against the rest.
-        MrpConstrainedPlanner planner = new MrpConstrainedPlanner(delegator, dispatcher, userLogin, material,
-                capacity, now, facilityId);
-
-        // 1d. Approved production run requirements, booked into capacity and netted as supply.
-        List<GenericValue> approvedInternal = seedInternalRequirementSupply(locale, delegator, planner, material,
-                facilityId, now, mrpId, msgResult);
-        timer.mark(PhaseTimer.SEED);
-
-        // 2. Collect demands and sort them by priority class, then date.
-        List<Demand> demands = new LinkedList<>();
-        collectSalesOrderDemands(delegator, facilityId, demands, msgResult);
-        int salesDemandCount = demands.size();
-        collectProductionRunComponentDemands(capacity, demands);
-        collectInternalRequirementComponentDemands(planner, approvedInternal, demands);
-        collectSafetyStockDemands(productFacilities, demands);
-        collectSalesForecastDemands(delegator, facilityId, now, demands);
-        // A rule that ranks demand types plans only those here. The rest is taken out before the horizon is applied,
-        // so a demand the rule does not plan is never reported as left for a later run, which would not plan it
-        // either.
-        MrpDemandPriority ladder = MrpDemandPriority.forRule(delegator, activeRuleId, now);
-        leaveDemandTypesTheRuleDoesNotPlan(delegator, locale, ladder, activeRuleId, facilityId, demands, msgResult);
-        leaveDemandBeyondTheHorizon(locale, demands, capacity.getHorizonEndDate(), msgResult);
-        // Sales orders first, then the components of work already released - production runs, then approved shop
-        // orders - then rebuilding the buffer, then forecast. Each class takes only what the class above leaves,
-        // with dates ordering the demands inside a class. A planning rule can reorder the classes without a code
-        // change; with no rule this is the engine's own order.
-        demands.sort(byPriority(ladder));
-        // Report what the run is planning against, per class. Which sales orders were recognised as shipping from
-        // this facility is a common source of confusion when an order carries neither a ship-group facility nor an
-        // inventory reservation here, so those are listed individually (verbose).
-        Debug.logInfo("executeConstrainedMrp: collected " + salesDemandCount + " sales-order, "
-                + countOfClass(demands, Demand.PRIORITY_PRODUCTION_RUN) + " production-run component, "
-                + countOfClass(demands, Demand.PRIORITY_INTERNAL_REQUIREMENT) + " approved-production-run-requirement component, "
-                + countOfClass(demands, Demand.PRIORITY_SAFETY_STOCK) + " safety-stock and "
-                + countOfClass(demands, Demand.PRIORITY_FORECAST) + " forecast demand(s) for facility "
-                + facilityId, MODULE);
-        if (Debug.verboseOn()) {
-            for (Demand demand : demands) {
-                if ("SALES_ORDER_SHIP".equals(demand.getMrpEventTypeId())) {
-                    Debug.logVerbose("executeConstrainedMrp:   sales demand " + demand.getEventName() + " -> "
-                            + demand.getQuantity() + " of " + demand.getProductId()
-                            + (demand.getRequiredByDate() == null ? " undated" : " due " + demand.getRequiredByDate()),
-                            MODULE);
+            // 1. Seed ledgers. Material first and capacity last, because placing the production runs already on the
+            // floor needs to know when their parts can be there - including parts still on an approved purchase
+            // order - and a run cannot be dated before the parts feeding it.
+            MrpMaterialLedger material = new MrpMaterialLedger();
+            List<GenericValue> productFacilities;
+            try {
+                productFacilities = EntityQuery.use(delegator).from("ProductFacility").where("facilityId", facilityId).queryList();
+            } catch (GenericEntityException e) {
+                Debug.logError(e, "Error reading ProductFacility for " + facilityId, MODULE);
+                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+                        "ManufacturingMrpConstrainedProductFacilityError",
+                        UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
+            }
+            // On-hand stock for the whole facility, read once. Every product this facility stocks is REGISTERED,
+            // including those at zero: registration is what makes a product tracked, and the engine uses that to tell
+            // "stocked here, currently none" from "not stocked here at all". Iterating the inventory rows alone would
+            // silently drop the out-of-stock items and change how they net.
+            Map<String, BigDecimal> onHandByProduct = onHandForFacility(delegator, facilityId);
+            // What this facility stocks is also what it plans, as in the classic engine: supply for any other product
+            // is reported rather than raised here.
+            Set<String> stocked = new HashSet<>();
+            // Each product's own minimum, which a residual planned here leaves in place while this facility's rule
+            // keeps it (design 7.22).
+            Map<String, BigDecimal> minimumByProduct = new HashMap<>();
+            for (GenericValue pf : productFacilities) {
+                String productId = pf.getString("productId");
+                stocked.add(productId);
+                if (pf.getBigDecimal("minimumStock") != null && pf.getBigDecimal("minimumStock").signum() > 0) {
+                    minimumByProduct.put(productId, pf.getBigDecimal("minimumStock"));
+                }
+                BigDecimal qoh = onHandByProduct.getOrDefault(productId, BigDecimal.ZERO);
+                material.register(productId, qoh);
+                // Record the starting balance the plan nets against, as classic MRP does.
+                if (qoh.compareTo(BigDecimal.ZERO) != 0) {
+                    recordMrpEvent(locale, delegator, mrpId, productId, now, "INITIAL_QOH", qoh, facilityId, null, false, msgResult);
                 }
             }
-        }
-        if (salesDemandCount == 0) {
-            msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedNoSalesDemand",
-                    UtilMisc.toMap("facilityId", facilityId), locale));
-        }
 
-        timer.mark(PhaseTimer.COLLECT);
-
-        // 3 + 4. Plan each demand in priority order, then persist its supply.
-        int created = 0;
-        // The pegging of every requirement this run proposes, written together once the facility is planned.
-        List<GenericValue> pegging = new LinkedList<>();
-        long planningSequenceNum = 0;
-        for (Demand demand : demands) {
-            // An undated demand keeps its missing date for the sort, where the planning rule decides its place
-            // in its class, and is planned against the run's own moment - as soon as possible.
-            Timestamp due = demand.getRequiredByDate() != null ? demand.getRequiredByDate() : now;
-            // The demand side of the plan, signed negative like classic MRP's requirement events.
-            recordMrpEvent(locale, delegator, mrpId, demand.getProductId(), due, demand.getMrpEventTypeId(),
-                    demand.getQuantity().negate(), facilityId, demand.getEventName(), false, msgResult);
-            // A demand for a product this facility does not stock stays on record but is not planned: nothing is made
-            // or bought for it here, so no bill of materials is exploded and no machine time is booked for it.
-            if (!stocked.contains(demand.getProductId())) {
-                recordNotStocked(delegator, mrpId, demand.getProductId(), facilityId, now);
-                continue;
+            // Transfer planning (OFBIZ-7356). The network is always resolved: approved and in-flight transfers are
+            // counted by every run (design 5.2) and need the pairs' transit. Proposing is the destination rule's call.
+            MrpTransferSettings transferSettings = new MrpTransferSettings(delegator, now, runMemberRuleIds);
+            MrpTransferNetwork network;
+            try {
+                network = transferNetwork != null ? transferNetwork
+                        : MrpTransferNetwork.forFacility(delegator, now, facilityId);
+            } catch (GenericEntityException e) {
+                Debug.logError(e, "executeConstrainedMrp: could not read the transfer lanes for " + facilityId, MODULE);
+                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+                        "ManufacturingMrpTransferNetworkNotReadable",
+                        UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
             }
-            // Sales demand carries an outbound fulfilment leg (goods must be ready before the promised ship
-            // date); below-minimum replenishment does not - it only has to reach stock.
-            timer.mark(PhaseTimer.PERSIST);
-            DemandPlan plan = planner.planDemand(demand.productId, demand.quantity, due,
-                    "SALES_ORDER_SHIP".equals(demand.getMrpEventTypeId()));
-            timer.mark(PhaseTimer.PLAN);
-            // Report the outcome per demand, naming the node that bound it: with demands planned in priority
-            // order against shared ledgers, "why is this one short?" is answered by which node ran out.
+
+            // 1b. Approved purchase orders: firm supply already bought, each dated when it can be on site. Netted
+            // before anything else so the run never re-buys what is already ordered - and so the production runs
+            // placed next can be floored on parts that are still with the supplier.
+            seedPurchaseOrderSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
+
+            // Approved purchase requirements: a buyer has committed to these, so they are supply too, as the classic
+            // engine's PROD_REQ_RECP; otherwise the run would raise a second requisition for the same need.
+            seedProductRequirementSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
+            // Transfers already agreed or already moving, at whichever end this facility is (design 10).
+            seedTransferRequirementSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
+            seedInventoryTransfers(locale, delegator, material, network, facilityId, now, mrpId, msgResult);
+
+            // 1c. Capacity, with the runs already on the floor laid into it: chained through their routings, held
+            // back until their components can be there, and stacked behind each other. Their output is credited to
+            // the material ledger at the moment each run really finishes.
+            MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, facilityId, now,
+                    horizonDays, material);
+            capacity.setIdleWindowFillingAllowed(
+                    MrpRuleInForce.idleWindowFillingAllowed(delegator, activeRuleId, now));
+            recordProductionRunSupply(locale, delegator, capacity, facilityId, mrpId, msgResult);
+
+            // The planner is built here rather than at step 3 because booking the approved production run requirements
+            // below needs its routing resolution, and they must occupy their machines before any proposal is sized
+            // against the rest.
+            MrpConstrainedPlanner planner = new MrpConstrainedPlanner(delegator, dispatcher, userLogin, material,
+                    capacity, now, facilityId);
+
+            // The legs of a transfer out of a source, read lazily: the search walks them at a destination, and this
+            // facility walks its own when it plans a transfer requirement it is the source of.
+            MrpShippingLegs shippingLegs = new MrpShippingLegs(delegator, now, planner::daysToShipCalendar);
+            // Proposing transfers is the destination rule's call; the search needs the horizon, so it is built here.
+            MrpTransferSearch transferSearch = null;
+            if (transferSettings.generates(activeRuleId)) {
+                // The planner's bill of materials and routing estimates tell the search which source can make a
+                // residual from its own spare (decision 2026-10-09, item 11).
+                transferSearch = new MrpTransferSearch(facilityId, network,
+                        new MrpSourcePosition(delegator, now, capacity.getHorizonEndDate(), transferSettings,
+                                network, planner.making(), mrpBatchId), shippingLegs, now,
+                        capacity.getHorizonEndDate(), transferSettings.residualToSource(activeRuleId),
+                        planner.making());
+                planner.setTransferSearch(transferSearch, stocked);
+            }
+
+            // 1d. Approved production run requirements, booked into capacity and netted as supply.
+            List<GenericValue> approvedInternal = seedInternalRequirementSupply(locale, delegator, planner, material,
+                    facilityId, now, mrpId, msgResult);
+            timer.mark(PhaseTimer.SEED);
+
+            // 2. Collect demands and sort them by priority class, then date.
+            List<Demand> demands = new LinkedList<>();
+            collectSalesOrderDemands(delegator, facilityId, demands, msgResult);
+            int salesDemandCount = demands.size();
+            collectProductionRunComponentDemands(capacity, demands);
+            collectInternalRequirementComponentDemands(planner, approvedInternal, demands);
+            // The transfer requirements proposed earlier in this group run, still drafts, as opposed to approved ones.
+            Set<String> transferDrafts = new HashSet<>();
+            collectTransferDemands(delegator, network, shippingLegs, facilityId, mrpBatchId, now, demands,
+                    transferDrafts);
+            collectSafetyStockDemands(productFacilities, demands);
+            collectSalesForecastDemands(delegator, facilityId, now, demands);
+            // A rule that ranks demand types plans only those here. The rest is taken out before the horizon is applied,
+            // so a demand the rule does not plan is never reported as left for a later run, which would not plan it
+            // either.
+            MrpDemandPriority ladder = MrpDemandPriority.forRule(delegator, activeRuleId, now);
+            leaveDemandTypesTheRuleDoesNotPlan(delegator, locale, ladder, activeRuleId, facilityId, demands, msgResult);
+            leaveDemandBeyondTheHorizon(locale, demands, capacity.getHorizonEndDate(), msgResult);
+            // Sales orders first, then the components of work already released - production runs, then approved shop
+            // orders - then rebuilding the buffer, then forecast. Each class takes only what the class above leaves,
+            // with dates ordering the demands inside a class. A planning rule can reorder the classes without a code
+            // change; with no rule this is the engine's own order.
+            demands.sort(byPriority(ladder));
+            // Report what the run is planning against, per class. Which sales orders were recognised as shipping from
+            // this facility is a common source of confusion when an order carries neither a ship-group facility nor an
+            // inventory reservation here, so those are listed individually (verbose).
+            Debug.logInfo("executeConstrainedMrp: collected " + salesDemandCount + " sales-order, "
+                    + countOfClass(demands, Demand.PRIORITY_PRODUCTION_RUN) + " production-run component, "
+                    + countOfClass(demands, Demand.PRIORITY_INTERNAL_REQUIREMENT) + " approved-production-run-requirement component, "
+                    + countOfClass(demands, Demand.PRIORITY_TRANSFER_REQ) + " transfer-requirement"
+                    + transferRanks(demands) + ", "
+                    + countOfClass(demands, Demand.PRIORITY_SAFETY_STOCK) + " safety-stock and "
+                    + countOfClass(demands, Demand.PRIORITY_FORECAST) + " forecast demand(s) for facility "
+                    + facilityId, MODULE);
             if (Debug.verboseOn()) {
-                Debug.logVerbose("executeConstrainedMrp: demand " + demand.getQuantity() + " of " + demand.getProductId()
-                        + " due " + due + " -> feasible " + plan.getFeasibleQuantity()
-                        + (plan.isShorted() ? ", short by " + plan.getUnmetQuantity() : "")
-                        + (plan.isLate() ? ", late" : "")
-                        + ", bound by " + plan.getBindingNodeLabel(), MODULE);
+                for (Demand demand : demands) {
+                    if ("SALES_ORDER_SHIP".equals(demand.getMrpEventTypeId())) {
+                        Debug.logVerbose("executeConstrainedMrp:   sales demand " + demand.getEventName() + " -> "
+                                + demand.getQuantity() + " of " + demand.getProductId()
+                                + (demand.getRequiredByDate() == null ? " undated" : " due " + demand.getRequiredByDate()),
+                                MODULE);
+                    }
+                }
             }
-            if (plan.isShorted()) {
-                msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedShortDemand",
-                        UtilMisc.toMap("unmetQuantity", plan.getUnmetQuantity(),
-                                "requestedQuantity", plan.getRequestedQuantity(),
-                                "productId", demand.getProductId(),
-                                "requiredByDate", due,
-                                "bindingNode", boundBy(plan, locale)), locale));
+            if (salesDemandCount == 0) {
+                msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedNoSalesDemand",
+                        UtilMisc.toMap("facilityId", facilityId), locale));
             }
-            if (plan.getFeasibleQuantity().compareTo(BigDecimal.ZERO) <= 0) {
-                msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedDemandFullyUnmet",
-                        UtilMisc.toMap("quantity", plan.getRequestedQuantity(),
-                                "productId", demand.getProductId()), locale));
-            }
-            created += persist(locale, delegator, dispatcher, userLogin, facilityId, due, plan,
-                    UtilMisc.toList(demand), ++planningSequenceNum, pegging, mrpId, activeRuleId, runFacilityGroupId,
-                    now, stocked, msgResult, timer);
-        }
-        try {
-            writePegging(delegator, pegging);
-        } catch (GenericEntityException e) {
-            // A failed write has already marked the whole transaction for rollback, so the plan could not be kept:
-            // stop with the reason rather than fail at commit without one.
-            Debug.logError(e, "executeConstrainedMrp: could not record the pegging for " + facilityId, MODULE);
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
-                    "ManufacturingMrpConstrainedPeggingNotRecorded",
-                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
-        }
 
-        Debug.logInfo("executeConstrainedMrp: created " + created + " constrained requirements (mrpId " + mrpId + ")", MODULE);
-        // Where a machine stands never changes this plan; what the planner is told is where the plan may be wrong.
-        for (MrpCapacityBuilder.Finding finding : capacity.getAssetFindings()) {
-            msgResult.add(UtilProperties.getMessage(RESOURCE, finding.getLabelKey(), finding.getArguments(), locale));
-        }
-        try {
-            // A member's header stays open until the group run publishes the whole group's plan.
-            if (UtilValidate.isEmpty(mrpBatchId)) {
-                MrpRunHeader.close(delegator, mrpId);
+            timer.mark(PhaseTimer.COLLECT);
+
+            // 3 + 4. Plan each demand in priority order, then persist its supply.
+            int created = 0;
+            // The pegging of every requirement this run proposes, written together once the facility is planned.
+            List<GenericValue> pegging = new LinkedList<>();
+            long planningSequenceNum = 0;
+            // Whether this facility keeps its own minimum while it serves a residual, under the rule it plans under.
+            boolean keepsOwnMinimum = transferSettings.keepsMinimumStockUnder(activeRuleId);
+            // What the surplus transfers on this facility still have to draw, held back from every residual planned
+            // before them so a residual never nets stock a surplus has already claimed.
+            SurplusClaims surplusClaims = new SurplusClaims(demands);
+            for (Demand demand : demands) {
+                // An undated demand keeps its missing date for the sort, where the planning rule decides its place
+                // in its class, and is planned against the run's own moment - as soon as possible. A transfer
+                // requirement is sorted by when the destination needs it but planned by when it must leave here.
+                Timestamp due = demand.getPlanningDate() != null ? demand.getPlanningDate()
+                        : demand.getRequiredByDate() != null ? demand.getRequiredByDate() : now;
+                // The demand side of the plan, signed negative like classic MRP's requirement events.
+                recordMrpEvent(locale, delegator, mrpId, demand.getProductId(), due, demand.getMrpEventTypeId(),
+                        demand.getQuantity().negate(), facilityId, demand.getEventName(), false, msgResult);
+                // A demand for a product this facility does not stock stays on record but is not planned: nothing is made
+                // or bought for it here, so no bill of materials is exploded and no machine time is booked for it.
+                if (!stocked.contains(demand.getProductId())) {
+                    recordNotStocked(delegator, mrpId, demand.getProductId(), facilityId, now);
+                    continue;
+                }
+                if (demand.isConsumingOnly()) {
+                    // A surplus transfer - approved, or proposed earlier in this run - takes what is there: it was
+                    // within the source's surplus when it was proposed, and whatever it cannot take is recorded on
+                    // its pegging, never bought or built here (design §6.2).
+                    BigDecimal draw = material.availableWithFirmSupply(demand.getProductId()).max(BigDecimal.ZERO)
+                            .min(demand.getQuantity());
+                    if (draw.signum() > 0) {
+                        material.allocate(demand.getProductId(), draw);
+                    }
+                    BigDecimal gap = demand.getQuantity().subtract(draw);
+                    surplusClaims.served(demand);
+                    // An approved transfer's pegging belongs to the plan of record: in a group run its gap is written
+                    // when the run publishes, so a run that fails leaves it as it was. Nothing planned reads it.
+                    if (UtilValidate.isNotEmpty(mrpBatchId) && !transferDrafts.contains(demand.getEventName())) {
+                        approvedTransferGaps.add(MrpDraftPlan.transferGap(facilityId, demand.getEventName(),
+                                demand.getProductId(), gap));
+                    } else {
+                        recordOutboundGap(delegator, facilityId, demand.getEventName(), demand.getProductId(), gap);
+                    }
+                    if (gap.signum() > 0) {
+                        msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpTransferOutboundShort",
+                                UtilMisc.toMap("requirementId", demand.getEventName(),
+                                        "productId", demand.getProductId(), "quantity", demand.getQuantity(),
+                                        "availableQuantity", draw), locale));
+                    }
+                    continue;
+                }
+                // Sales demand carries an outbound fulfilment leg (goods must be ready before the promised ship
+                // date); below-minimum replenishment does not - it only has to reach stock.
+                timer.mark(PhaseTimer.PERSIST);
+                // A residual is served from what this facility can spare - above its floor while its own rule keeps
+                // it (design 7.22) - and this facility makes or buys the rest itself; it never searches its own lanes
+                // for the product of a residual it received, so a residual never becomes a chain. Holding the floor
+                // back for the length of this one demand is what lets the class-60 minimum find it still there.
+                MrpMaterialLedger.Allocation floorHeld = null;
+                if (Demand.PRIORITY_TRANSFER_REQ == demand.getPriorityClass() && !demand.isConsumingOnly()
+                        && keepsOwnMinimum) {
+                    BigDecimal floor = minimumByProduct.getOrDefault(demand.getProductId(), BigDecimal.ZERO)
+                            .min(material.available(demand.getProductId()).max(BigDecimal.ZERO));
+                    if (floor.signum() > 0) {
+                        floorHeld = material.allocate(demand.getProductId(), floor);
+                    }
+                }
+                // Nothing already claimed is promised again: a residual sorted ahead of a surplus
+                // transfer by its need date still leaves the surplus's stock where it is, the same way it leaves
+                // the floor, so the surplus can draw it when its turn comes.
+                MrpMaterialLedger.Allocation surplusHeld = null;
+                if (Demand.PRIORITY_TRANSFER_REQ == demand.getPriorityClass() && !demand.isConsumingOnly()) {
+                    surplusHeld = surplusClaims.holdFor(material, demand.getProductId());
+                }
+                DemandPlan plan = planner.planDemand(demand.productId, demand.quantity, due,
+                        "SALES_ORDER_SHIP".equals(demand.getMrpEventTypeId()), searchesOwnProduct(demand));
+                if (surplusHeld != null) {
+                    material.release(surplusHeld);
+                }
+                if (floorHeld != null) {
+                    material.release(floorHeld);
+                }
+                timer.mark(PhaseTimer.PLAN);
+                // Report the outcome per demand, naming the node that bound it: with demands planned in priority
+                // order against shared ledgers, "why is this one short?" is answered by which node ran out.
+                if (Debug.verboseOn()) {
+                    Debug.logVerbose("executeConstrainedMrp: demand " + demand.getQuantity() + " of " + demand.getProductId()
+                            + " due " + due + " -> feasible " + plan.getFeasibleQuantity()
+                            + (plan.isShorted() ? ", short by " + plan.getUnmetQuantity() : "")
+                            + (plan.isLate() ? ", late" : "")
+                            + ", bound by " + plan.getBindingNodeLabel(), MODULE);
+                }
+                if (plan.isShorted()) {
+                    msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedShortDemand",
+                            UtilMisc.toMap("unmetQuantity", plan.getUnmetQuantity(),
+                                    "requestedQuantity", plan.getRequestedQuantity(),
+                                    "productId", demand.getProductId(),
+                                    "requiredByDate", due,
+                                    "bindingNode", boundBy(plan, locale)), locale));
+                }
+                if (plan.getFeasibleQuantity().compareTo(BigDecimal.ZERO) <= 0) {
+                    msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedDemandFullyUnmet",
+                            UtilMisc.toMap("quantity", plan.getRequestedQuantity(),
+                                    "productId", demand.getProductId()), locale));
+                }
+                created += persist(locale, delegator, dispatcher, userLogin, facilityId, due, plan,
+                        UtilMisc.toList(demand), ++planningSequenceNum, pegging, mrpId, activeRuleId,
+                        runFacilityGroupId, now, stocked, msgResult, timer);
+                if (demand.isRedatedWhenPlanned()) {
+                    redateResidual(delegator, network, shippingLegs, facilityId, demand, readyToShip(plan, due),
+                            plan.getUnmetQuantity());
+                }
             }
-        } catch (GenericEntityException e) {
-            Debug.logError(e, "executeConstrainedMrp: could not close the run header for " + mrpId, MODULE);
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRunHeaderNotRecorded",
-                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
+            try {
+                writePegging(delegator, pegging);
+            } catch (GenericEntityException e) {
+                // A failed write has already marked the whole transaction for rollback, so the plan could not be
+                // kept: stop with the reason rather than fail at commit without one.
+                Debug.logError(e, "executeConstrainedMrp: could not record the pegging for " + facilityId, MODULE);
+                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+                        "ManufacturingMrpConstrainedPeggingNotRecorded",
+                        UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
+            }
+
+            Debug.logInfo("executeConstrainedMrp: created " + created + " constrained requirements (mrpId " + mrpId + ")", MODULE);
+            // Where a machine stands never changes this plan; what the planner is told is where the plan may be wrong.
+            for (MrpCapacityBuilder.Finding finding : capacity.getAssetFindings()) {
+                msgResult.add(UtilProperties.getMessage(RESOURCE, finding.getLabelKey(), finding.getArguments(), locale));
+            }
+            if (transferSearch != null) {
+                for (MrpTransferNetwork.Report report : transferSearch.reports()) {
+                    msgResult.add(UtilProperties.getMessage(RESOURCE, report.label(), report.params(), locale));
+                }
+            }
+            // A group run reports its network once for the whole cycle; a single facility reports its own here.
+            if (transferNetwork == null) {
+                for (MrpTransferNetwork.Report report : network.reports()) {
+                    msgResult.add(UtilProperties.getMessage(RESOURCE, report.label(), report.params(), locale));
+                }
+            }
+            try {
+                // A member's header stays open until the group run publishes the whole group's plan.
+                if (UtilValidate.isEmpty(mrpBatchId)) {
+                    MrpRunHeader.close(delegator, mrpId);
+                }
+            } catch (GenericEntityException e) {
+                Debug.logError(e, "executeConstrainedMrp: could not close the run header for " + mrpId, MODULE);
+                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRunHeaderNotRecorded",
+                        UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
+            }
+            timer.mark(PhaseTimer.PERSIST);
+            Map<String, Long> timingMillis = timer.toMillis();
+            Debug.logInfo("executeConstrainedMrp: timing for facility " + facilityId + " (ms) " + timingMillis
+                    + " over " + demands.size() + " demand(s)", MODULE);
+            Map<String, Object> result = ServiceUtil.returnSuccess();
+            result.put("msgResult", msgResult);
+            result.put("requirementsCreated", (long) created);
+            result.put("mrpId", mrpId);
+            result.put("timingMillis", timingMillis);
+            result.put("approvedTransferGaps", approvedTransferGaps);
+            return result;
+        } catch (MrpRunFailure e) {
+            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, e.getLabel(), e.getParams(), locale));
         }
-        timer.mark(PhaseTimer.PERSIST);
-        Map<String, Long> timingMillis = timer.toMillis();
-        Debug.logInfo("executeConstrainedMrp: timing for facility " + facilityId + " (ms) " + timingMillis
-                + " over " + demands.size() + " demand(s)", MODULE);
-        Map<String, Object> result = ServiceUtil.returnSuccess();
-        result.put("msgResult", msgResult);
-        result.put("requirementsCreated", (long) created);
-        result.put("mrpId", mrpId);
-        result.put("timingMillis", timingMillis);
-        return result;
     }
 
     /**
@@ -421,18 +561,22 @@ public final class MrpConstrainedService {
                     "ManufacturingMrpConstrainedReInitError",
                     UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
         }
-        return reInitializeConstrainedPlan(delegator, facilityId, null, locale);
+        return reInitializeConstrainedPlan(delegator, facilityId, UtilMisc.toSet(facilityId), null, locale);
     }
 
     /**
-     * As above, for a facility-group run publishing its plan: the facility's previous Constrained plan goes, while the
-     * events of the run's own members - in {@code keptMrpIds} - stay. The run's draft requirements stay too, as only
-     * proposed ones are removed.
+     * As above, saying in the result's {@code msgResult} which requirement of a facility not in {@code replanned} lost
+     * the transfer requirement it was raised for (OFBIZ-7356).
      *
+     * <p>A facility-group run publishing its plan calls it for each Constrained member, with the run's own member runs
+     * in {@code keptMrpIds}: their events stay, and so do the run's draft requirements, as only proposed ones are
+     * removed.</p>
+     *
+     * @param replanned the facilities the run plans again itself: this one, or every member of a group run
      * @param keptMrpIds the runs whose events stay, or null to remove every Constrained event of the facility
      */
     static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId,
-            Collection<String> keptMrpIds, Locale locale) {
+            Set<String> replanned, Collection<String> keptMrpIds, Locale locale) {
         try {
             List<GenericValue> events = EntityQuery.use(delegator).from("MrpEvent")
                     .where("facilityId", facilityId, "mrpModeEnumId", MrpServices.MODE_CONSTRAINED).queryList();
@@ -446,7 +590,17 @@ public final class MrpConstrainedService {
             List<GenericValue> requirements = EntityQuery.use(delegator).from("Requirement")
                     .where("facilityId", facilityId, "statusId", "REQ_PROPOSED", "mrpModeEnumId", MrpServices.MODE_CONSTRAINED)
                     .queryList();
-            removePegging(delegator, requirements);
+            Map<String, Set<String>> removedByRequirement = removePegging(delegator, requirements);
+            List<Object> msgResult = new LinkedList<>();
+            // A source's plan for a transfer requirement deleted here is the source's own: it is left as it is, and
+            // the run says which facility to plan again.
+            for (MrpPegging.Orphan orphan : MrpPegging.orphansElsewhere(removedByRequirement,
+                    facilitiesOf(delegator, new LinkedList<>(removedByRequirement.keySet())), replanned)) {
+                msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpTransferRequirementOrphaned",
+                        UtilMisc.toMap("requirementId", String.join(", ", orphan.removedRequirementIds()),
+                                "facilityId", facilityId, "orphanRequirementId", orphan.requirementId(),
+                                "orphanFacilityId", orphan.facilityId()), locale));
+            }
             for (GenericValue requirement : requirements) {
                 // Delete the FK children directly by requirementId rather than through getRelated: a direct
                 // DELETE clears every child row, whereas a relation fetch can return a stale set and leave a
@@ -457,7 +611,9 @@ public final class MrpConstrainedService {
                 delegator.removeByAnd("RequirementRole", "requirementId", requirementId);
                 requirement.remove();
             }
-            return ServiceUtil.returnSuccess();
+            Map<String, Object> result = ServiceUtil.returnSuccess();
+            result.put("msgResult", msgResult);
+            return result;
         } catch (GenericEntityException e) {
             Debug.logError(e, "Error re-initializing the constrained plan for " + facilityId, MODULE);
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
@@ -474,12 +630,15 @@ public final class MrpConstrainedService {
      *
      * <p>Every row is cleared before any requirement goes, because a row of one deleted requirement can name
      * another as its parent. The Unconstrained run clears its own requirements' pegging with this too.</p>
+     *
+     * @return each surviving requirement whose rows lost a reference, with the deleted requirements they named
      */
-    static void removePegging(Delegator delegator, List<GenericValue> requirements)
+    static Map<String, Set<String>> removePegging(Delegator delegator, List<GenericValue> requirements)
             throws GenericEntityException {
+        Map<String, Set<String>> removedByRequirement = new HashMap<>();
         List<String> requirementIds = EntityUtil.getFieldListFromEntityList(requirements, "requirementId", true);
         if (UtilValidate.isEmpty(requirementIds)) {
-            return;
+            return removedByRequirement;
         }
         Set<String> deleted = new HashSet<>(requirementIds);
         for (int from = 0; from < requirementIds.size(); from += PEGGING_DELETE_BATCH) {
@@ -490,6 +649,7 @@ public final class MrpConstrainedService {
                         .where(EntityCondition.makeCondition(field, EntityOperator.IN, batch)).queryList()) {
                     List<String> cleared = MrpPegging.referencesToClear(row, deleted);
                     if (UtilValidate.isNotEmpty(cleared)) {
+                        MrpPegging.noteRemoved(removedByRequirement, row, cleared);
                         cleared.forEach(clearedField -> row.set(clearedField, null));
                         row.store();
                     }
@@ -499,6 +659,22 @@ public final class MrpConstrainedService {
             delegator.removeByCondition(MrpPegging.CONSTRAINT_ENTITY, ofBatch);
             delegator.removeByCondition(MrpPegging.ENTITY, ofBatch);
         }
+        return removedByRequirement;
+    }
+
+    /** The facility of each requirement, read in batches. */
+    private static Map<String, String> facilitiesOf(Delegator delegator, List<String> requirementIds)
+            throws GenericEntityException {
+        Map<String, String> facilityByRequirement = new HashMap<>();
+        for (int from = 0; from < requirementIds.size(); from += PEGGING_READ_BATCH) {
+            for (GenericValue requirement : EntityQuery.use(delegator).select("requirementId", "facilityId")
+                    .from("Requirement").where(EntityCondition.makeCondition("requirementId", EntityOperator.IN,
+                            requirementIds.subList(from, Math.min(from + PEGGING_READ_BATCH, requirementIds.size()))))
+                    .queryList()) {
+                facilityByRequirement.put(requirement.getString("requirementId"), requirement.getString("facilityId"));
+            }
+        }
+        return facilityByRequirement;
     }
 
     /**
@@ -508,6 +684,17 @@ public final class MrpConstrainedService {
     private static void recordMrpEvent(Locale locale, Delegator delegator, String mrpId, String productId, Timestamp eventDate,
             String mrpEventTypeId, BigDecimal quantity, String facilityId, String eventName, boolean isLate,
             List<Object> msgResult) {
+        recordMrpEvent(locale, delegator, mrpId, productId, eventDate, mrpEventTypeId, quantity, facilityId, null,
+                eventName, isLate, msgResult);
+    }
+
+    /**
+     * As above, for an event that arrives from another facility: {@code facilityIdFrom} is recorded on it. A
+     * {@link MrpRunFailure} from the write is deliberately not caught here — it stops the run (design §9.2).
+     */
+    private static void recordMrpEvent(Locale locale, Delegator delegator, String mrpId, String productId, Timestamp eventDate,
+            String mrpEventTypeId, BigDecimal quantity, String facilityId, String facilityIdFrom, String eventName,
+            boolean isLate, List<Object> msgResult) {
         if (productId == null || eventDate == null || quantity == null) {
             return;
         }
@@ -515,7 +702,7 @@ public final class MrpConstrainedService {
             InventoryEventPlannedServices.createOrUpdateMrpEvent(
                     UtilMisc.<String, Object>toMap("mrpId", mrpId, "productId", productId, "eventDate", eventDate,
                             "mrpEventTypeId", mrpEventTypeId),
-                    quantity, facilityId, eventName, isLate, MrpServices.MODE_CONSTRAINED, delegator);
+                    quantity, facilityId, facilityIdFrom, eventName, isLate, MrpServices.MODE_CONSTRAINED, delegator);
         } catch (GenericEntityException e) {
             Debug.logError(e, "Could not record " + mrpEventTypeId + " event for " + productId + ": " + e.getMessage(), MODULE);
             msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedEventRecordError",
@@ -662,51 +849,74 @@ public final class MrpConstrainedService {
     private static void seedPurchaseOrderSupply(Locale locale, Delegator delegator, MrpMaterialLedger material,
             String facilityId, Timestamp now, String mrpId, List<Object> msgResult) {
         try {
-            // Scoped to orders actually delivering HERE, the same way the classic engine scopes them: a purchase
-            // bound for another warehouse is not this facility's supply. Item-level ITEM_APPROVED rather than the
-            // header's status, so a line pulled from an otherwise approved order brings nothing in.
-            List<String> facilityContactMechIds = EntityUtil.getFieldListFromEntityList(
-                    EntityQuery.use(delegator).from("FacilityContactMech").where("facilityId", facilityId)
-                            .filterByDate().queryList(), "contactMechId", true);
-            if (UtilValidate.isEmpty(facilityContactMechIds)) {
-                return; // nothing is shipped to this facility, so no purchase can be counted as its supply
-            }
-            for (GenericValue item : EntityQuery.use(delegator)
-                    .select("orderId", "orderItemSeqId", "productId", "quantity", "cancelQuantity",
-                            "oiEstimatedDeliveryDate", "orderDate")
-                    .from("OrderHeaderItemAndShipGroup")
-                    .where(EntityCondition.makeCondition("orderTypeId", EntityOperator.EQUALS, "PURCHASE_ORDER"),
-                            EntityCondition.makeCondition("oiStatusId", EntityOperator.EQUALS, "ITEM_APPROVED"),
-                            EntityCondition.makeCondition("contactMechId", EntityOperator.IN,
-                                    facilityContactMechIds))
-                    .orderBy("orderDate").queryList()) {
-                String productId = item.getString("productId");
-                BigDecimal ordered = item.getBigDecimal("quantity");
-                if (!isPlannable(productId, ordered)) {
-                    continue;
-                }
-                BigDecimal outstanding = ordered.subtract(zeroIfNull(item.getBigDecimal("cancelQuantity")));
-                // Both accepted AND rejected receipts close out the line: a rejected delivery is not coming again
-                // under this order, so neither part is still on its way in.
-                for (GenericValue receipt : EntityQuery.use(delegator)
-                        .select("quantityAccepted", "quantityRejected").from("ShipmentReceipt")
-                        .where("orderId", item.getString("orderId"),
-                                "orderItemSeqId", item.getString("orderItemSeqId")).queryList()) {
-                    outstanding = outstanding.subtract(zeroIfNull(receipt.getBigDecimal("quantityAccepted")))
-                            .subtract(zeroIfNull(receipt.getBigDecimal("quantityRejected")));
-                }
-                if (outstanding.compareTo(BigDecimal.ZERO) <= 0) {
-                    continue; // fully received; it is in the on-hand figure already and must not be counted twice
-                }
-                Timestamp arrival = purchaseArrivalDate(delegator, item, now);
-                material.scheduleReceipt(productId, outstanding, arrival);
-                recordMrpEvent(locale, delegator, mrpId, productId, arrival, "PUR_ORDER_RECP", outstanding,
-                        facilityId, item.getString("orderId") + "-" + item.getString("orderItemSeqId"), false,
-                        msgResult);
+            for (FirmQuantity po : purchaseOrderReceipts(delegator, facilityId, now)) {
+                material.scheduleReceipt(po.productId(), po.quantity(), po.date());
+                recordMrpEvent(locale, delegator, mrpId, po.productId(), po.date(), "PUR_ORDER_RECP", po.quantity(),
+                        facilityId, po.reference(), false, msgResult);
             }
         } catch (GenericEntityException e) {
             Debug.logWarning("Constrained MRP: error reading approved purchase orders: " + e.getMessage(), MODULE);
         }
+    }
+
+    /** A dated firm quantity read from a document: what the run seeds, and what a source's netting reads. */
+    record FirmQuantity(String productId, BigDecimal quantity, Timestamp date, String reference) { }
+
+    /**
+     * Approved purchase-order lines still to arrive at the facility, dated as {@link #seedPurchaseOrderSupply}
+     * dates them. One reading for both uses: the facility's own run and another facility's netting of it as a
+     * transfer source (design §7.15), so the same order can never be supply on one side and invisible on the other.
+     */
+    static List<FirmQuantity> purchaseOrderReceipts(Delegator delegator, String facilityId, Timestamp now)
+            throws GenericEntityException {
+        List<FirmQuantity> receipts = new LinkedList<>();
+        // Scoped to orders actually delivering HERE, the same way the classic engine scopes them: a purchase
+        // bound for another warehouse is not this facility's supply. Item-level ITEM_APPROVED rather than the
+        // header's status, so a line pulled from an otherwise approved order brings nothing in.
+        List<String> facilityContactMechIds = EntityUtil.getFieldListFromEntityList(
+                EntityQuery.use(delegator).from("FacilityContactMech").where("facilityId", facilityId)
+                        .filterByDate().queryList(), "contactMechId", true);
+        if (UtilValidate.isEmpty(facilityContactMechIds)) {
+            return receipts; // nothing is shipped to this facility, so no purchase can be counted as its supply
+        }
+        for (GenericValue item : EntityQuery.use(delegator)
+                .select("orderId", "orderItemSeqId", "productId", "quantity", "cancelQuantity",
+                        "oiEstimatedDeliveryDate", "orderDate")
+                .from("OrderHeaderItemAndShipGroup")
+                .where(EntityCondition.makeCondition("orderTypeId", EntityOperator.EQUALS, "PURCHASE_ORDER"),
+                        EntityCondition.makeCondition("oiStatusId", EntityOperator.EQUALS, "ITEM_APPROVED"),
+                        EntityCondition.makeCondition("contactMechId", EntityOperator.IN,
+                                facilityContactMechIds))
+                .orderBy("orderDate").queryList()) {
+            String productId = item.getString("productId");
+            BigDecimal ordered = item.getBigDecimal("quantity");
+            if (!isPlannable(productId, ordered)) {
+                continue;
+            }
+            BigDecimal outstanding = ordered.subtract(zeroIfNull(item.getBigDecimal("cancelQuantity")));
+            // Both accepted AND rejected receipts close out the line: a rejected delivery is not coming again
+            // under this order, so neither part is still on its way in.
+            for (GenericValue receipt : EntityQuery.use(delegator)
+                    .select("quantityAccepted", "quantityRejected").from("ShipmentReceipt")
+                    .where("orderId", item.getString("orderId"),
+                            "orderItemSeqId", item.getString("orderItemSeqId")).queryList()) {
+                outstanding = outstanding.subtract(zeroIfNull(receipt.getBigDecimal("quantityAccepted")))
+                        .subtract(zeroIfNull(receipt.getBigDecimal("quantityRejected")));
+            }
+            if (outstanding.compareTo(BigDecimal.ZERO) <= 0) {
+                continue; // fully received; it is in the on-hand figure already and must not be counted twice
+            }
+            receipts.add(new FirmQuantity(productId, outstanding, purchaseArrivalDate(delegator, item, now),
+                    item.getString("orderId") + "-" + item.getString("orderItemSeqId")));
+        }
+        return receipts;
+    }
+
+    /** Sales-order ship demand of the facility, exactly as the run collects it (design §7.15). */
+    static List<Demand> salesOrderDemands(Delegator delegator, String facilityId) {
+        List<Demand> demands = new LinkedList<>();
+        collectSalesOrderDemands(delegator, facilityId, demands, new LinkedList<>());
+        return demands;
     }
 
     /**
@@ -780,7 +990,7 @@ public final class MrpConstrainedService {
     }
 
     /** Approved requirements of one type at the facility that are worth netting, earliest required first. */
-    private static List<GenericValue> approvedRequirements(Delegator delegator, String requirementTypeId,
+    static List<GenericValue> approvedRequirements(Delegator delegator, String requirementTypeId,
             String facilityId) throws GenericEntityException {
         return EntityQuery.use(delegator).from("Requirement")
                 .where("requirementTypeId", requirementTypeId, "statusId", "REQ_APPROVED", "facilityId", facilityId)
@@ -862,6 +1072,18 @@ public final class MrpConstrainedService {
         }
     }
 
+    /**
+     * How the transfer requirements rank, by the demand type each ranks as, for the log: " (2 SALES_ORDER_SHIP, 1
+     * REQUIRED_MRP)", or nothing when there are none.
+     */
+    private static String transferRanks(List<Demand> demands) {
+        Map<String, Long> byType = demands.stream().filter(d -> d.getPriorityClass() == Demand.PRIORITY_TRANSFER_REQ)
+                .collect(Collectors.groupingBy(d -> MrpDemandPriority.typeOfClass(d.getRankClass()), TreeMap::new,
+                        Collectors.counting()));
+        return byType.isEmpty() ? "" : byType.entrySet().stream().map(e -> e.getValue() + " " + e.getKey())
+                .collect(Collectors.joining(", ", " (", ")"));
+    }
+
     /** How many demands of one priority class the run collected, for the per-class breakdown in the log. */
     private static long countOfClass(List<Demand> demands, int priorityClass) {
         return demands.stream().filter(d -> d.getPriorityClass() == priorityClass).count();
@@ -883,6 +1105,15 @@ public final class MrpConstrainedService {
                             "demandTypeName", MrpDemandPriority.nameOf(delegator, unplanned.getKey(), locale),
                             "count", unplanned.getValue(), "facilityId", facilityId), locale));
         }
+        for (Demand transfer : ladder.rankTransfersByOrigin(demands)) {
+            msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleTransferOriginNotPlanned",
+                    UtilMisc.toMap("mrpRuleId", mrpRuleId, "requirementId", transfer.getEventName(),
+                            "destinationFacilityId", transfer.getDestinationFacilityId(),
+                            "demandTypeNames", transfer.getOriginTypes().stream()
+                                    .map(type -> MrpDemandPriority.nameOf(delegator, type, locale) + " (" + type + ")")
+                                    .collect(Collectors.joining(", ")),
+                            "facilityId", facilityId), locale));
+        }
     }
 
     /**
@@ -898,7 +1129,7 @@ public final class MrpConstrainedService {
         int leftOut = 0;
         Timestamp earliestDue = null;
         for (Iterator<Demand> it = demands.iterator(); it.hasNext();) {
-            Timestamp due = it.next().getRequiredByDate();
+            Timestamp due = horizonDate(it.next());
             if (due != null && due.after(horizonEnd)) {
                 it.remove();
                 leftOut++;
@@ -909,6 +1140,16 @@ public final class MrpConstrainedService {
             msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedDemandBeyondHorizon",
                     UtilMisc.toMap("count", leftOut, "horizonEnd", horizonEnd, "earliestDue", earliestDue), locale));
         }
+    }
+
+    /**
+     * The date the horizon judges a demand by: when it must be served here. For a transfer requirement on this
+     * facility as its source that is when it must leave, not when its destination needs it - a transfer
+     * leaving inside the horizon is this plan's even when it arrives after it, and its claim on this facility is
+     * counted by that same ship date.
+     */
+    static Timestamp horizonDate(Demand demand) {
+        return demand.getPlanningDate() != null ? demand.getPlanningDate() : demand.getRequiredByDate();
     }
 
     /** The level that bound a short demand and why, in the planner's language. */
@@ -951,6 +1192,90 @@ public final class MrpConstrainedService {
             Debug.logWarning("Constrained MRP: error reading approved purchase requirements: " + e.getMessage(),
                     MODULE);
         }
+    }
+
+    /**
+     * Approved transfer requirements into this facility: committed supply, counted by every run whatever the rule
+     * says (design 5.2, 10), on their required-by date - the achievable arrival - and naming their source. Never
+     * deleted by a run.
+     */
+    private static void seedTransferRequirementSupply(Locale locale, Delegator delegator, MrpMaterialLedger material,
+            String facilityId, Timestamp now, String mrpId, List<Object> msgResult) {
+        try {
+            for (GenericValue requirement : approvedRequirements(delegator, "TRANSFER_REQUIREMENT", facilityId)) {
+                String productId = requirement.getString("productId");
+                BigDecimal quantity = requirement.getBigDecimal("quantity");
+                Timestamp arrival = notBeforeHorizonStart(requirement.getTimestamp("requiredByDate"), now);
+                material.scheduleReceipt(productId, quantity, arrival);
+                recordMrpEvent(locale, delegator, mrpId, productId, arrival, "TRANSFER_REQ_RECP", quantity,
+                        facilityId, requirement.getString("facilityIdFrom"), requirement.getString("requirementId"),
+                        false, msgResult);
+            }
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Constrained MRP: error reading approved transfer requirements: " + e.getMessage(),
+                    MODULE);
+        }
+    }
+
+    /**
+     * Stock already moving (design 10, 10.1): at the destination a receipt on its receive date, else its send date
+     * plus the pair's transit; at the source a deduction on its send date, since the item stays in the source's
+     * on-hand until the transfer completes. One row per item moved, so the quantity is the item's.
+     */
+    private static void seedInventoryTransfers(Locale locale, Delegator delegator, MrpMaterialLedger material,
+            MrpTransferNetwork network, String facilityId, Timestamp now, String mrpId, List<Object> msgResult) {
+        try {
+            for (GenericValue transfer : EntityQuery.use(delegator).from("InventoryTransfer").where(
+                    EntityCondition.makeCondition("statusId", EntityOperator.IN,
+                            UtilMisc.toList("IXF_REQUESTED", "IXF_SCHEDULED", "IXF_EN_ROUTE")),
+                    EntityCondition.makeCondition(EntityOperator.OR,
+                            EntityCondition.makeCondition("facilityId", facilityId),
+                            EntityCondition.makeCondition("facilityIdTo", facilityId))).queryList()) {
+                if (isMoveWithinFacility(transfer)) {
+                    continue;
+                }
+                GenericValue item = transfer.getRelatedOne("InventoryItem", false);
+                if (item == null || !isPlannable(item.getString("productId"),
+                        item.getBigDecimal("quantityOnHandTotal"))) {
+                    continue;
+                }
+                String productId = item.getString("productId");
+                BigDecimal quantity = item.getBigDecimal("quantityOnHandTotal");
+                String transferId = transfer.getString("inventoryTransferId");
+                if (facilityId.equals(transfer.getString("facilityIdTo"))) {
+                    Timestamp receipt = transfer.getTimestamp("receiveDate");
+                    if (receipt == null && transfer.getTimestamp("sendDate") != null) {
+                        receipt = UtilDateTime.addDaysToTimestamp(transfer.getTimestamp("sendDate"),
+                                network.transitDays(transfer.getString("facilityId"), facilityId));
+                    }
+                    receipt = notBeforeHorizonStart(receipt, now);
+                    material.scheduleReceipt(productId, quantity, receipt);
+                    recordMrpEvent(locale, delegator, mrpId, productId, receipt, "INV_XFER_RECP", quantity, facilityId,
+                            transfer.getString("facilityId"), transferId, false, msgResult);
+                } else {
+                    // Deducted whatever the facility's ladder says, even one that leaves INV_XFER_REQ out:
+                    // the item is physically leaving and still counted in on-hand until the transfer completes, so
+                    // not deducting it would plan the same stock twice. The ladder decides which demand is planned;
+                    // stock already committed to a movement is not demand to plan.
+                    Timestamp dispatch = notBeforeHorizonStart(transfer.getTimestamp("sendDate"), now);
+                    material.allocate(productId, quantity);
+                    recordMrpEvent(locale, delegator, mrpId, productId, dispatch, "INV_XFER_REQ", quantity.negate(),
+                            facilityId, null, transferId, false, msgResult);
+                }
+            }
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Constrained MRP: error reading inventory transfers in flight: " + e.getMessage(),
+                    MODULE);
+        }
+    }
+
+    /**
+     * True for an InventoryTransfer between two locations of one facility. The item never leaves the facility's
+     * on-hand, so the move is neither a receipt nor a departure: counting it would add the item's stock twice.
+     */
+    static boolean isMoveWithinFacility(GenericValue transfer) {
+        String from = transfer.getString("facilityId");
+        return from != null && from.equals(transfer.getString("facilityIdTo"));
     }
 
     /**
@@ -1022,6 +1347,591 @@ public final class MrpConstrainedService {
                         .withPeggingIdentity(MrpPegging.fromRequirement(requirement.getString("requirementId"))));
             }
         }
+    }
+
+    /**
+     * Transfer requirements on this facility as their source, as class-50 demand:
+     * every approved one, whatever its destination, and - in a group run - every one proposed earlier in the same
+     * run by a member planned before this one, surplus and residual alike: the run's drafts, pegged under one of its
+     * member runs ({@link MrpDraftPlan#transferDraftsOfRun}). A member's previous plan stays on file until the run
+     * publishes, and its proposals are never demand here, nor is a draft of any other run; outside a group run only
+     * approved ones are demand. In-flight Inventory Transfers are not collected here: their stock is deducted up
+     * front.
+     *
+     * <p>Each ranks as the demand it serves at its destination, read from its pegging (ruling 17), and is dated by
+     * when it must leave here, so a store's customer order meets this facility's own orders on the same terms and a
+     * store's replenishment its own minimum stock, whichever cycle or member asked for it. A surplus transfer is
+     * consuming-only: it draws what the facility has and is recorded short for the rest, never a reason to buy or
+     * build here (§6.2). A residual is planned like the facility's own demand (§7.22), due when it must leave,
+     * except that what this facility cannot spare it makes or buys itself: the transfer search does not run for the
+     * product of a residual it received, so a residual is never passed on. The components it is made from are
+     * searched like any other (decision 2026-10-09, item 10).</p>
+     */
+    private static void collectTransferDemands(Delegator delegator, MrpTransferNetwork network,
+            MrpTransferSearch.Legs legs, String facilityId, String mrpBatchId, Timestamp now, List<Demand> demands,
+            Set<String> transferDrafts) {
+        try {
+            List<GenericValue> requirements = new LinkedList<>(EntityQuery.use(delegator).from("Requirement")
+                    .where("requirementTypeId", "TRANSFER_REQUIREMENT", "facilityIdFrom", facilityId,
+                            "statusId", "REQ_APPROVED").queryList());
+            if (UtilValidate.isNotEmpty(mrpBatchId)) {
+                List<GenericValue> drafts = MrpDraftPlan.transferDraftsOfRun(delegator, mrpBatchId, facilityId);
+                transferDrafts.addAll(EntityUtil.getFieldListFromEntityList(drafts, "requirementId", true));
+                requirements.addAll(drafts);
+            }
+            // In requirement order, approved and proposed together, as the order demands of one date are planned in.
+            requirements = EntityUtil.orderBy(requirements, UtilMisc.toList("requirementId"));
+            List<GenericValue> pegging = readTransferPegging(delegator,
+                    EntityUtil.getFieldListFromEntityList(requirements, "requirementId", true));
+            Map<String, Timestamp> peggedNeed = MrpPegging.earliestNeedByRequirement(pegging);
+            Map<String, Set<String>> origins = MrpPegging.originTypesByRequirement(pegging, further -> {
+                try {
+                    return readTransferPegging(delegator, new LinkedList<>(further));
+                } catch (GenericEntityException e) {
+                    Debug.logWarning("Constrained MRP: error reading the pegging of transfer requirements " + further
+                            + "; they rank by their own class: " + e.getMessage(), MODULE);
+                    return List.of();
+                }
+            });
+            for (GenericValue requirement : requirements) {
+                String requirementId = requirement.getString("requirementId");
+                addTransferDemand(requirement, peggedNeed.get(requirementId), origins.get(requirementId), network,
+                        legs, facilityId, now, demands);
+            }
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Constrained MRP: error reading outbound transfer requirements: " + e.getMessage(),
+                    MODULE);
+        }
+    }
+
+    /**
+     * The pegging of transfer requirements, as much of it as the source needs: the date each demand served wants it,
+     * and which demand that is - its type, or the transfer requirement it was passed on from. A requirement with no
+     * pegging - made by hand - has no rows.
+     */
+    private static List<GenericValue> readTransferPegging(Delegator delegator, List<String> requirementIds)
+            throws GenericEntityException {
+        List<GenericValue> rows = new LinkedList<>();
+        for (int from = 0; from < requirementIds.size(); from += PEGGING_READ_BATCH) {
+            rows.addAll(EntityQuery.use(delegator).select("requirementId", "idealRequiredByDate", "mrpEventTypeId",
+                            "fromRequirementId")
+                    .from(MrpPegging.ENTITY).where(EntityCondition.makeCondition("requirementId", EntityOperator.IN,
+                            requirementIds.subList(from, Math.min(from + PEGGING_READ_BATCH, requirementIds.size()))))
+                    .queryList());
+        }
+        return rows;
+    }
+
+    /**
+     * One transfer requirement as demand here, sorted by its need date. A surplus transfer is consuming-only and is
+     * recorded on its ship date; a residual is planned due when it must leave to arrive by the need date - the need
+     * date walked back by this facility's days-to-ship and the pair's transit, never before the run.
+     *
+     * @param peggedNeed the earliest need date of its pegging; null for a requirement made by hand
+     * @param originTypes the demand types it serves at its destination; null for a requirement made by hand
+     */
+    private static void addTransferDemand(GenericValue requirement, Timestamp peggedNeed, Set<String> originTypes,
+            MrpTransferNetwork network, MrpTransferSearch.Legs legs, String facilityId, Timestamp now,
+            List<Demand> demands) {
+        String productId = requirement.getString("productId");
+        BigDecimal quantity = requirement.getBigDecimal("quantity");
+        if (!isPlannable(productId, quantity)) {
+            return;
+        }
+        boolean residual = "Y".equals(requirement.getString("isXferResidual"));
+        String destination = requirement.getString("facilityId");
+        Timestamp needBy = transferNeedDate(peggedNeed, requirement.getTimestamp("requiredByDate"),
+                requirement.getTimestamp("requirementStartDate"), now);
+        Timestamp storedStart = requirement.getTimestamp("requirementStartDate");
+        boolean proposedInRun = MrpDraftPlan.STATUS_DRAFT.equals(requirement.getString("statusId"));
+        Timestamp shipBy;
+        if (residual) {
+            shipBy = residualShipBy(legsBack(legs, network, facilityId, destination, productId, needBy), storedStart,
+                    proposedInRun, now);
+        } else {
+            shipBy = storedStart != null ? notBeforeHorizonStart(storedStart, now)
+                    : latestShipDate(legs, network, facilityId, destination, productId, needBy, now);
+        }
+        demands.add(Demand.transferRequirement(productId, quantity, needBy, shipBy,
+                requirement.getString("requirementId"), destination, !residual, residual && proposedInRun,
+                originTypes));
+    }
+
+    /**
+     * When a residual is planned to leave here: its need date walked back by the legs, never before the run.
+     *
+     * <p>For a residual proposed earlier in this run the floor is its stored start instead of this member's own
+     * moment. The destination clamped that start to its own run moment, a little earlier than this
+     * one, so clamping to this one would move an overdue or undated residual served from stock by that gap on every
+     * run - re-dating it, moving its receipt, and with no legs turning it Late against an ideal date of the
+     * destination's moment.</p>
+     *
+     * @param walkedBack the need date walked back by this facility's days-to-ship and the pair's transit
+     * @param storedStart the requirement's stored start, the destination's estimate of the ship date
+     * @param proposedInRun whether the residual was proposed earlier in this run, rather than approved
+     * @param now this member's run moment, the floor for any other residual
+     */
+    static Timestamp residualShipBy(Timestamp walkedBack, Timestamp storedStart, boolean proposedInRun,
+            Timestamp now) {
+        return proposedInRun && storedStart != null ? later(walkedBack, storedStart)
+                : notBeforeHorizonStart(walkedBack, now);
+    }
+
+    /**
+     * The date a transfer requirement's destination wanted the goods: the earliest ideal date of its pegging - the
+     * demands it was proposed for - else, for one made by hand, which has no pegging, its required-by date, else its
+     * start, else the run's own moment.
+     */
+    static Timestamp transferNeedDate(Timestamp peggedNeed, Timestamp requiredBy, Timestamp start, Timestamp now) {
+        return Stream.of(peggedNeed, requiredBy, start).filter(Objects::nonNull).findFirst().orElse(now);
+    }
+
+    /**
+     * The date walked back from {@code from} by the legs of a transfer from the source to the destination: the
+     * source's days-to-ship and the pair's transit.
+     */
+    private static Timestamp legsBack(MrpTransferSearch.Legs legs, MrpTransferNetwork network, String source,
+            String destination, String productId, Timestamp from) {
+        int shipDays = legs.daysToShip(source, productId);
+        int transitDays = network.transitDays(source, destination);
+        return shipDays + transitDays <= 0 ? from : legs.back(source, productId, from, shipDays, transitDays);
+    }
+
+    /** The date walked forward from {@code from} by the same legs. */
+    private static Timestamp legsForward(MrpTransferSearch.Legs legs, MrpTransferNetwork network, String source,
+            String destination, String productId, Timestamp from) {
+        int shipDays = legs.daysToShip(source, productId);
+        int transitDays = network.transitDays(source, destination);
+        return shipDays + transitDays <= 0 ? from : legs.forward(source, productId, from, shipDays, transitDays);
+    }
+
+    /** When the goods must leave this facility to arrive by the need date: walked back by the legs, never before now. */
+    private static Timestamp latestShipDate(MrpTransferSearch.Legs legs, MrpTransferNetwork network, String source,
+            String destination, String productId, Timestamp needBy, Timestamp now) {
+        return notBeforeHorizonStart(legsBack(legs, network, source, destination, productId, needBy), now);
+    }
+
+    /**
+     * Whether the product a demand is for may be sourced from other facilities. A residual received from a
+     * destination - a class-50 demand that is not consuming-only - may not: this facility serves what it can spare
+     * and makes or buys the rest itself, never passing the residual's product on, so a residual never becomes a
+     * chain. The components its plan explodes are searched like any other component (decision 2026-10-09, item 10).
+     * A surplus transfer never reaches the planner, and every demand of the facility's own searches as before.
+     */
+    static boolean searchesOwnProduct(Demand demand) {
+        return !(demand.getPriorityClass() == Demand.PRIORITY_TRANSFER_REQ && !demand.isConsumingOnly());
+    }
+
+    /**
+     * The quantity each product's surplus transfers on this facility - consuming-only class-50 demands - have still
+     * to draw. A residual is planned in the same class, ordered with the surpluses by need date, and nets stock
+     * like any demand of the facility's own; without this a residual needed sooner would take the stock a surplus
+     * on the same source has already claimed, and the surplus would be left Short with nothing made or bought
+     * for it.
+     *
+     * <p>Held from stock on hand only, as the minimum-stock floor is: a release returns quantity to stock on hand,
+     * so holding firm supply still to land would make it available early. A surplus waiting on such supply is
+     * therefore not protected from a residual planned ahead of it.</p>
+     */
+    static final class SurplusClaims {
+        private final Map<String, BigDecimal> outstanding = new HashMap<>();
+
+        SurplusClaims(List<Demand> demands) {
+            for (Demand demand : demands) {
+                if (isSurplus(demand)) {
+                    outstanding.merge(demand.getProductId(), demand.getQuantity(), BigDecimal::add);
+                }
+            }
+        }
+
+        private static boolean isSurplus(Demand demand) {
+            return demand.getPriorityClass() == Demand.PRIORITY_TRANSFER_REQ && demand.isConsumingOnly();
+        }
+
+        /** The surplus has had its turn - drawn, or recorded short - so it no longer needs its stock held. */
+        void served(Demand demand) {
+            if (isSurplus(demand)) {
+                outstanding.computeIfPresent(demand.getProductId(), (k, v) -> v.subtract(demand.getQuantity())
+                        .max(BigDecimal.ZERO));
+            }
+        }
+
+        /** What is still to be drawn of the product by surpluses not yet served. */
+        BigDecimal outstanding(String productId) {
+            return outstanding.getOrDefault(productId, BigDecimal.ZERO);
+        }
+
+        /** Holds back what the surpluses still need, as far as stock on hand allows; null when there is nothing. */
+        MrpMaterialLedger.Allocation holdFor(MrpMaterialLedger material, String productId) {
+            BigDecimal hold = outstanding(productId).min(material.available(productId).max(BigDecimal.ZERO));
+            return hold.signum() > 0 ? material.allocate(productId, hold) : null;
+        }
+    }
+
+    /**
+     * When the goods a demand asked for can leave: the date it was planned for, or later when this facility's plan
+     * has them later - the demanded product's own production run finishing, its purchase or inbound transfer
+     * arriving, or the firm supply it was netted against landing. A demand served from stock on hand leaves on the
+     * date it was planned for.
+     */
+    static Timestamp readyToShip(DemandPlan plan, Timestamp plannedFor) {
+        Timestamp ready = later(plannedFor, plan.getFirmSupplyArrival());
+        for (SupplyOrder so : plan.getSupplyOrders()) {
+            if (plan.getProductId().equals(so.getProductId())) {
+                ready = later(ready, so.getAvailableDate());
+            }
+        }
+        return ready;
+    }
+
+    private static Timestamp later(Timestamp a, Timestamp b) {
+        return b == null || (a != null && !b.after(a)) ? a : b;
+    }
+
+    /**
+     * Writes back the dates of a residual proposed earlier in this run, now that this facility - its source - has
+     * planned it: it starts on the ship date this plan gives and is required by that date walked forward by the legs.
+     * The demands it serves at the destination are late before they are short (decision 2026-10-28, ruling 9): what
+     * this plan covers within the horizon is not short, and only what it cannot cover by the horizon's end stays
+     * short, the demand needing it latest first; each demand is late, on its own pegging, when the arrival falls after
+     * its own ideal date, short or not (ruling 14, {@link MrpPegging#residualOutcome}). The destination's receipt
+     * event moves with it, late when any of them is. Until now the requirement and its pegging carried the
+     * destination's estimate, short for the whole quantity.
+     *
+     * <p>Only a change is written: a run that finds the same dates writes nothing. A failed read or write stops the
+     * run with {@link MrpRunFailure}, since it has already ended the run's transaction. Approved residuals are never
+     * re-dated: a planner has agreed to their dates.</p>
+     *
+     * <p>A re-date is never cascaded. A facility planning a residual it received does not search its own lanes for
+     * the residual's product ({@link #searchesOwnProduct}), so that product is served from stock or made or bought
+     * here, and a residual is always exactly one hop for its own product. The components this facility makes it from
+     * are searched like any other (decision 2026-10-09, item 10), so one of them may itself arrive as a residual
+     * from a facility planned later; when that facility re-dates it, the residual this facility ships is not
+     * re-dated again, and keeps the date this plan gave it from the component's estimated arrival. A residual sent
+     * to a source that could make it from its spare (item 11) needs no component from elsewhere, so this arises
+     * only for one that fell back to the last candidate, or when this plan finds a part counted as spare already
+     * taken by this facility's own production, which the destination could not see.</p>
+     */
+    private static void redateResidual(Delegator delegator, MrpTransferNetwork network, MrpTransferSearch.Legs legs,
+            String facilityId, Demand demand, Timestamp ship, BigDecimal uncovered) {
+        String requirementId = demand.getEventName();
+        try {
+            GenericValue requirement = EntityQuery.use(delegator).from("Requirement")
+                    .where("requirementId", requirementId).queryOne();
+            if (requirement == null || !MrpDraftPlan.STATUS_DRAFT.equals(requirement.getString("statusId"))) {
+                return;
+            }
+            Timestamp arrival = legsForward(legs, network, facilityId, demand.getDestinationFacilityId(),
+                    demand.getProductId(), ship);
+            List<GenericValue> pegs = pegsOf(delegator, requirementId);
+            Map<String, MrpPegging.PegOutcome> outcomes = MrpPegging.residualOutcome(pegs, arrival, uncovered);
+            boolean pegsUnchanged = pegs.stream()
+                    .allMatch(peg -> outcomes.get(peg.getString("peggingSeqId")).recordedOn(peg));
+            Timestamp shippedBefore = requirement.getTimestamp("requirementStartDate");
+            Timestamp arrivedBefore = requirement.getTimestamp("requiredByDate");
+            if (sameMoment(shippedBefore, ship) && sameMoment(arrivedBefore, arrival) && pegsUnchanged) {
+                return;
+            }
+            requirement.set("requirementStartDate", ship);
+            requirement.set("requiredByDate", arrival);
+            requirement.store();
+            boolean late = false;
+            for (GenericValue peg : pegs) {
+                MrpPegging.PegOutcome outcome = outcomes.get(peg.getString("peggingSeqId"));
+                late = late || outcome.late();
+                if (!outcome.recordedOn(peg)) {
+                    boolean wasShort = "Y".equals(peg.getString("isShort"));
+                    outcome.applyTo(peg);
+                    peg.store();
+                    holdTransferConstraint(delegator, peg, demand.getProductId(), wasShort);
+                }
+            }
+            if (Debug.verboseOn()) {
+                Debug.logVerbose("executeConstrainedMrp: residual " + requirementId + " re-dated by its source "
+                        + facilityId + ": ships " + shippedBefore + " -> " + ship + ", arrives " + arrivedBefore
+                        + " -> " + arrival + ", late " + late, MODULE);
+            }
+            moveReceiptEvent(delegator, requirement, facilityId, arrival, late);
+        } catch (GenericEntityException e) {
+            // A failed read or write has already marked the whole run's transaction - the whole group cycle's - for
+            // rollback, so the plan cannot be kept: stop now, with the reason, as a failed run header does, rather
+            // than plan on and fail at commit without one.
+            Debug.logError(e, "executeConstrainedMrp: could not write the dates of " + facilityId
+                    + "'s plan back onto residual " + requirementId, MODULE);
+            throw new MrpRunFailure("ManufacturingMrpTransferResidualNotRedated", UtilMisc.toMap(
+                    "facilityId", facilityId, "requirementId", requirementId, "errorString", e.getMessage()));
+        }
+    }
+
+    /**
+     * Moves the destination's proposed receipt for a re-dated residual to its new arrival. The event is found by
+     * the requirement it names - persist names a transfer receipt {@code *requirementId (ship date)*} - among the
+     * destination's proposed transfer receipts of the product. Where it was merged with another requirement's
+     * receipt on the same date, only this requirement's quantity and name are taken out of it. An event that cannot
+     * be matched with certainty is left where it is, and the run says so in its verbose log.
+     */
+    private static void moveReceiptEvent(Delegator delegator, GenericValue requirement, String source,
+            Timestamp arrival, boolean late) throws GenericEntityException {
+        String requirementId = requirement.getString("requirementId");
+        String destination = requirement.getString("facilityId");
+        String productId = requirement.getString("productId");
+        BigDecimal quantity = requirement.getBigDecimal("quantity");
+        List<GenericValue> named = EntityQuery.use(delegator).from("MrpEvent")
+                .where("facilityId", destination, "productId", productId, "mrpEventTypeId", "PROP_TRANSFER_RECP",
+                        "mrpModeEnumId", MrpServices.MODE_CONSTRAINED).queryList().stream()
+                .filter(event -> ReceiptName.split(event.getString("eventName"), requirementId) != null)
+                .collect(Collectors.toList());
+        GenericValue event = named.size() == 1 ? named.get(0) : null;
+        ReceiptName name = event == null ? null : ReceiptName.split(event.getString("eventName"), requirementId);
+        BigDecimal eventQuantity = event == null ? null : eventQuantity(event.getDouble("quantity"));
+        if (name == null || eventQuantity == null || compareQuantities(eventQuantity, quantity) < 0) {
+            if (Debug.verboseOn()) {
+                Debug.logVerbose("executeConstrainedMrp: the receipt of residual " + requirementId + " at "
+                        + destination + " could not be matched (" + named.size() + " candidate event(s)), so it"
+                        + " keeps its earlier date", MODULE);
+            }
+            return;
+        }
+        if (name.isAlone()) {
+            if (compareQuantities(eventQuantity, quantity) != 0) {
+                if (Debug.verboseOn()) {
+                    Debug.logVerbose("executeConstrainedMrp: the receipt of residual " + requirementId + " at "
+                            + destination + " carries " + eventQuantity + " rather than " + quantity
+                            + ", so it keeps its earlier date", MODULE);
+                }
+                return;
+            }
+            event.remove();
+        } else {
+            // Merged with another receipt on the same date: take this requirement's share and its name out.
+            event.set("quantity", eventQuantity.subtract(quantity).doubleValue());
+            event.set("eventName", name.rest());
+            event.store();
+        }
+        InventoryEventPlannedServices.createOrUpdateMrpEvent(UtilMisc.<String, Object>toMap(
+                "mrpId", event.getString("mrpId"), "productId", productId, "eventDate", arrival,
+                "mrpEventTypeId", "PROP_TRANSFER_RECP"), quantity, destination, source,
+                "*" + requirementId + " (" + requirement.getTimestamp("requirementStartDate") + ")*", late,
+                MrpServices.MODE_CONSTRAINED, delegator);
+    }
+
+    /**
+     * One requirement's part of a proposed transfer receipt's event name. Persist names a transfer receipt
+     * {@code *requirementId (ship date)*}, and an event merged with others on the same key joins their names with
+     * {@code ", "}. The part is matched on {@code *requirementId (}, so one id is never taken for a longer one that
+     * starts with it.
+     *
+     * @param segment this requirement's part of the name, {@code *requirementId (ship date)*}
+     * @param rest the name with that part and its separator taken out; empty when the event is this one alone
+     */
+    record ReceiptName(String segment, String rest) {
+
+        /** The requirement's part of the name and what is left without it; null when the name holds no such part. */
+        static ReceiptName split(String eventName, String requirementId) {
+            if (eventName == null || requirementId == null) {
+                return null;
+            }
+            int at = eventName.indexOf("*" + requirementId + " (");
+            int end = at < 0 ? -1 : eventName.indexOf(")*", at);
+            if (end < 0) {
+                return null;
+            }
+            String before = eventName.substring(0, at);
+            String after = eventName.substring(end + 2);
+            if (before.endsWith(", ")) {
+                before = before.substring(0, before.length() - 2);
+            } else if (after.startsWith(", ")) {
+                after = after.substring(2);
+            }
+            return new ReceiptName(eventName.substring(at, end + 2), before + after);
+        }
+
+        /** Whether the event names this requirement only, rather than a merge of several receipts. */
+        boolean isAlone() {
+            return rest.isEmpty();
+        }
+    }
+
+    /**
+     * An MrpEvent's quantity, which is stored as a floating-point number, read as the decimal it was written from.
+     * {@code getBigDecimal} would expand the double exactly, so 1.2 would read as 1.1999999999999999555... and never
+     * equal the requirement's 1.2.
+     */
+    static BigDecimal eventQuantity(Double stored) {
+        return stored == null ? null : BigDecimal.valueOf(stored);
+    }
+
+    /**
+     * Compares quantities as an event and a requirement record them: equal within {@link #QUANTITY_TOLERANCE}, since
+     * a merged event's quantity is a sum of doubles (0.1 + 0.2 is 0.30000000000000004).
+     */
+    static int compareQuantities(BigDecimal a, BigDecimal b) {
+        BigDecimal difference = a.subtract(b);
+        return difference.abs().compareTo(QUANTITY_TOLERANCE) <= 0 ? 0 : difference.signum();
+    }
+
+    /** Two dates to the second, as a database may store them; two missing dates are the same. */
+    private static boolean sameMoment(Timestamp a, Timestamp b) {
+        return a == null ? b == null : b != null && Math.abs(a.getTime() - b.getTime()) < 1000L;
+    }
+
+    /**
+     * Writes the gap back onto the pegging of the surplus transfer it belongs to - approved, or proposed earlier in
+     * this run - and clears it when there is none (§6.2). The gap is split across the demands the transfer serves at
+     * its destination, the one needing it latest short first ({@link MrpPegging#splitShortfall}), so the demand
+     * needing it first keeps what could be sent. A demand left short has the transfer recorded as what held it back.
+     * Stored only where it changes, so a run that finds the same gap as the last one writes nothing.
+     *
+     * <p>A transfer requirement made by hand has no pegging, so its gap is reported in the run's messages only.</p>
+     *
+     * <p>A failed read or write stops the run with {@link MrpRunFailure}, as a failed re-date does: it has already
+     * marked the run's transaction for rollback, so the plan could not be kept.</p>
+     */
+    static void recordOutboundGap(Delegator delegator, String facilityId, String requirementId, String productId,
+            BigDecimal gap) {
+        try {
+            List<GenericValue> pegs = pegsOf(delegator, requirementId);
+            Map<String, BigDecimal> unmetBySeq = MrpPegging.splitShortfall(pegs, gap);
+            for (GenericValue peg : pegs) {
+                BigDecimal unmet = unmetBySeq.get(peg.getString("peggingSeqId"));
+                boolean shorted = unmet.signum() > 0;
+                String isShort = shorted ? "Y" : "N";
+                BigDecimal stored = peg.getBigDecimal("unmetQuantity");
+                boolean unmetUnchanged = shorted ? stored != null && stored.compareTo(unmet) == 0 : stored == null;
+                if (isShort.equals(peg.getString("isShort")) && unmetUnchanged) {
+                    continue;
+                }
+                boolean wasShort = "Y".equals(peg.getString("isShort"));
+                peg.set("isShort", isShort);
+                peg.set("unmetQuantity", shorted ? unmet : null);
+                peg.store();
+                holdTransferConstraint(delegator, peg, productId, wasShort);
+            }
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "executeConstrainedMrp: could not record the gap of " + facilityId
+                    + " on transfer requirement " + requirementId, MODULE);
+            throw new MrpRunFailure("ManufacturingMrpTransferGapNotRecorded", UtilMisc.toMap(
+                    "facilityId", facilityId, "requirementId", requirementId, "errorString", e.getMessage()));
+        }
+    }
+
+    /** The pegging rows of a requirement, in the order they were written. */
+    private static List<GenericValue> pegsOf(Delegator delegator, String requirementId) throws GenericEntityException {
+        return EntityQuery.use(delegator).from(MrpPegging.ENTITY).where("requirementId", requirementId)
+                .orderBy("peggingSeqId").queryList();
+    }
+
+    /**
+     * Keeps a transfer requirement's pegging row carrying a {@link MrpConstraint#TRANSFER} constraint exactly while
+     * the demand it serves is short or late on it, as the transfer's source has just found it.
+     *
+     * <p>The constraint added is the demand's main one when the demand has none, or when the main one only made it
+     * late and the transfer cut its quantity (decision 2026-10-28, ruling 8); the one it displaces stays, not main.
+     * When the constraint taken off was the main one, the main one is chosen again from the rest of the demand's
+     * pegging in that run ({@link MrpPegging#chooseMainAgain}).</p>
+     *
+     * <p>A constraint that stays because the demand is still held back is weighed again when the demand turns from
+     * short to late or back, since a cut and a delay rank differently ({@link MrpPegging#mainAfterTransferChange}).</p>
+     *
+     * @param wasShort whether the pegging row was short before the change just stored on it
+     */
+    private static void holdTransferConstraint(Delegator delegator, GenericValue peg, String productId,
+            boolean wasShort) throws GenericEntityException {
+        MrpConstraint transfer = MrpConstraint.transfer(productId);
+        boolean held = "Y".equals(peg.getString("isShort")) || "Y".equals(peg.getString("isLate"));
+        List<GenericValue> rows = constraintsOf(delegator, peg);
+        GenericValue recorded = rows.stream().filter(row -> MrpPegging.records(row, transfer)).findFirst()
+                .orElse(null);
+        if (held && recorded != null) {
+            if (wasShort != "Y".equals(peg.getString("isShort"))) {
+                weighMainAgain(delegator, peg, recorded, wasShort);
+            }
+            return;
+        }
+        if (held == (recorded != null)) {
+            return;
+        }
+        List<MrpPegging.PeggedConstraint> demandRows = demandConstraints(delegator, peg);
+        if (held) {
+            MrpPegging.PeggedConstraint main = demandRows.stream().filter(MrpPegging.PeggedConstraint::isMain)
+                    .findFirst().orElse(null);
+            boolean takesMain = MrpPegging.transferTakesMain("Y".equals(peg.getString("isShort")),
+                    main == null ? null : main.peg());
+            if (takesMain && main != null) {
+                GenericValue displaced = (GenericValue) main.constraint();
+                displaced.set("isPrimary", "N");
+                displaced.store();
+            }
+            delegator.create(MrpPegging.CONSTRAINT_ENTITY,
+                    MrpPegging.constraintRow(peg, MrpPegging.nextConstraintSeq(rows), transfer, takesMain));
+            return;
+        }
+        recorded.remove();
+        if ("Y".equals(recorded.getString("isPrimary"))) {
+            demandRows.removeIf(row -> MrpPegging.sameConstraintRow(row.constraint(), recorded));
+            MrpPegging.PeggedConstraint next = MrpPegging.chooseMainAgain(demandRows);
+            if (next != null) {
+                GenericValue nextRow = (GenericValue) next.constraint();
+                nextRow.set("isPrimary", "Y");
+                nextRow.store();
+            }
+        }
+    }
+
+    /**
+     * Moves a demand's main constraint where {@link MrpPegging#mainAfterTransferChange} puts it, once a transfer
+     * that still holds the demand back has turned it from short to late or back.
+     */
+    private static void weighMainAgain(Delegator delegator, GenericValue peg, GenericValue recorded, boolean wasShort)
+            throws GenericEntityException {
+        List<MrpPegging.PeggedConstraint> demandRows = demandConstraints(delegator, peg);
+        MrpPegging.PeggedConstraint transferRow = demandRows.stream()
+                .filter(row -> MrpPegging.sameConstraintRow(row.constraint(), recorded)).findFirst().orElse(null);
+        if (transferRow == null) {
+            return;
+        }
+        MrpPegging.PeggedConstraint main = demandRows.stream().filter(MrpPegging.PeggedConstraint::isMain)
+                .findFirst().orElse(null);
+        MrpPegging.PeggedConstraint next = MrpPegging.mainAfterTransferChange(transferRow, wasShort, demandRows);
+        if (next == null || next == main) {
+            return;
+        }
+        if (main != null) {
+            GenericValue mainRow = (GenericValue) main.constraint();
+            mainRow.set("isPrimary", "N");
+            mainRow.store();
+        }
+        GenericValue nextRow = (GenericValue) next.constraint();
+        nextRow.set("isPrimary", "Y");
+        nextRow.store();
+    }
+
+    /** The constraint rows of one pegging row, in the order they were written. */
+    private static List<GenericValue> constraintsOf(Delegator delegator, GenericValue peg)
+            throws GenericEntityException {
+        return EntityQuery.use(delegator).from(MrpPegging.CONSTRAINT_ENTITY)
+                .where("requirementId", peg.getString("requirementId"), "peggingSeqId", peg.getString("peggingSeqId"))
+                .orderBy("constraintSeqId").queryList();
+    }
+
+    /**
+     * Every constraint row of the demand a pegging row serves, across that demand's pegging in the run that planned
+     * it - the rows sharing its run and planning sequence - each with its pegging row and its depth in the plan.
+     */
+    private static List<MrpPegging.PeggedConstraint> demandConstraints(Delegator delegator, GenericValue peg)
+            throws GenericEntityException {
+        List<GenericValue> demandPegs = peg.get("mrpId") == null || peg.get("planningSequenceNum") == null
+                ? UtilMisc.toList(peg)
+                : EntityQuery.use(delegator).from(MrpPegging.ENTITY).where("mrpId", peg.getString("mrpId"),
+                        "planningSequenceNum", peg.get("planningSequenceNum")).queryList();
+        List<MrpPegging.PeggedConstraint> constraints = new LinkedList<>();
+        for (GenericValue demandPeg : demandPegs) {
+            int depth = MrpPegging.depthOf(demandPeg, demandPegs);
+            for (GenericValue row : constraintsOf(delegator, demandPeg)) {
+                constraints.add(new MrpPegging.PeggedConstraint(demandPeg, row, depth));
+            }
+        }
+        return constraints;
     }
 
     /**
@@ -1140,12 +2050,15 @@ public final class MrpConstrainedService {
             // The units that actually land, dated when they land - which for a partly-short run is earlier than
             // the requirement's own date, since that carries the whole order through to its finish.
             Timestamp receiptDate = so.getReceiptDate() != null ? so.getReceiptDate() : requiredByDate;
-            boolean late = startDate != null && startDate.compareTo(now) < 0;
+            // A transfer's start is held at the run, never before it, so the start-before-now rule could never flag
+            // it: its own lateness - arriving after the need date - is what the receipt carries (design 9.1).
+            boolean late = so.isTransfer() ? so.isLate() : startDate != null && startDate.compareTo(now) < 0;
             String eventName = (requirementId != null)
                     ? "*" + requirementId + " (" + startDate + ")*" : null;
-            recordMrpEvent(locale, delegator, mrpId, so.getProductId(), receiptDate,
-                    so.isManufactured() ? "PROP_MANUF_O_RECP" : "PROP_PUR_O_RECP",
-                    so.getQuantity(), facilityId, eventName, late, msgResult);
+            String eventType = so.isTransfer() ? "PROP_TRANSFER_RECP"
+                    : (so.isManufactured() ? "PROP_MANUF_O_RECP" : "PROP_PUR_O_RECP");
+            recordMrpEvent(locale, delegator, mrpId, so.getProductId(), receiptDate, eventType,
+                    so.getQuantity(), facilityId, so.getFacilityIdFrom(), eventName, late, msgResult);
         }
         // Demand side: what each level of this plan takes from its components, so the event trail reconciles -
         // on hand, less what parent production consumes, plus the proposed receipts above. Recorded as
@@ -1217,6 +2130,20 @@ public final class MrpConstrainedService {
         // whichever member they were planned for.
         params.put("facilityGroupId", facilityGroupId);
 
+        // Last, so these are the values the row is created with: a transfer overrides the type and both dates the
+        // lines above set for what is made or bought here.
+        if (so.isTransfer()) {
+            // The requirement is for the destination (facilityId), from its source, dated as OFBIZ-13462 dates
+            // every requirement: started on the ship date, required by the achievable arrival - the ship date walked
+            // forward by the source's days-to-ship and the pair's transit. The need date - now for an overdue or
+            // undated demand - and whether it arrives late for it are on its pegging. A residual asks its source to
+            // plan the whole quantity, Short on its pegging; its source re-dates it once planned.
+            params.put("requirementTypeId", "TRANSFER_REQUIREMENT");
+            params.put("facilityIdFrom", so.getFacilityIdFrom());
+            params.put("isXferResidual", so.isResidual() ? "Y" : "N");
+            params.put("requirementStartDate", so.getStartDate());
+            params.put("requiredByDate", so.getAvailableDate());
+        }
         try {
             Map<String, Object> out = dispatcher.runSync("createMrpRequirement", params);
             if (ServiceUtil.isError(out)) {
@@ -1271,17 +2198,19 @@ public final class MrpConstrainedService {
     }
 
     /**
-     * Demand priority: priority class first, in the order a planning rule asks for, then dated before undated,
-     * then earliest required-by date, ties broken by productId for a total, deterministic order. Contended
-     * material and capacity go to the most urgent demand.
+     * Demand priority: the class a demand ranks as, in the order a planning rule asks for, then dated before
+     * undated, then the earliest date it must be served here, ties broken by productId for a total, deterministic
+     * order. Contended material and capacity go to the most urgent demand.
      *
      * <p>A null ladder means the engine's own order. Only the ORDER comes from the rule; which class a demand
-     * belongs to is still the engine's decision, so nothing has to change where demands are collected.</p>
+     * belongs to is still the engine's decision, so nothing has to change where demands are collected. A transfer
+     * requirement ranks as the demand it serves at its destination (ruling 17), and is dated by when it must leave
+     * here, so it meets this facility's own demand of that class on the same terms.</p>
      */
     public static Comparator<Demand> byPriority(MrpDemandPriority ladder) {
         boolean datedFirst = ladder == null || ladder.isDatedFirst();
-        return Comparator.comparingInt((Demand demand) -> ladder == null ? demand.getPriorityClass()
-                        : ladder.rankOf(demand.getPriorityClass()))
+        return Comparator.comparingInt((Demand demand) -> ladder == null ? demand.getRankClass()
+                        : ladder.rankOf(demand.getRankClass()))
                 // Dated against undated, INSIDE the rank the key above already fixed - one class, or the classes
                 // a rule ranks equally, whose demands then queue together by date. Placing it here rather than
                 // before the rank is what makes "this never crosses a rank" a property of the sort rather than a
@@ -1291,7 +2220,7 @@ public final class MrpConstrainedService {
                     boolean undated = demand.getRequiredByDate() == null;
                     return undated == datedFirst ? 1 : 0;
                 })
-                .thenComparing(Demand::getRequiredByDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(MrpConstrainedService::horizonDate, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Demand::getProductId);
     }
 
@@ -1304,19 +2233,31 @@ public final class MrpConstrainedService {
      * how the data happens to be dated, rather than on which kind of demand should win.</p>
      */
     public static final class Demand {
-        // Spaced, so a demand class a later feature inserts can take 40 without renumbering the others; with no
-        // rule they are the order demand is served in. A rule names a class by its demand type, the MrpEventType
-        // its demand is recorded as (MrpDemandPriority), never by these values, which are never persisted.
+        // Spaced, so a feature can insert a demand class without renumbering the others: transfers added two classes,
+        // 40 and 50, and minimum stock and forecast moved to 60 and 70. With no rule they are the order demand is
+        // served in. A rule names a class by its demand type, the MrpEventType its demand is recorded as
+        // (MrpDemandPriority), never by these values, which are never persisted.
         /** Approved sales orders — a customer is waiting, so they outrank everything. */
         public static final int PRIORITY_SALES_ORDER = 10;
         /** Components an open production run will consume: work already on the floor has first call on parts. */
         public static final int PRIORITY_PRODUCTION_RUN = 20;
         /** Components an approved internal requirement will consume: released to make, but not yet started. */
         public static final int PRIORITY_INTERNAL_REQUIREMENT = 30;
+        /** Inventory Transfers already in flight out of the facility. Their stock is committed to a movement, so
+         *  it is deducted up front rather than planned as a demand; the class names them in a rule's ladder, and a
+         *  source ranks them ahead of every transfer requirement it is asked for. */
+        public static final int PRIORITY_TRANSFER_OUT = 40;
+        /** Transfer requirements on the facility as their source - approved, or proposed earlier in the same run
+         *  by a facility planned before it, surplus and residual alike. Each ranks as the demand it serves at its
+         *  destination (ruling 17), a store's sales order as a sales order here and its replenishment as minimum
+         *  stock, dated by when it must leave. Only one with no such demand, made by hand, ranks at this class:
+         *  after the facility's own customer orders and production and immediately above topping its own stock up.
+         *  A rule's ladder naming this class is also what lets the facility serve transfers at all. */
+        public static final int PRIORITY_TRANSFER_REQ = 50;
         /** Below-minimum replenishment: the buffer is rebuilt from what committed demand leaves behind. */
-        public static final int PRIORITY_SAFETY_STOCK = 50;
+        public static final int PRIORITY_SAFETY_STOCK = 60;
         /** Unconsumed sales forecast: planned last, since nothing has committed to it yet. */
-        public static final int PRIORITY_FORECAST = 60;
+        public static final int PRIORITY_FORECAST = 70;
 
         private final String productId;
         private final BigDecimal quantity;
@@ -1324,6 +2265,17 @@ public final class MrpConstrainedService {
         private final String mrpEventTypeId;
         private final String eventName;
         private final int priorityClass;
+        /** The class the demand ranks as: its own, or for a transfer requirement the demand it serves (ruling 17). */
+        private int rankClass;
+        /** For a transfer requirement: the demand types it serves at its destination; empty for any other demand. */
+        private Set<String> originTypes = Set.of();
+        private final boolean consumingOnly;
+        /** When to plan it, where that differs from the date it is sorted by; null means the same date. */
+        private Timestamp planningDate;
+        /** For a transfer requirement on this facility as its source: the facility it goes to. */
+        private String destinationFacilityId;
+        /** A residual proposed earlier in this run, whose dates are written back once it is planned here. */
+        private boolean redatedWhenPlanned;
         /** Which demand this is, as its pegging names it: the order line, run, requirement or forecast line. */
         private Map<String, Object> peggingIdentity = new HashMap<>();
 
@@ -1342,17 +2294,108 @@ public final class MrpConstrainedService {
          */
         public Demand(String productId, BigDecimal quantity, Timestamp requiredByDate, String mrpEventTypeId,
                 String eventName, int priorityClass) {
+            this(productId, quantity, requiredByDate, mrpEventTypeId, eventName, priorityClass, false);
+        }
+
+        /**
+         * A demand that may be consuming-only: a surplus transfer draws on what the facility can spare
+         * and records a gap as short, but never raises a purchase or production run requirement here — a source
+         * never buys or builds for someone else's surplus transfer (design §2.5, §6.2).
+         */
+        public Demand(String productId, BigDecimal quantity, Timestamp requiredByDate, String mrpEventTypeId,
+                String eventName, int priorityClass, boolean consumingOnly) {
             this.productId = productId;
             this.quantity = quantity;
             this.requiredByDate = requiredByDate;
             this.mrpEventTypeId = mrpEventTypeId;
             this.eventName = eventName;
             this.priorityClass = priorityClass;
+            this.rankClass = priorityClass;
+            this.consumingOnly = consumingOnly;
+        }
+
+        /**
+         * A transfer requirement on this facility as its source, class 50. Sorted by the date
+         * the destination needs it, so every transfer on the source is served in need order; planned on the date it
+         * must leave here.
+         *
+         * @param needBy the destination's need date - the sort date
+         * @param shipBy when it must leave this facility - the date it is planned and recorded on
+         * @param requirementId the transfer requirement, which names the demand's events
+         * @param consumingOnly true for a surplus transfer, which only draws on stock
+         * @param redatedWhenPlanned true for a residual proposed earlier in this run, re-dated once planned here
+         * @param originTypes the demand types it serves at its destination; empty for one made by hand. Ranked as
+         *        the most urgent of them in the engine's own order until a rule's ladder ranks it
+         */
+        static Demand transferRequirement(String productId, BigDecimal quantity, Timestamp needBy, Timestamp shipBy,
+                String requirementId, String destinationFacilityId, boolean consumingOnly,
+                boolean redatedWhenPlanned, Set<String> originTypes) {
+            Demand demand = new Demand(productId, quantity, needBy, "TRANSFER_REQ_REQ", requirementId,
+                    PRIORITY_TRANSFER_REQ, consumingOnly);
+            demand.originTypes = originTypes == null ? Set.of() : Collections.unmodifiableSet(originTypes);
+            demand.originTypes.stream().map(MrpDemandPriority::classOf).filter(Objects::nonNull)
+                    .min(Integer::compare).ifPresent(demand::rankAs);
+            demand.planningDate = shipBy;
+            demand.destinationFacilityId = destinationFacilityId;
+            demand.redatedWhenPlanned = redatedWhenPlanned;
+            // What this facility raises for it - for a residual it plans - is pegged to the transfer requirement.
+            demand.peggingIdentity = MrpPegging.fromRequirement(requirementId);
+            return demand;
+        }
+
+        /**
+         * A transfer requirement serving no demand the engine plans, one made by hand: it ranks as a transfer
+         * requirement.
+         */
+        static Demand transferRequirement(String productId, BigDecimal quantity, Timestamp needBy, Timestamp shipBy,
+                String requirementId, String destinationFacilityId, boolean consumingOnly,
+                boolean redatedWhenPlanned) {
+            return transferRequirement(productId, quantity, needBy, shipBy, requirementId, destinationFacilityId,
+                    consumingOnly, redatedWhenPlanned, Set.of());
+        }
+
+        /** When to plan the demand, where that differs from the date it is sorted by; null when it does not. */
+        public Timestamp getPlanningDate() {
+            return planningDate;
+        }
+
+        /** The destination of a transfer requirement this facility is the source of; null for any other demand. */
+        public String getDestinationFacilityId() {
+            return destinationFacilityId;
+        }
+
+        /** Whether this is a residual proposed earlier in this run, whose dates follow this facility's plan. */
+        public boolean isRedatedWhenPlanned() {
+            return redatedWhenPlanned;
+        }
+
+        /** Whether this demand only draws on stock and never raises a requirement of its own. */
+        public boolean isConsumingOnly() {
+            return consumingOnly;
         }
 
         /** Which class of demand this is; lower plans first, dates breaking ties inside a class. */
         public int getPriorityClass() {
             return priorityClass;
+        }
+
+        /**
+         * The class the demand ranks as: its own, except for a transfer requirement, which ranks as the demand it
+         * serves at its destination (ruling 17). Only the order uses it; what the demand is - consuming-only, a
+         * residual, how it is recorded - stays with its priority class.
+         */
+        public int getRankClass() {
+            return rankClass;
+        }
+
+        /** Rank the demand as another class: a transfer requirement, as the demand it serves. */
+        void rankAs(int rankClass) {
+            this.rankClass = rankClass;
+        }
+
+        /** For a transfer requirement: the demand types it serves at its destination; empty for any other demand. */
+        public Set<String> getOriginTypes() {
+            return originTypes;
         }
 
         public String getProductId() {

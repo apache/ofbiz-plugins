@@ -148,6 +148,55 @@ under the License.
         <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
     </form>
 
+    <!-- The transfer settings (OFBIZ-7356). Each drop-down starts on what the engine does when the rule says nothing,
+         so saving without a change records the behaviour already in force. -->
+    <form name="SetMrpRuleGenerateTransfers" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_GEN_XFER_REQ"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleGenerateTransfersHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpGenerateTransfersYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpGenerateTransfersNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleTransferResidual" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_XFER_RESID_ENUM"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleTransferResidualHelp}">
+            <drop-down no-current-selected-key="MRP_RESID_DEST">
+                <entity-options entity-name="Enumeration" description="${description}" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" value="MRP_XFER_RESIDUAL"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleTransferKeepsMinimum" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_XFER_KEEP_MINSTK"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleTransferKeepsMinimumHelp}">
+            <drop-down no-current-selected-key="Y">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpTransferKeepsMinimumYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpTransferKeepsMinimumNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
     <form name="CloneMrpRule" type="single" target="cloneMrpRule">
         <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
         <field name="newMrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleNewId}"><text size="20" maxlength="20"/></field>

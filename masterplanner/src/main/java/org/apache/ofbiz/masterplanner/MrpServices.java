@@ -981,7 +981,7 @@ public class MrpServices {
                 // Everything this run was given travels with it: a parameter left out of this map is dropped
                 // without error.
                 copyNonEmpty(context, constrainedIn, "planningHorizonDays", "mrpName", "defaultYearsOffset",
-                        "runFacilityGroupId", "mrpBatchId");
+                        "transferNetwork", "runMemberRuleIds", "runFacilityGroupId", "mrpBatchId");
                 // The pick as given rather than the rule settled from it, so the engine can report where its rule
                 // came from.
                 copyNonEmpty(context, constrainedIn, "mrpRuleId", "groupMrpRuleId");
@@ -994,6 +994,7 @@ public class MrpServices {
                 delegated.put("msgResult", msgs != null ? msgs : new LinkedList<>());
                 delegated.put("mrpId", constrainedResult.get("mrpId"));
                 delegated.put("timingMillis", constrainedResult.get("timingMillis"));
+                delegated.put("approvedTransferGaps", constrainedResult.get("approvedTransferGaps"));
                 return delegated;
             } catch (GenericServiceException e) {
                 return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpConstrainedFailed",

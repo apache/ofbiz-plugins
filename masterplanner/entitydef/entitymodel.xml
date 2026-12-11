@@ -32,7 +32,8 @@ under the License.
 
          The demand is named by its MRP event type and whichever identity applies to it: a sales order item in a
          ship group, a production run whose components it needs, an approved requirement whose components it
-         needs, or a sales forecast line. Minimum stock needs no identity: its type, REQUIRED_MRP, says it.
+         needs, a transfer requirement on the facility as its source, or a sales forecast line. Minimum stock needs
+         no identity: its type, REQUIRED_MRP, says it.
          ================================================================================================ -->
     <entity entity-name="RequirementPegging" package-name="org.apache.ofbiz.manufacturing.mrp"
             title="A demand a requirement proposed by MRP serves, and how that demand fared">
@@ -44,7 +45,7 @@ under the License.
         <field name="shipGroupSeqId" type="id"><description>For a sales order demand: the ship group, since an order item is planned per ship group.</description></field>
         <field name="orderItemSeqId" type="id"><description>For a sales order demand: the order item.</description></field>
         <field name="workEffortId" type="id"><description>For the components of a production run: the production run.</description></field>
-        <field name="fromRequirementId" type="id"><description>For the components of an approved requirement: that requirement.</description></field>
+        <field name="fromRequirementId" type="id"><description>For the components of an approved requirement, or a transfer requirement planned at its source: that requirement.</description></field>
         <field name="salesForecastId" type="id"><description>For a sales forecast demand: the forecast.</description></field>
         <field name="salesForecastDetailId" type="id"><description>For a sales forecast demand: the forecast line.</description></field>
         <field name="parentRequirementId" type="id"><description>The requirement one bill of materials level up, for the same demand in the same run; when the level above is not stocked at the facility, the nearest stocked level above it. Empty at the demand's own product.</description></field>
@@ -294,6 +295,8 @@ under the License.
     <extend-entity entity-name="MrpEvent">
         <!-- Marks which MRP mode (Constrained/Unconstrained) produced this planned event. -->
         <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this event.</description></field>
+        <field name="facilityIdFrom" type="id"><description>For inter-facility transfer events, the SOURCE facility
+            supplying this receipt. Null for every other event type.</description></field>
     </extend-entity>
 
     <extend-entity entity-name="Requirement">
@@ -307,6 +310,11 @@ under the License.
         <field name="facilityGroupId" type="id"><description>The Facility Group whose MRP run proposed this requirement, when it was
             proposed while planning a member of a Facility Group run; empty for a single-facility run and for requirements not proposed
             by MRP. It lets all the requirements of one group run be found together.</description></field>
+        <field name="facilityIdFrom" type="id"><description>For a TRANSFER_REQUIREMENT, the SOURCE facility asked to supply
+            it. facilityId keeps its usual meaning - the facility the requirement is raised FOR. Null for every other type.</description></field>
+        <field name="isXferResidual" type="indicator"><description>Y on a transfer requirement that asks its source to plan
+            the quantity - the remainder the lanes could not cover, sent to a source by MRS_XFER_RESID_ENUM - rather than to
+            give surplus it already holds.</description></field>
         <relation type="one" fk-name="REQ_MRPRULE" rel-entity-name="MrpRule">
             <key-map field-name="mrpRuleId"/>
         </relation>
@@ -323,6 +331,12 @@ under the License.
         <!-- Finding every requirement a Facility Group run proposed, whichever member it was planned for. -->
         <index name="REQ_FACGRP_IDX">
             <index-field name="facilityGroupId"/>
+        </index>
+        <!-- The supplying facility's own run collects its outbound obligations by this column. -->
+        <index name="REQ_XFER_FROM_IDX">
+            <index-field name="facilityIdFrom"/>
+            <index-field name="statusId"/>
+            <index-field name="requirementTypeId"/>
         </index>
     </extend-entity>
 

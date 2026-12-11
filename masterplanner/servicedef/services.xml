@@ -49,6 +49,13 @@ under the License.
              memberRuleIds, overriding each member's default rule for this run. Members planned in a mode that reads
              no rule do not use it. executeMrpForFacilityGroup passes it on to each member. -->
         <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the transfer network, resolved once
+             for the whole run with its planning order, so a member draws only on facilities planned after it. -->
+        <attribute name="transferNetwork" type="org.apache.ofbiz.masterplanner.MrpTransferNetwork" mode="IN"
+                optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member: the rule each member plans under in this run, by
+             facility, so a source in the run is netted under that rule (transfer design 5.11). -->
+        <attribute name="runMemberRuleIds" type="Map" mode="IN" optional="true"/>
         <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the Facility Group the run is for,
              recorded on every requirement the member proposes. It cannot be facilityGroupId, which would start a
              cycle of its own. -->
@@ -72,6 +79,9 @@ under the License.
         <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
         <!-- For a facility-group run: per member, its run in milliseconds and the engine's phases. Reported only. -->
         <attribute name="memberTimings" type="Map" mode="OUT" optional="true"/>
+        <!-- For a member of a facility-group run: the gaps it found on approved transfer requirements it is the source
+             of, which the group run writes when it publishes its plan. -->
+        <attribute name="approvedTransferGaps" type="List" mode="OUT" optional="true"/>
         <attribute name="msgResult" type="List" mode="OUT" optional="false"/>
     </service>
     <service name="createMrpRequirement" engine="java"
@@ -94,6 +104,13 @@ under the License.
         <attribute name="mrpRuleId" type="String" mode="IN" optional="true"/>
         <!-- Set by executeMrpForFacilityGroup on each member: the rule picked for the whole group run. -->
         <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the transfer network, resolved once
+             for the whole run with its planning order, so a member draws only on facilities planned after it. -->
+        <attribute name="transferNetwork" type="org.apache.ofbiz.masterplanner.MrpTransferNetwork" mode="IN"
+                optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member: the rule each member plans under in this run, by
+             facility, so a source in the run is netted under that rule (transfer design 5.11). -->
+        <attribute name="runMemberRuleIds" type="Map" mode="IN" optional="true"/>
         <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the Facility Group the run is for,
              recorded on every requirement the member proposes. It cannot be facilityGroupId, which would start a
              cycle of its own. -->
@@ -109,6 +126,9 @@ under the License.
              persist (events and reporting), requirements (creating requirements), and total. Reported only; nothing
              planned depends on it. -->
         <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
+        <!-- For a member of a facility-group run: the gaps it found on approved transfer requirements it is the source
+             of. They belong to the plan of record, so the group run writes them when it publishes its plan. -->
+        <attribute name="approvedTransferGaps" type="List" mode="OUT" optional="true"/>
     </service>
     <service name="executeMrpForFacilityGroup" engine="java"
             location="org.apache.ofbiz.masterplanner.MrpFacilityGroupRun" invoke="executeMrpForFacilityGroup"
@@ -143,6 +163,8 @@ under the License.
         <attribute name="mrpBatchId" type="String" mode="IN" optional="false"/>
         <!-- The members, in the order the run planned them. -->
         <attribute name="facilityIds" type="List" mode="IN" optional="false"/>
+        <!-- The gaps the members found on approved transfer requirements, written once the previous plans are gone. -->
+        <attribute name="approvedTransferGaps" type="List" mode="IN" optional="true"/>
         <!-- What removing the previous plans has to say, as the group run reports it. -->
         <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
     </service>

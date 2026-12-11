@@ -18,6 +18,7 @@
  *******************************************************************************/
 package org.apache.ofbiz.masterplanner;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -31,6 +32,7 @@ import java.util.Set;
 import org.apache.ofbiz.base.util.Debug;
 import org.apache.ofbiz.base.util.UtilGenerics;
 import org.apache.ofbiz.base.util.UtilMisc;
+import org.apache.ofbiz.base.util.UtilProperties;
 import org.apache.ofbiz.base.util.UtilValidate;
 import org.apache.ofbiz.entity.Delegator;
 import org.apache.ofbiz.entity.GenericEntityException;
@@ -61,6 +63,7 @@ public final class MrpDraftPlan {
     public static final String STATUS_DRAFT = "REQ_DRAFT";
     public static final String STATUS_PROPOSED = "REQ_PROPOSED";
     private static final String MODULE = MrpDraftPlan.class.getName();
+    private static final String RESOURCE = "MasterPlannerUiLabels";
     /** How many requirements one statement names, to keep each IN list short. */
     private static final int REQUIREMENT_BATCH = 500;
 
@@ -167,6 +170,13 @@ public final class MrpDraftPlan {
      * and is stamped finished. Plain statements throughout, as one service call per requirement would make the
      * publication as slow as the run that wrote them.</p>
      *
+     * <p>A requirement of a facility outside the run that loses the transfer requirement it was raised for is said in
+     * the result's {@code msgResult}; one of a member needs no word, since the run has planned it again.</p>
+     *
+     * <p>The gaps the run's sources found on approved transfer requirements are written last: they belong to the plan
+     * of record, so the run leaves them for now, and they are written against the plans as they stand once the
+     * previous ones are gone, which is how a source used to find them.</p>
+     *
      * <p>A draft already carries the one {@code REQ_PROPOSED} status row a requirement proposed outright has, dated
      * and signed when it was written ({@link #historyStatus}), so only the requirement's own status changes here and
      * the requirement then reads exactly as one proposed outright.</p>
@@ -176,6 +186,7 @@ public final class MrpDraftPlan {
         Locale locale = (Locale) context.get("locale");
         String mrpBatchId = (String) context.get("mrpBatchId");
         List<String> members = UtilGenerics.cast(context.get("facilityIds"));
+        List<Map<String, Object>> approvedTransferGaps = UtilGenerics.cast(context.get("approvedTransferGaps"));
         List<Object> msgResult = new LinkedList<>();
         // Where the publication spends its time, phase by phase: reported only, so a slow one says what was slow.
         Map<String, Long> timing = new LinkedHashMap<>();
@@ -190,10 +201,11 @@ public final class MrpDraftPlan {
                 }
             }
             List<String> classicMembers = new ArrayList<>();
+            Set<String> replanned = new HashSet<>(members);
             for (String facilityId : members) {
                 if (constrained.contains(facilityId)) {
                     Map<String, Object> cleared = MrpConstrainedService.reInitializeConstrainedPlan(delegator,
-                            facilityId, runIds, locale);
+                            facilityId, replanned, runIds, locale);
                     if (ServiceUtil.isError(cleared)) {
                         return cleared;
                     }
@@ -210,6 +222,14 @@ public final class MrpDraftPlan {
                 return cleared;
             }
             mark = lap(timing, "unconstrainedPlans", mark);
+            // After the previous plans are gone, as each source wrote them while those plans were already cleared.
+            if (approvedTransferGaps != null) {
+                for (Map<String, Object> gap : approvedTransferGaps) {
+                    MrpConstrainedService.recordOutboundGap(delegator, (String) gap.get("facilityId"),
+                            (String) gap.get("requirementId"), (String) gap.get("productId"), (BigDecimal) gap.get("gap"));
+                }
+            }
+            mark = lap(timing, "transferGaps", mark);
             proposeDrafts(delegator, members, timing, mark);
             mark = System.nanoTime();
             MrpRunHeader.closeBatch(delegator, mrpBatchId);
@@ -219,10 +239,49 @@ public final class MrpDraftPlan {
         } catch (GenericEntityException e) {
             Debug.logError(e, "Could not publish the plans of facility group run " + mrpBatchId, MODULE);
             return ServiceUtil.returnError(e.getMessage());
+        } catch (MrpRunFailure e) {
+            Debug.logError(e, "Could not publish the plans of facility group run " + mrpBatchId, MODULE);
+            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, e.getLabel(), e.getParams(), locale));
         }
         Map<String, Object> result = ServiceUtil.returnSuccess();
         result.put("msgResult", msgResult);
         return result;
+    }
+
+    /**
+     * The gap a member of a group run found on an approved transfer requirement it is the source of, kept for the run
+     * to write when it publishes ({@link MrpConstrainedService#recordOutboundGap}).
+     */
+    static Map<String, Object> transferGap(String facilityId, String requirementId, String productId, BigDecimal gap) {
+        return UtilMisc.toMap("facilityId", facilityId, "requirementId", requirementId, "productId", productId,
+                "gap", gap);
+    }
+
+    /**
+     * The transfer requirements on a source that the members of a facility-group run planned so far have proposed in
+     * that run: drafts, pegged under one of the run's member runs. A draft carries no run id, so its pegging names the
+     * run; a draft of any other run, and a member's previous plan, still on file until the run publishes, are never
+     * among them.
+     */
+    static List<GenericValue> transferDraftsOfRun(Delegator delegator, String mrpBatchId, String sourceFacilityId)
+            throws GenericEntityException {
+        List<String> runs = EntityUtil.getFieldListFromEntityList(MrpRunHeader.ofBatch(delegator, mrpBatchId), "mrpId",
+                true);
+        List<GenericValue> drafts = EntityQuery.use(delegator).from("Requirement").where("requirementTypeId",
+                "TRANSFER_REQUIREMENT", "facilityIdFrom", sourceFacilityId, "statusId", STATUS_DRAFT).queryList();
+        if (runs.isEmpty() || drafts.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<String> draftIds = EntityUtil.getFieldListFromEntityList(drafts, "requirementId", true);
+        Set<String> ofRun = new HashSet<>();
+        for (int from = 0; from < draftIds.size(); from += REQUIREMENT_BATCH) {
+            ofRun.addAll(EntityQuery.use(delegator).from(MrpPegging.ENTITY).where(
+                    EntityCondition.makeCondition("requirementId", EntityOperator.IN,
+                            draftIds.subList(from, Math.min(from + REQUIREMENT_BATCH, draftIds.size()))),
+                    EntityCondition.makeCondition("mrpId", EntityOperator.IN, runs)).getFieldList("requirementId"));
+        }
+        return EntityUtil.filterByCondition(drafts, EntityCondition.makeCondition("requirementId", EntityOperator.IN,
+                ofRun));
     }
 
     /**

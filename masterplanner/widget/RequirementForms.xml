@@ -71,6 +71,24 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <!-- Transfer planning (OFBIZ-7356): a transfer's source, the residual marker, and the two flags that say a
+             requirement needs attention (design 12.1, 12.2, 12.5). -->
+        <field name="facilityIdFrom" title="${uiLabelMap.ManufacturingMrpSourceFacility}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]">
+                    <entity-order-by field-name="facilityName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="isXferResidual" title="${uiLabelMap.ManufacturingMrpIsXferResidual}">
+            <drop-down allow-empty="true"><option key="Y" description="${uiLabelMap.CommonY}"/><option key="N" description="${uiLabelMap.CommonN}"/></drop-down>
+        </field>
+        <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}">
+            <drop-down allow-empty="true"><option key="Y" description="${uiLabelMap.CommonY}"/><option key="N" description="${uiLabelMap.CommonN}"/></drop-down>
+        </field>
+        <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}">
+            <drop-down allow-empty="true"><option key="Y" description="${uiLabelMap.CommonY}"/><option key="N" description="${uiLabelMap.CommonN}"/></drop-down>
+        </field>
         <field name="submitButton" title="${uiLabelMap.CommonFind}" widget-style="smallSubmit">
             <submit button-type="button"/>
         </field>
@@ -139,6 +157,10 @@ under the License.
         <field name="idealRequiredByDate" title="${uiLabelMap.ManufacturingMrpIdealRequiredByDate}">
             <display/>
         </field>
+        <field name="facilityIdFrom" title="${uiLabelMap.ManufacturingMrpSourceFacility}">
+            <display-entity entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]"/>
+        </field>
+        <field name="isXferResidual" title="${uiLabelMap.ManufacturingMrpIsXferResidual}"><display/></field>
         <field name="facilityQuantityOnHandTotal"><display type="number" format="quantity"/></field>
         <field name="quantityOnHandTotal"><display type="number" format="quantity"/></field>
         <!-- A requirement's requests, its orders and its removal are Order's, so these links open Order. -->
@@ -172,6 +194,20 @@ under the License.
                 <parameter param-name="requirementId" from-field="requirement.requirementId"/>
             </hyperlink>
         </field>
+    </form>
+    <!-- The source of a transfer, chosen from the facilities with the drop-down the stack gave Order's EditRequirement
+         form, saved through stock updateRequirement. The residual marker stays read only, in the header. -->
+    <form name="EditRequirementSource" type="single" target="updateRequirementSource" title="" default-map-name="requirement"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="requirementId"><hidden/></field>
+        <field name="facilityIdFrom" title="${uiLabelMap.ManufacturingMrpSourceFacility}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]">
+                    <entity-order-by field-name="facilityName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
     </form>
     <!-- The demands a requirement proposed by a Constrained MRP run serves, and how each fared at its level. -->
     <form name="ListRequirementPeggings" type="list" list-name="requirementPeggings" title=""
