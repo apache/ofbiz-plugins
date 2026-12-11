@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Form" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Form http://ofbiz.apache.org/dtds/widget-form.xsd">
+    <form name="SelectProductPlanning" type="single" target="EditProductFacilityAssocs" title="" default-map-name="parameters"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="productId" title="${uiLabelMap.ProductProductId}"><lookup target-form-name="LookupProduct"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSelect}"><submit button-type="button"/></field>
+    </form>
+
+    <grid name="UpdateProductFacilityAssocs" list-name="productFacilityAssocs" target="updateProductFacilityAssoc"
+        odd-row-style="alternate-row" default-table-style="basic-table" separate-columns="true">
+        <auto-fields-service service-name="updateProductFacilityAssoc"/>
+        <field name="productId"><hidden/></field>
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}">
+            <display-entity entity-name="Facility" description="${facilityName} [${facilityId}]" also-hidden="true"/>
+        </field>
+        <field name="facilityIdTo" title="${uiLabelMap.FormFieldTitle_facilityIdTo}">
+            <display-entity entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]" also-hidden="true"/>
+        </field>
+        <field name="facilityAssocTypeId" title="${uiLabelMap.CommonType}">
+            <display-entity entity-name="FacilityAssocType" also-hidden="true"/>
+        </field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}"><text size="5"/></field>
+        <!-- Transit time is kept on the facility association (FacilityAssoc) only, so it is not offered per product. -->
+        <field name="transitTime"><ignored/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}" widget-style="smallSubmit"><submit button-type="button"/></field>
+        <field name="deleteLink" title=" " widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonDelete}" target="deleteProductFacilityAssoc" also-hidden="false">
+                <parameter param-name="productId"/><parameter param-name="facilityId"/><parameter param-name="facilityIdTo"/>
+                <parameter param-name="facilityAssocTypeId"/><parameter param-name="fromDate"/>
+            </hyperlink>
+        </field>
+    </grid>
+    <form name="AddProductFacilityAssoc" target="createProductFacilityAssoc" title="" type="single"
+        header-row-style="header-row" default-table-style="basic-table">
+        <auto-fields-service service-name="createProductFacilityAssoc"/>
+        <field name="productId"><hidden/></field>
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}">
+            <drop-down>
+                <entity-options entity-name="Facility" description="${facilityName} [${facilityId}]">
+                    <entity-order-by field-name="facilityName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityIdTo" title="${uiLabelMap.FormFieldTitle_facilityIdTo}">
+            <drop-down>
+                <entity-options entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]">
+                    <entity-order-by field-name="facilityName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityAssocTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down>
+                <entity-options entity-name="FacilityAssocType" description="${description}">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><date-time default-value="${nowTimestamp}"/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}" tooltip="${uiLabelMap.ProductProductFacilityAssocSequenceNumTooltip}"><text size="5"/></field>
+        <!-- Transit time is kept on the facility association (FacilityAssoc) only, so it is not offered per product. -->
+        <field name="transitTime"><ignored/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonAdd}"><submit button-type="button"/></field>
+    </form>
+</forms>
