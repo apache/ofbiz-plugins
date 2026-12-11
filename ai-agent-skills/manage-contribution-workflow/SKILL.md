@@ -19,7 +19,7 @@ under the License.
 
 ---
 name: manage-contribution-workflow
-description: Take an OFBiz change from branch to merge-ready PR — branching and worktree setup, the framework/plugins repo pairing, pre-test data loading, commit hygiene, backporting, and the community PR template.
+description: Take an OFBiz change from branch to merge-ready PR — branching and worktree setup, the framework/plugins/applications repo split, pre-test data loading, commit hygiene, backporting, and the community PR template.
 ---
 
 # Skill: manage-contribution-workflow
@@ -29,7 +29,8 @@ description: Take an OFBiz change from branch to merge-ready PR — branching an
 Get a change through the actual mechanics of an OFBiz contribution — not the
 code itself (see `manage-entities`, `manage-services`, `manage-groovy`, etc.
 for that), but everything around it: branch setup, running tests against real
-data, keeping the paired `plugins/` repo in sync, and shaping commits/PRs the
+data, keeping the paired `plugins/` repo — and, on `trunk`, the `applications/`
+repo — in sync, and shaping commits/PRs the
 way the project expects. Most of this workflow is invisible in the diff, but
 skipping it produces failures and review friction that have nothing to do
 with the code change itself.
@@ -40,7 +41,7 @@ with the code change itself.
 - Starting work on an OFBiz bug, improvement, or feature (with or without a
   filed JIRA issue).
 - Creating a branch or a linked `git worktree` in an `ofbiz-framework` (or
-  paired `ofbiz-plugins`) checkout.
+  paired `ofbiz-plugins` / `ofbiz-applications`) checkout.
 - **Resuming work on a branch or PR that already existed before this
   session** — this applies exactly as much as starting fresh. A branch
   cut days or weeks ago is more likely to be stale against `upstream`, not
@@ -60,8 +61,9 @@ canonical Apache repo (`upstream`). This sync is step zero — it happens
 questions are even relevant:
 
 1. **Confirm `upstream` exists.** `git remote -v` should list both `origin`
-   (your fork) and `upstream` (`https://github.com/apache/ofbiz-framework.git`
-   or `https://github.com/apache/ofbiz-plugins.git`, matching whichever repo
+   (your fork) and `upstream` (`https://github.com/apache/ofbiz-framework.git`,
+   `https://github.com/apache/ofbiz-plugins.git`, or
+   `https://github.com/apache/ofbiz-applications.git`, matching whichever repo
    this is). If `upstream` is missing, add it:
    ```bash
    git remote add upstream https://github.com/apache/<repo-name>.git
@@ -139,7 +141,12 @@ missing in a fresh linked worktree of this repo:
    "Unable to access jarfile" until it's restored.
 2. **`plugins/`** — a separate git repository in its own right, not a
    submodule, so a new worktree gets an empty (or wrong-branch) `plugins/`
-   directory.
+   directory. On `trunk`, **`applications/`** is the same way since the
+   repository split (OFBIZ-13456): it was moved out of `ofbiz-framework` into
+   the separate `ofbiz-applications` repository and is gitignored, so a `trunk`
+   worktree (or any fresh `trunk` checkout) has no `applications/` until it is
+   pulled. The `release24.09` and `release26.11` branches still track
+   `applications/` in-repo, so this does not apply there.
 3. **Agent skill directories** (`.claude/skills/`, `.gemini/skills/`,
    `.github/skills/`, `.cursor/skills/`, `.agents/skills/`) — these are
    untracked, generated copies of `plugins/ai-agent-skills/` (see that
@@ -154,6 +161,7 @@ first build:
 ```bash
 ./setup-worktree-gradle-wrapper.sh
 ./setup-worktree-plugins.sh
+./pullAllApplicationsSource.sh   # trunk only — clones apache/ofbiz-applications into applications/
 ./gradlew syncAgentSkills -Pagent=<yours>
 ```
 
@@ -162,8 +170,12 @@ the Gradle version matches, or falls back to the verified download path.
 `setup-worktree-plugins.sh` adds a linked worktree of the `plugins/` repo
 (inferring the matching branch from the framework branch's ancestry) —
 `plugins/` must exist first, since `syncAgentSkills` is defined inside
-`plugins/ai-agent-skills/build.gradle`. All three are idempotent — safe to
-re-run.
+`plugins/ai-agent-skills/build.gradle`. `pullAllApplicationsSource.sh` (trunk
+only) clones `apache/ofbiz-applications` into `applications/`; it clones at the
+current branch name, and `ofbiz-applications` has only a `trunk` branch, so run
+it while on `trunk` (not a feature branch) and skip it on the release branches,
+which still carry `applications/` in-repo. All of these are idempotent — safe
+to re-run.
 
 **`<yours>` is not a placeholder to ask the user about — infer it from the
 path you loaded this very skill file from**, since that path already
@@ -186,8 +198,9 @@ inference above is for an agent acting on its own behalf.
 
 ## The `plugins/` Repo Pairing
 
-`ofbiz-framework` and `ofbiz-plugins` are independent git repositories that
-must be built together. Whenever the framework repo's branch changes —
+`ofbiz-framework`, `ofbiz-plugins`, and — on `trunk` — `ofbiz-applications`
+are independent git repositories that must be built together. Whenever the
+framework repo's branch changes —
 switching to a release branch, back to `trunk`, or onto a new branch — check
 `plugins/`'s branch too:
 
@@ -236,9 +249,12 @@ can break an internal caller in a different component or plugin the same
 way. It has recurred more than once in the same vein of work: a change in
 one application component broke internal callers in two unrelated
 components, and a separate change broke a caller inside a `plugins/`
-repository entirely — something a codebase grep for callers inside
-`applications/` can never find, because plugin code lives outside the
-framework checkout.
+repository entirely — something a codebase grep for callers inside the
+framework checkout can never find, because that code lives outside it. Since
+the trunk repository split (OFBIZ-13456) this cuts one more way: on `trunk`,
+`applications/` lives in the separate `ofbiz-applications` repository, so a
+framework-only checkout can neither grep it nor run its tests — pull
+`applications/` (and `plugins/`) and run the full suite before trusting it.
 
 **The rule:** before considering any functional change verified, run
 `./gradlew cleanAll loadAll` and then the full regression suite with **no**
@@ -278,6 +294,15 @@ version of the code — it's not license to reinterpret the fix.
 In the backport PR description, say "Backported from trunk (#<PR-number>)"
 either way, and note if it required manual adaptation rather than a clean
 cherry-pick.
+
+Since the trunk repository split (OFBIZ-13456), a fix in `applications/` is
+cross-repository to backport: on `trunk` it lives in `ofbiz-applications`, but
+`release24.09` / `release26.11` still carry `applications/` inside
+`ofbiz-framework`. A plain `git cherry-pick` across the two repos won't work —
+carry the change over by patch (for example `git -C <ofbiz-applications> show
+<sha> -- applications/... | git apply` in the release checkout) or re-apply it
+manually, and still note the trunk PR it came from. Framework-only and plugins
+backports are unchanged.
 
 ## Commit Message Conventions
 
