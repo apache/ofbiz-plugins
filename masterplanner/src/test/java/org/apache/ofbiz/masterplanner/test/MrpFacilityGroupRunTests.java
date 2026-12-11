@@ -131,6 +131,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
         if (!fixtureRequirementIds.isEmpty()) {
             EntityCondition ofRequirements = EntityCondition.makeCondition("requirementId", EntityOperator.IN,
                     fixtureRequirementIds);
+            delegator.removeByCondition("RequirementFixedAsset", ofRequirements);
             delegator.removeByCondition("RequirementPeggingConstraint", ofRequirements);
             delegator.removeByCondition("RequirementPegging", ofRequirements);
         }

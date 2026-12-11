@@ -823,6 +823,7 @@ public final class MrpScenarioPlanningTests implements JupiterTestHelper {
         // Their pegging first, all of it before any requirement: a row names its parent requirement and the
         // requirement it was planned from, which may be another fixture requirement.
         for (GenericValue r : requirements) {
+            d.removeByAnd("RequirementFixedAsset", "requirementId", r.getString("requirementId"));
             d.removeByAnd("RequirementPeggingConstraint", "requirementId", r.getString("requirementId"));
             d.removeByAnd("RequirementPegging", "requirementId", r.getString("requirementId"));
         }
