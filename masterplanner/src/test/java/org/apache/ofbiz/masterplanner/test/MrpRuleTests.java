@@ -193,10 +193,10 @@ public final class MrpRuleTests implements JupiterTestHelper {
     @Test
     @Order(1)
     public void testRuleVocabularyIsSeeded() throws Exception {
-        assertEquals(10, EntityQuery.use(delegator)
+        assertEquals(11, EntityQuery.use(delegator)
                         .from("Enumeration").where("enumTypeId", "MRP_RULE_SETTING").queryCount(),
-                "three rule-model settings, three transfer settings, three substitution settings and one"
-                        + " aggregation setting, all honoured by this build");
+                "three rule-model settings, three transfer settings, three substitution settings and two"
+                        + " aggregation settings, all honoured by this build");
         assertEquals(7,
                 EntityQuery.use(delegator).from("MrpEventType")
                         .where("mrpEventClassEnumId", MrpDemandPriority.DEMAND_CLASS).queryCount(),
