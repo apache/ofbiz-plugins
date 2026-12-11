@@ -267,6 +267,10 @@ under the License.
         <field name="sequenceNum" type="numeric"><description>Rank when the row serves as a lane.</description></field>
         <field name="transitTime" type="numeric"><description>Whole days of carriage in this direction, exclusive of the
             source's own days-to-ship. Empty means zero.</description></field>
+        <field name="planFreezeFence" type="numeric"><description>The transfer planning time fence of this direction, in
+            working days of the source's SHIPPING calendar from the run's start: no new transfer may ship on this lane
+            inside it. Honoured by a Constrained MRP run whose destination's rule sets MRS_HONOR_PLAN_FENCE, for this
+            pair whichever lane allowed the transfer, as transitTime is. Empty or 0 means no fence.</description></field>
         <prim-key field="facilityId"/>
         <prim-key field="facilityIdTo"/>
         <prim-key field="facilityAssocTypeId"/>
@@ -345,6 +349,9 @@ under the License.
              MRP only reads them. -->
         <field name="defaultMrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): default MRP mode at this facility (null = Unconstrained).</description></field>
         <field name="defaultMrpRuleId" type="id"><description>FK to MrpRule: the planning rule a Constrained MRP run of this facility uses when no rule is picked for the run. Empty means no rule: the engine's own demand order.</description></field>
+        <!-- The production planning time fence of this facility, honoured by a Constrained MRP run whose rule sets
+             MRS_HONOR_PLAN_FENCE. Set on Facility Planning; MRP only reads it. -->
+        <field name="planFreezeFence" type="numeric"><description>The production planning time fence, in working days from the run's start: no new Production Run may start at this facility inside it. Empty or 0 means no fence.</description></field>
         <relation type="one" fk-name="FACILITY_MRPRULE" title="Default" rel-entity-name="MrpRule">
             <key-map field-name="defaultMrpRuleId" rel-field-name="mrpRuleId"/>
         </relation>
@@ -369,6 +376,10 @@ under the License.
             <index-field name="facilityIdTo"/>
             <index-field name="productId"/>
         </index>
+    </extend-entity>
+
+    <extend-entity entity-name="SupplierProduct">
+        <field name="planFreezeFence" type="numeric"><description>The purchasing planning time fence, in working days of the SUPPLIER calendar from the run's start: the days ahead in which this supplier takes no new orders to deliver this product. Honoured by a Constrained MRP run whose rule sets MRS_HONOR_PLAN_FENCE; empty or 0 means no fence.</description></field>
     </extend-entity>
 
 </entitymodel>

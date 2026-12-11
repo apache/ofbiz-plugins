@@ -88,27 +88,31 @@ public class MrpServices {
             supplierProductQuery.filterByDate();
         }
 
-        List<GenericValue> supplierProducts = supplierProductQuery.queryList();
-        if (UtilValidate.isEmpty(supplierProducts)) {
-            return 0;
-        }
+        GenericValue leadTimeRow = leadTimeSupplierProduct(supplierProductQuery.queryList());
+        return leadTimeRow != null ? leadTimeRow.getBigDecimal("standardLeadTimeDays").intValue() : 0;
+    }
+
+    /**
+     * The SupplierProduct row whose lead time a run uses: the first of the main supplier's rows with a lead time, else
+     * the first row with one; null when no row has a lead time. The Constrained run reads the supplier's planning time
+     * fence from the same row, so the fence and the lead time are one supplier's terms.
+     *
+     * @param supplierProducts the product's rows in force, earliest available first
+     */
+    static GenericValue leadTimeSupplierProduct(List<GenericValue> supplierProducts) {
         GenericValue fallbackSupplierProduct = null;
         for (GenericValue supplierProduct : supplierProducts) {
-            BigDecimal standardLeadTimeDays = supplierProduct.getBigDecimal("standardLeadTimeDays");
-            if (UtilValidate.isEmpty(standardLeadTimeDays)) {
+            if (UtilValidate.isEmpty(supplierProduct.getBigDecimal("standardLeadTimeDays"))) {
                 continue;
             }
             if (MAIN_SUPPLIER_PREF_ORDER_ID.equals(supplierProduct.getString("supplierPrefOrderId"))) {
-                return standardLeadTimeDays.intValue();
+                return supplierProduct;
             }
             if (fallbackSupplierProduct == null) {
                 fallbackSupplierProduct = supplierProduct;
             }
         }
-
-        return fallbackSupplierProduct != null
-                ? fallbackSupplierProduct.getBigDecimal("standardLeadTimeDays").intValue()
-                : 0;
+        return fallbackSupplierProduct;
     }
 
     /**

@@ -90,6 +90,13 @@ public final class MrpRuleInForce {
      * Read from the rule of the facility the requirement is for, the destination of a transfer.
      */
     public static final String SETTING_REQUIREMENT_AGGREGATION = "MRS_REQ_AGGR_ENUM";
+    /**
+     * Whether a run honours the planning time fences set on SupplierProduct, Facility and FacilityAssoc ({@link
+     * MrpTimeFence}). Read from the rule of the facility proposing the requirement: the buying facility for a purchase,
+     * the making facility for a production run, the destination for a transfer, whose fence days still come from its
+     * lane. Absent means N, so no fence is honoured until a planner says so.
+     */
+    public static final String SETTING_HONOR_PLAN_FENCE = "MRS_HONOR_PLAN_FENCE";
 
     /** The remainder no source can cover is made or bought at the destination. */
     public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
@@ -127,7 +134,7 @@ public final class MrpRuleInForce {
                 SETTING_DEMAND_PRIORITY, SETTING_DATED_DEMAND_FIRST, SETTING_IDLE_CAPACITY_USE,
                 SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL,
                 SETTING_ALLOW_SUBSTITUTES, SETTING_SUBSTITUTE_KEEPS_MINIMUM, SETTING_SUBSTITUTE_WHOLE_ONLY,
-                SETTING_DEMAND_AGGREGATION, SETTING_REQUIREMENT_AGGREGATION)));
+                SETTING_DEMAND_AGGREGATION, SETTING_REQUIREMENT_AGGREGATION, SETTING_HONOR_PLAN_FENCE)));
     }
 
     /**

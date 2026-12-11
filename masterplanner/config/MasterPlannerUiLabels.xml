@@ -25,6 +25,12 @@
     <property key="ManufacturingMrpAllowSubstitutesYes">
         <value xml:lang="en">Yes: cover a short component from its substitutes' spare stock at this facility</value>
     </property>
+    <property key="ManufacturingMrpHonorPlanFenceNo">
+        <value xml:lang="en">No: propose new supply wherever material and machine time allow</value>
+    </property>
+    <property key="ManufacturingMrpHonorPlanFenceYes">
+        <value xml:lang="en">Yes: propose no new purchase, production run or transfer inside its planning time fence</value>
+    </property>
     <property key="ManufacturingMrpGenerateTransfersNo">
         <value xml:lang="en">No: make or buy every shortfall at this facility</value>
     </property>
@@ -63,6 +69,12 @@
     </property>
     <property key="ManufacturingMrpRuleSubstituteWholeOnlyHelp">
         <value xml:lang="en">Whether a short component's whole need is supplied by one substitute or not substituted at all, rather than by its own stock and several substitutes together. When the rule does not set it, substitutes are combined.</value>
+    </property>
+    <property key="ManufacturingMrpRuleHonorPlanFence">
+        <value xml:lang="en">Honour Planning Time Fences</value>
+    </property>
+    <property key="ManufacturingMrpRuleHonorPlanFenceHelp">
+        <value xml:lang="en">Read by the Constrained mode from the rule of the facility proposing the requirement: the buying facility for a purchase, the making facility for a production run, the destination for a transfer. A purchase then arrives no earlier than the time fence of its supplier's product, a production run starts no earlier than the making facility's production fence, and a transfer ships no earlier than the transfer fence of the lane it ships on; a demand they hold back is Late, with the fence as its reason. Firm supply and stock are never held back. When the rule does not set it, no fence is honoured.</value>
     </property>
     <property key="ManufacturingMrpRuleDemandAggregation">
         <value xml:lang="en">Demand Aggregation</value>
@@ -352,6 +364,9 @@
     <property key="ManufacturingMrpAggregationPeriodsUnusable">
         <value xml:lang="en">${facilityId} not planned: rule ${mrpRuleId} has ${settingEnumId} ${settingValue} with periods ${qualifierValue} in force at ${runDate}; periods must be a whole number of 1 or more, and only MRP_AGGR_DAY or MRP_AGGR_WEEK takes them.</value>
     </property>
+    <property key="ManufacturingMrpTimeFenceNotReadable">
+        <value xml:lang="en">The run could not read the planning time fence of facility ${facilityId}, so its plan cannot be kept: ${errorString}</value>
+    </property>
     <property key="ManufacturingMrpAggregationCalendarNotReadable">
         <value xml:lang="en">The run for facility ${facilityId} could not read its SHIPPING calendar for the aggregation buckets, so its plan cannot be kept: ${errorString}</value>
     </property>
@@ -494,6 +509,9 @@
     <property key="FormFieldTitle_facilityGroupIdTo">
         <value xml:lang="en">Facility Group ID To</value>
     </property>
+    <property key="FormFieldTitle_planFreezeFence">
+        <value xml:lang="en">Plan Freeze Fence (days)</value>
+    </property>
     <property key="MrpFacilityGroupLevel">
         <value xml:lang="en">Facility Group Level</value>
     </property>
@@ -520,6 +538,9 @@
     </property>
     <property key="ProductAddProductFacilityAssoc">
         <value xml:lang="en">Add Product Facility Association</value>
+    </property>
+    <property key="ProductFacilityAssocPlanFreezeFenceTooltip">
+        <value xml:lang="en">The working days from an MRP run's start in which no new transfer may ship from the Facility to the Facility ID To, counted on the Facility's SHIPPING calendar, else in plain days. MRP reads it for this pair, whichever association allowed the transfer, and honours it only in a Constrained run whose destination's planning rule says so. Empty or 0: no fence.</value>
     </property>
     <property key="ProductFacilityAssocSequenceNumTooltip">
         <value xml:lang="en">Lower numbers are tried first; an empty number comes last. MRP transfers on a facility association only when no facility group association leads to its Facility ID To.</value>
@@ -550,6 +571,12 @@
     </property>
     <property key="ProductFacilityGroupDefaultMrpRuleHelp">
         <value xml:lang="en">In a Constrained MRP run of this group, the rule of a member that has no default rule of its own and for which none is picked. Not used when a member is run on its own or with another group.</value>
+    </property>
+    <property key="ProductFacilityPlanFreezeFence">
+        <value xml:lang="en">Production Plan Freeze Fence (days)</value>
+    </property>
+    <property key="ProductFacilityPlanFreezeFenceHelp">
+        <value xml:lang="en">The working days from an MRP run's start in which no new Production Run may start at this facility, counted on its SHIPPING calendar, else its DEFAULT calendar. Honoured only by a Constrained run whose planning rule says so. Empty or 0: no fence.</value>
     </property>
     <property key="ProductProductFacilityAssocSequenceNumTooltip">
         <value xml:lang="en">Lower numbers are tried first; an empty number comes last. For this product, its associations to a Facility ID To replace every other association to that facility.</value>

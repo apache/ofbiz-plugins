@@ -61,9 +61,12 @@ public final class MrpTransferNetwork {
     public record GroupLane(String sourceGroupId, String destinationGroupId, long sequenceNum) { }
     /** A FacilityGroupMember row in force, its sequenceNum ordering the sources a group lane offers. */
     public record Membership(String facilityGroupId, String facilityId, long sequenceNum) { }
-    /** A FacilityAssoc row: the pair's transit, and a lane of its own for a destination no group lane reaches. */
+    /**
+     * A FacilityAssoc row: the pair's transit and transfer time fence (OFBIZ-13900), and a lane of its own for a
+     * destination no group lane reaches.
+     */
     public record FacilityLane(String sourceFacilityId, String destinationFacilityId, Long sequenceNum,
-            BigDecimal transitTime) { }
+            BigDecimal transitTime, Long planFreezeFence) { }
     /** A ProductFacilityAssoc row: a product's own source list at a destination, replacing every other lane. */
     public record ProductLane(String productId, String sourceFacilityId, String destinationFacilityId,
             long sequenceNum) { }
@@ -226,6 +229,15 @@ public final class MrpTransferNetwork {
     public int transitDays(String source, String destination) {
         FacilityLane pair = transitByPair.get(source + "|" + destination);
         return pair == null || pair.transitTime() == null ? 0 : pair.transitTime().intValue();
+    }
+
+    /**
+     * The transfer time fence of the pair in this direction, in working days, whatever lane allowed the transfer, as
+     * {@link #transitDays} is read; null when the pair has no FacilityAssoc row or no fence on it (OFBIZ-13900).
+     */
+    public Long planFreezeFence(String source, String destination) {
+        FacilityLane pair = transitByPair.get(source + "|" + destination);
+        return pair == null ? null : pair.planFreezeFence();
     }
 
     /** The members of a group run, in the order they are planned; empty for a single facility. */
@@ -392,11 +404,13 @@ public final class MrpTransferNetwork {
     /**
      * One FacilityAssoc row as a lane. transitTime is a {@code numeric} field, held as a Long, so it is read with
      * getLong: getBigDecimal would cast it and throw, failing every Constrained run once any lane carries a transit.
+     * planFreezeFence is numeric too.
      */
     static FacilityLane facilityLane(GenericValue lane) {
         Long transitTime = lane.getLong("transitTime");
         return new FacilityLane(lane.getString("facilityId"), lane.getString("facilityIdTo"),
-                lane.getLong("sequenceNum"), transitTime == null ? null : BigDecimal.valueOf(transitTime));
+                lane.getLong("sequenceNum"), transitTime == null ? null : BigDecimal.valueOf(transitTime),
+                lane.getLong("planFreezeFence"));
     }
 
     /** An unnumbered lane or member ranks after every numbered one. */

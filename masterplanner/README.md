@@ -38,9 +38,9 @@ the database at start-up:
 - `data/MasterPlannerSeedData.xml`: its seed data; `data/MasterPlannerDemoData.xml`, its demo data.
 
 What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
-facility's default MRP mode, default planning rule); Facility Group Planning (a group's default planning rule and
-level); Facility Associations and Facility Group Associations (the transfer lanes); Product Planning (a product's
-lanes).
+facility's default MRP mode, default planning rule, production time fence); Facility Group Planning (a group's
+default planning rule and level); Facility Associations and Facility Group Associations (the transfer lanes, with the
+transfer time fence); Product Planning (a product's lanes).
 
 ## Install
 
@@ -71,6 +71,10 @@ lanes).
   one batch, while each demand keeps its own peg.
 - **Requirement aggregation** (OFBIZ-13832): the purchase and transfer requirements of one facility and product are
   merged per day or week across demands. Production run requirements are never merged.
+- **Planning time fences** (OFBIZ-13900): a rule can have a run honour the purchasing fence set on a supplier's
+  product, the production fence set on a facility and the transfer fence set on a facility lane, so no new supply is
+  proposed inside them and a demand they hold back shows Late, with the fence as its reason. Firm supply is never
+  moved.
 
 ## Tests
 

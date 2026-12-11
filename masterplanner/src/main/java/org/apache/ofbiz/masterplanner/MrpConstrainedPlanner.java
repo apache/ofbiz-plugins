@@ -117,6 +117,12 @@ public final class MrpConstrainedPlanner {
     private final List<MrpSubstitution.Use> substitutionUses = new ArrayList<>();
     /** Requirement aggregation, set only when the facility's rule merges requirements; null means none (OFBIZ-13832). */
     private MrpRequirementMerges merges;
+    /** Whether the facility's rule honours the planning time fences ({@link MrpTimeFence}); off means none is read. */
+    private boolean honoursTimeFences;
+    /** The facility's production fence while honoured; null when there is none. */
+    private MrpTimeFence.Fence productionFence;
+    /** The purchasing fence per product, read once per run; a null value means none. */
+    private final Map<String, MrpTimeFence.Fence> purchaseFenceCache = new HashMap<>();
 
     public MrpConstrainedPlanner(Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin,
             MrpMaterialLedger materialLedger, MrpCapacityContext capacityContext, Timestamp referenceDate,
@@ -153,6 +159,19 @@ public final class MrpConstrainedPlanner {
     /** Turns component substitution on for this planner (OFBIZ-13794). */
     public void setSubstitution(MrpSubstitution substitution) {
         this.substitution = substitution;
+    }
+
+    /**
+     * Has this planner honour the planning time fences, as the facility's rule asks: a production run proposed here
+     * starts no earlier than the facility's own production fence, and a purchase proposed here arrives no earlier than
+     * the fence of the supplier whose lead time the run uses. Transfers are fenced by the transfer search, with the
+     * fence of the lane they ship on. Never called when the rule does not honour them, so nothing is read then.
+     *
+     * @param productionFence the facility's production fence, null when it has none
+     */
+    public void honourTimeFences(MrpTimeFence.Fence productionFence) {
+        this.honoursTimeFences = true;
+        this.productionFence = productionFence;
     }
 
     /**
@@ -522,6 +541,16 @@ public final class MrpConstrainedPlanner {
             }
             Timestamp finiteStart = run.schedule.getRequirementStartDate();
             Timestamp finiteCompletion = run.schedule.getCompletionDate();
+            // A production run proposed here starts no earlier than the facility's production fence. The fence is one
+            // more floor, the latest floor wins, and it counts only where it moves the run: one placed at or after the
+            // fence's end is where it would have been without it.
+            if (productionFence != null && productionFence.holdsBack(finiteStart)
+                    && (floor == null || productionFence.end().after(floor))) {
+                floor = productionFence.end();
+                floorSource = "production time fence";
+                floorComponentId = null;
+                floorKind = FloorKind.TIME_FENCE;
+            }
             if (floor != null && finiteStart != null && !floor.after(finiteStart)) {
                 // Not pushed: each operation of this level already starts at or after its parts arrive. The hours
                 // before that are still unusable BY IT, and handing them to the next demand would let a lower-priority
@@ -563,8 +592,11 @@ public final class MrpConstrainedPlanner {
 
                 OrderSchedule rebooked = null;
                 if (runnable.compareTo(BigDecimal.ZERO) > 0) {
+                    // Held to the fence, the whole days before it are not held for this run: no new run may use them,
+                    // so a later demand finds them free, is moved to the fence in its turn, and names the fence too.
                     rebooked = capacityContext.scheduleOrder(
-                            buildTaskLoads(run.node.taskWorkEfforts, runnable), run.neededBy, floor);
+                            buildTaskLoads(run.node.taskWorkEfforts, runnable), run.neededBy, floor,
+                            floorKind != FloorKind.TIME_FENCE);
                     if (rebooked.isHorizonExceeded()) {
                         // Even re-sized, the routing cannot finish inside the fence from its pegged start, so this
                         // level makes nothing. Its capacity has already been handed back by the scheduler.
@@ -736,11 +768,19 @@ public final class MrpConstrainedPlanner {
                             moved.availableDate, moved.late);
                 }
                 supply.add(moved);
-                if (node.transfer.heldBack()) {
+                if (node.transfer.getKind() == MrpTransferSearch.Kind.TRANSFER && node.transfer.getTimeFence() != null
+                        && node.transfer.isLate()) {
+                    // The lane's transfer fence moved the ship date later and made the arrival late: first, as it
+                    // held the need back furthest. A residual keeps its transfer constraint alone: its ship date is
+                    // held to the fence all the same, and its source's own plan dates it again.
+                    MrpConstraint.addOnce(levelConstraints.computeIfAbsent(node.productId, k -> new ArrayList<>()),
+                            MrpConstraint.timeFence(node.productId, node.transfer.getTimeFence().calendarId()));
+                }
+                if (node.transfer.heldBackWithoutFence()) {
                     MrpConstraint.addOnce(levelConstraints.computeIfAbsent(node.productId, k -> new ArrayList<>()),
                             MrpConstraint.transfer(node.productId));
-                    heldByTransfer = true;
                 }
+                heldByTransfer = heldByTransfer || node.transfer.heldBack();
             }
         }
         // The days to ship belong to the demand's own product: ready by the ship date, but after the earlier date
@@ -906,7 +946,8 @@ public final class MrpConstrainedPlanner {
      * before the need, and its own supply on order landing late. A component it was limited by or waited for records
      * its own constraints; only a component that raised nothing here - covered by supply on order that lands late -
      * is recorded on this level, since it has no pegging of its own. A level that waited for a part and was then cut
-     * by its own routing, not by the parts made below, records its own work center or production lead time.
+     * by its own routing, not by the parts made below, records its own work center or production lead time. A level the
+     * facility's production time fence moved later records the fence, first, whether it is then late or short.
      */
     private List<MrpConstraint> runConstraints(ManufacturedRun run, BigDecimal netQuantity, BigDecimal unmet,
             boolean supplyLate, Map<String, String> capReasons) {
@@ -914,6 +955,10 @@ public final class MrpConstrainedPlanner {
         List<MrpConstraint> constraints = new ArrayList<>();
         if (run.pushed && run.floorKind == FloorKind.CHILD_SUPPLY) {
             MrpConstraint.addOnce(constraints, firmSupplyConstraint(run.floorComponentId, true));
+        }
+        if (run.pushed && run.floorKind == FloorKind.TIME_FENCE) {
+            // First, so that among the level's constraints the fence, which held it back furthest, is its main one.
+            MrpConstraint.addOnce(constraints, MrpConstraint.timeFence(productId, productionFence.calendarId()));
         }
         if (unmet.compareTo(BigDecimal.ZERO) > 0) {
             boolean waited = run.pushed && run.unitsFromFloorByAsset != null;
@@ -970,15 +1015,25 @@ public final class MrpConstrainedPlanner {
 
     /**
      * What held a bought level back: one that cannot be had within the horizon - no supplier, or a lead time running
-     * past it - is a material constraint; one that can, but is ordered too late for its need, is late by its lead
-     * time.
+     * past it - is a material constraint, or a time fence constraint where only the supplier's fence runs past it; one
+     * that can, but is ordered too late for its need, is late by its lead time, and by the supplier's time fence where
+     * that moved its arrival later.
      */
     private List<MrpConstraint> purchaseConstraints(PurchaseNeed purchase) {
         List<MrpConstraint> constraints = new ArrayList<>();
         if (purchase.unmetQuantity != null && purchase.unmetQuantity.compareTo(BigDecimal.ZERO) > 0) {
-            constraints.add(MrpConstraint.material(purchase.productId));
+            constraints.add(cutByTimeFence(purchase.productId)
+                    ? MrpConstraint.timeFence(purchase.productId, supplierCalendarId())
+                    : MrpConstraint.material(purchase.productId));
         } else if (purchase.schedule.late) {
-            constraints.add(MrpConstraint.leadTime(purchase.productId, supplierCalendarId()));
+            // The fence first: it brings the goods in later than the lead time alone would. The lead time is recorded
+            // only where it already made them late by itself.
+            if (purchase.schedule.heldBy != null) {
+                constraints.add(MrpConstraint.timeFence(purchase.productId, purchase.schedule.heldBy.calendarId()));
+            }
+            if (purchase.schedule.lateByLeadTime) {
+                constraints.add(MrpConstraint.leadTime(purchase.productId, supplierCalendarId()));
+            }
         }
         return constraints;
     }
@@ -2057,9 +2112,12 @@ public final class MrpConstrainedPlanner {
         }
     }
 
-    /** What a pushed level waited for: a bought part arriving late, a child run finishing late, or a child's supply. */
+    /**
+     * What a pushed level waited for: a bought part arriving late, a child run finishing late, a child's supply, or the
+     * facility's production time fence.
+     */
     private enum FloorKind {
-        LATE_PURCHASE, CHILD_COMPLETION, CHILD_SUPPLY
+        LATE_PURCHASE, CHILD_COMPLETION, CHILD_SUPPLY, TIME_FENCE
     }
 
     /**
@@ -2100,17 +2158,29 @@ public final class MrpConstrainedPlanner {
 
     /**
      * When ordering must start for a purchased item, whether that date is already past, and the date the goods
-     * can therefore actually arrive (the need date when on time; now + lead time when the order is late).
+     * can therefore actually arrive (the need date when on time; now + lead time when the order is late; the end of the
+     * supplier's time fence when that is later still and the rule honours it).
      */
     private static final class PurchaseSchedule {
         private final Timestamp startDate;
         private final boolean late;
         private final Timestamp arrivalDate;
+        /** The supplier's time fence when it moved the arrival later; null when it did not. */
+        private final MrpTimeFence.Fence heldBy;
+        /** Whether the lead time alone already brings the goods in after the need. */
+        private final boolean lateByLeadTime;
 
         private PurchaseSchedule(Timestamp startDate, boolean late, Timestamp arrivalDate) {
+            this(startDate, late, arrivalDate, null, late);
+        }
+
+        private PurchaseSchedule(Timestamp startDate, boolean late, Timestamp arrivalDate, MrpTimeFence.Fence heldBy,
+                boolean lateByLeadTime) {
             this.startDate = startDate;
             this.late = late;
             this.arrivalDate = arrivalDate;
+            this.heldBy = heldBy;
+            this.lateByLeadTime = lateByLeadTime;
         }
     }
 
@@ -2125,13 +2195,18 @@ public final class MrpConstrainedPlanner {
      * <p>The result is clamped to the run's reference date: ordering cannot begin in the past, so a purchase
      * that should already have been placed starts <b>now</b> and is reported <b>late</b>. The caller rolls
      * that lateness up to the demand, exactly as a delayed production run does.</p>
+     *
+     * <p>Where the rule honours the planning time fences, a purchase that would arrive inside the fence of its
+     * supplier arrives at the fence's end instead, Late, ordered its lead time before that and never before now
+     * ({@link MrpTimeFence#purchase}).</p>
      */
     private PurchaseSchedule schedulePurchase(String productId, Timestamp requiredByDate) {
         Timestamp startDate = requiredByDate;
         try {
             int leadTimeDays = supplierLeadTimeDays(productId);
+            GenericValue calendar = supplierCalendar();
             if (leadTimeDays > 0) {
-                startDate = addWorkingDays(supplierCalendar(), startDate, -leadTimeDays);
+                startDate = addWorkingDays(calendar, startDate, -leadTimeDays);
             }
             if (startDate == null) {
                 startDate = requiredByDate;
@@ -2141,10 +2216,13 @@ public final class MrpConstrainedPlanner {
             // the true soonest arrival - NOT the lead span measured around the (far-off) need date, which crosses
             // different weekends and overstates the wait. This is the same value the horizon fence tests against
             // (earliestArrivalIfOrderedNow), so a purchase judged deliverable-in-horizon actually lands in it.
-            if (startDate.before(referenceDate)) {
-                return new PurchaseSchedule(referenceDate, true, earliestArrivalIfOrderedNow(productId));
-            }
-            return new PurchaseSchedule(startDate, false, requiredByDate);
+            boolean late = startDate.before(referenceDate);
+            MrpTimeFence.Purchase purchase = MrpTimeFence.purchase(late ? referenceDate : startDate,
+                    late ? leadTimeArrivalIfOrderedNow(productId) : requiredByDate, late, referenceDate,
+                    purchaseFence(productId),
+                    arrival -> leadTimeDays > 0 ? addWorkingDays(calendar, arrival, -leadTimeDays) : arrival);
+            return new PurchaseSchedule(purchase.startDate(), purchase.late(), purchase.arrivalDate(),
+                    purchase.heldBy(), purchase.lateWithoutFence());
         } catch (GenericEntityException e) {
             Debug.logWarning("Constrained MRP: could not schedule purchase of " + productId + ": " + e.getMessage(), MODULE);
             return new PurchaseSchedule(requiredByDate, false, requiredByDate);
@@ -2172,14 +2250,69 @@ public final class MrpConstrainedPlanner {
      * The soonest a purchase of this product could arrive if ordered now: the supplier lead time walked FORWARD
      * from the run date through the SUPPLIER working-day calendar (weekends/holidays excluded) — the same calendar
      * {@link #schedulePurchase} uses. A flat calendar-day count would understate the wait, so the delay-vs-short
-     * fence would judge a raw deliverable-in-horizon that actually lands beyond it.
+     * fence would judge a raw deliverable-in-horizon that actually lands beyond it. Where the rule honours the planning
+     * time fences, no sooner than the end of the supplier's fence.
      */
     private Timestamp earliestArrivalIfOrderedNow(String productId) throws GenericEntityException {
+        Timestamp arrival = leadTimeArrivalIfOrderedNow(productId);
+        MrpTimeFence.Fence fence = purchaseFence(productId);
+        return fence == null ? arrival : fence.floor(arrival);
+    }
+
+    /** The soonest a purchase of this product could arrive if ordered now, by its supplier's lead time alone. */
+    private Timestamp leadTimeArrivalIfOrderedNow(String productId) throws GenericEntityException {
         int leadTimeDays = supplierLeadTimeDays(productId);
         if (leadTimeDays <= 0) {
             return referenceDate;
         }
         return addWorkingDays(supplierCalendar(), referenceDate, leadTimeDays);
+    }
+
+    /**
+     * Whether a bought product cannot be had within the horizon only because of its supplier's time fence: by its lead
+     * time it would arrive inside the horizon, but the fence ends after it, so what the fence holds back is Short.
+     */
+    private boolean cutByTimeFence(String productId) {
+        try {
+            Timestamp horizonEnd = capacityContext.getHorizonEndDate();
+            return hasSupplier(productId) && !leadTimeArrivalIfOrderedNow(productId).after(horizonEnd)
+                    && earliestArrivalIfOrderedNow(productId).after(horizonEnd);
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Constrained MRP: could not assess procurement of " + productId + ": " + e.getMessage(),
+                    MODULE);
+            return false;
+        }
+    }
+
+    /**
+     * The purchasing time fence of a product while the rule honours the fences, read once per run: the {@code
+     * planFreezeFence} of the SupplierProduct row whose lead time the run uses
+     * ({@link MrpServices#leadTimeSupplierProduct}), else, with no lead time on file, of the main supplier's row, else
+     * of the first, walked through the SUPPLIER calendar as the lead time is. Null when the fences are not honoured, or
+     * none is set.
+     */
+    private MrpTimeFence.Fence purchaseFence(String productId) throws GenericEntityException {
+        if (!honoursTimeFences) {
+            return null;
+        }
+        if (purchaseFenceCache.containsKey(productId)) {
+            return purchaseFenceCache.get(productId);
+        }
+        List<GenericValue> rows = EntityQuery.use(delegator).from("SupplierProduct").where("productId", productId)
+                .orderBy("availableFromDate", "supplierPrefOrderId", "partyId")
+                .filterByDate(referenceDate, "availableFromDate", "availableThruDate").queryList();
+        GenericValue row = MrpServices.leadTimeSupplierProduct(rows);
+        if (row == null) {
+            row = rows.stream().filter(candidate -> MrpServices.MAIN_SUPPLIER_PREF_ORDER_ID.equals(
+                    candidate.getString("supplierPrefOrderId"))).findFirst()
+                    .orElse(UtilValidate.isEmpty(rows) ? null : rows.get(0));
+        }
+        GenericValue calendar = supplierCalendar();
+        MrpTimeFence.Fence fence = row == null ? null : MrpTimeFence.of(row.getLong("planFreezeFence"), calendar,
+                calendar == null ? null : calendar.getString("calendarId"), referenceDate,
+                TechDataServices::addForward);
+        purchaseFenceCache.put(productId, fence);
+        return fence;
     }
 
     /**

@@ -306,6 +306,20 @@ public final class MrpCapacityContext {
      * @param earliestStartDate the date material is available; null means "no material constraint"
      */
     public OrderSchedule scheduleOrder(List<TaskLoad> tasks, Timestamp requiredByDate, Timestamp earliestStartDate) {
+        return scheduleOrder(tasks, requiredByDate, earliestStartDate, true);
+    }
+
+    /**
+     * As {@link #scheduleOrder(List, Timestamp, Timestamp)}, choosing whether the whole days before
+     * {@code earliestStartDate} are held idle in front of the order. They are for an order waiting for its parts, so a
+     * lower-priority order cannot run through its wait; they are not for an order held to a planning time fence, which
+     * no new order may run before either, so a later order finds them free and is held to the fence in its turn. The
+     * part of the start's own day before it is held either way, so no later order is dated over it.
+     *
+     * @param holdDaysBefore whether the whole days before the earliest start are held idle in front of the order
+     */
+    public OrderSchedule scheduleOrder(List<TaskLoad> tasks, Timestamp requiredByDate, Timestamp earliestStartDate,
+            boolean holdDaysBefore) {
         Map<String, Timestamp> starts = new HashMap<>();
         List<Allocation> allocations = new ArrayList<>();
         long dueDiff = dayOffsetOf(requiredByDate.getTime());
@@ -331,7 +345,7 @@ public final class MrpCapacityContext {
         String gatedMember = (earliestStartDate == null) ? null : gatedMemberOf(tasks, earliestOff);
         String gatedWorkEffortId = (gatedMember == null) ? null : firstTracked(tasks).workEffortId;
         List<Allocation> idleAheadOfPeg =
-                reserveTimeAheadOfThePeg(earliestOff, earliestStartDate, gatedMember);
+                reserveTimeAheadOfThePeg(earliestOff, earliestStartDate, gatedMember, holdDaysBefore);
 
         if (feasible) {
             // The moment the step being placed must finish by: the order's due date for the last step, then
@@ -521,7 +535,7 @@ public final class MrpCapacityContext {
         }
         int pegOffset = (int) Math.min(pegDay, (long) horizonDays - 1);
         // Allocations are deliberately kept: the hours are charged to nobody, which is what makes them held.
-        reserveTimeAheadOfThePeg(pegOffset, peg, gatedMemberOf(tasks, pegOffset));
+        reserveTimeAheadOfThePeg(pegOffset, peg, gatedMemberOf(tasks, pegOffset), true);
     }
 
     /**
@@ -545,14 +559,16 @@ public final class MrpCapacityContext {
      *
      * <p>The charge lands in the ordinary consumed counter, so anything reading utilisation off the ledger sees
      * these hours as busy while the machine stands still.</p>
+     *
+     * @param wholeDays whether the whole days before the peg's day are held too, or only the part of that day before it
      */
     private List<Allocation> reserveTimeAheadOfThePeg(int pegDayOffset, Timestamp pegMoment,
-            String gatedMember) {
+            String gatedMember, boolean wholeDays) {
         List<Allocation> reserved = new ArrayList<>();
         if (pegMoment == null || gatedMember == null) {
             return reserved;
         }
-        for (int day = 0; day < pegDayOffset; day++) {
+        for (int day = wholeDays ? 0 : pegDayOffset; day < pegDayOffset; day++) {
             long idle = ledger.usable(gatedMember, day);
             if (idle > 0L) {
                 recordIdleWindow(gatedMember, day, idle);

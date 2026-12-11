@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -298,6 +299,20 @@ public final class MrpConstrainedService {
                         capacity.getHorizonEndDate(), transferSettings.residualToSource(activeRuleId),
                         planner.making());
                 planner.setTransferSearch(transferSearch, stocked);
+            }
+            // Planning time fences, honoured where this facility's rule says so, as the rule stands at the run's
+            // start: its own production fence, the purchasing fence of each supplier it buys from, and the transfer
+            // fence of the lane from each source it draws on. Firm supply, stock and substitutes are never fenced.
+            if (MrpRuleInForce.flagIsSet(delegator, activeRuleId, MrpRuleInForce.SETTING_HONOR_PLAN_FENCE, false,
+                    now)) {
+                MrpTimeFence.Fence productionFence = productionFence(delegator, facilityId, now, capacity);
+                planner.honourTimeFences(productionFence);
+                if (transferSearch != null) {
+                    transferSearch.honourTransferFences(transferFences(network, facilityId, shippingLegs, now));
+                }
+                Debug.logInfo("executeConstrainedMrp: facility " + facilityId + " honours the planning time fences"
+                        + (productionFence == null ? "" : ", its production fence ending " + productionFence.end()),
+                        MODULE);
             }
 
             // 1d. Approved production run requirements, booked into capacity and netted as supply.
@@ -1362,14 +1377,78 @@ public final class MrpConstrainedService {
      * @return the calendar to count working days on, or null for plain days
      */
     static String bucketCalendar(String facilityId, Predicate<String> hasWorkingWeek, String... calendarIds) {
+        return calendarWithWorkingWeek(facilityId, "its aggregation buckets are counted in plain days from midnight",
+                hasWorkingWeek, calendarIds);
+    }
+
+    /**
+     * The first of the calendars given that has a working week, as {@link #bucketCalendar} chooses it; null, with a
+     * warning ending as given, when none has.
+     */
+    private static String calendarWithWorkingWeek(String facilityId, String plainDays, Predicate<String> hasWorkingWeek,
+            String... calendarIds) {
         for (String calendarId : calendarIds) {
             if (calendarId != null && hasWorkingWeek.test(calendarId)) {
                 return calendarId;
             }
         }
         Debug.logWarning("executeConstrainedMrp: " + facilityId + " has no SHIPPING or DEFAULT calendar with a working"
-                + " week, so its aggregation buckets are counted in plain days from midnight", MODULE);
+                + " week, so " + plainDays, MODULE);
         return null;
+    }
+
+    /**
+     * The facility's production time fence, counted from the run's start on the calendar its day buckets are counted
+     * on (OFBIZ-13788): its SHIPPING calendar, else its DEFAULT calendar, else plain days. Null when no fence is set.
+     * A facility that cannot be read stops the run, as a plan made without the fence its rule asks for is not one to
+     * keep.
+     */
+    private static MrpTimeFence.Fence productionFence(Delegator delegator, String facilityId, Timestamp now,
+            MrpCapacityContext capacity) {
+        try {
+            Long days = fenceDays(delegator, facilityId);
+            if (!MrpTimeFence.isSet(days)) {
+                return null;
+            }
+            GenericValue shipping = MrpDaysToShip.shippingCalendar(delegator, facilityId, now);
+            String calendarId = calendarWithWorkingWeek(facilityId,
+                    "its production time fence is counted in plain days", capacity::hasWorkingWeek,
+                    shipping == null ? null : shipping.getString("calendarId"), MrpDaysToShip.DEFAULT);
+            GenericValue calendar = calendarId == null ? null : MrpDaysToShip.techDataCalendar(delegator, calendarId);
+            return MrpTimeFence.of(days, calendar, calendarId, now, TechDataServices::addForward);
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "executeConstrainedMrp: could not read the production time fence of " + facilityId,
+                    MODULE);
+            throw new MrpRunFailure("ManufacturingMrpTimeFenceNotReadable",
+                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()));
+        }
+    }
+
+    /**
+     * The transfer time fence of the lane from each source into this destination, as set on its FacilityAssoc row
+     * for the pair whichever lane allowed the transfer, the way its transit time is read; counted from the run's start
+     * on the source's SHIPPING calendar, as its shipping legs are, else in plain days; null for a pair with none. Read
+     * once per source for the run.
+     */
+    private static Function<String, MrpTimeFence.Fence> transferFences(MrpTransferNetwork network,
+            String destination, MrpShippingLegs legs, Timestamp now) {
+        Map<String, MrpTimeFence.Fence> fences = new HashMap<>();
+        return source -> fences.computeIfAbsent(source, s -> {
+            Long days = network.planFreezeFence(s, destination);
+            if (!MrpTimeFence.isSet(days)) {
+                return null;
+            }
+            GenericValue shipping = legs.shippingCalendar(s);
+            return MrpTimeFence.of(days, shipping, shipping == null ? null : shipping.getString("calendarId"), now,
+                    TechDataServices::addForward);
+        });
+    }
+
+    /** The facility's production fence, as set on Edit Facility; null when it is empty or the facility is unknown. */
+    private static Long fenceDays(Delegator delegator, String facilityId) throws GenericEntityException {
+        GenericValue facility = EntityQuery.use(delegator).from("Facility").where("facilityId", facilityId).cache(true)
+                .queryOne();
+        return facility == null ? null : facility.getLong("planFreezeFence");
     }
 
     /** The level that bound a short demand and why, in the planner's language. */
