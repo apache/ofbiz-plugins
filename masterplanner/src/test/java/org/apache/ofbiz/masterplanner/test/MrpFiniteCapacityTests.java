@@ -46,6 +46,7 @@ import org.apache.ofbiz.masterplanner.MrpCapacityLedger;
 import org.apache.ofbiz.masterplanner.MrpCapacityScheduler;
 import org.apache.ofbiz.masterplanner.MrpConstrainedPlanner;
 import org.apache.ofbiz.masterplanner.MrpConstraint;
+import org.apache.ofbiz.masterplanner.MrpDemandBatches;
 import org.apache.ofbiz.masterplanner.MrpMaterialLedger;
 import org.apache.ofbiz.manufacturing.techdata.TechDataServices;
 import org.apache.ofbiz.service.ServiceUtil;
@@ -2976,6 +2977,49 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
     }
 
     /**
+     * Each member of a batch late only because a part bought for the batch lands late names the part's lead time on
+     * its own peg at the finished good, not as the primary one, as a demand planned alone does (ruling 8, amended
+     * 2026-11-16).
+     */
+    @Test
+    @Order(51)
+    public void testEachLateMemberOfABatchNamesTheLatePartOnItsOwnPeg() throws Exception {
+        Timestamp now = UtilDateTime.nowTimestamp();
+        Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 4);
+        createTestAssembly(null);
+        try {
+            useOwnRoutingWithAFinishingStep("AMC", 60L * 60000L);
+            addSlowSupplierRaw(new BigDecimal("5"));
+            MrpMaterialLedger material = seedRawsPlentiful(TEST_ASSEMBLY, dueDate, BigDecimal.TEN, TEST_SLOW_RAW);
+            material.register(TEST_SLOW_RAW, BigDecimal.ZERO);
+            MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, NO_OPEN_RUNS, now, 30, null);
+
+            MrpConstrainedPlanner.DemandPlan plan = new MrpConstrainedPlanner(delegator, getDispatcher(),
+                    getUserLogin(), material, capacity, now, FACILITY).planDemand(TEST_ASSEMBLY,
+                    List.of(new MrpDemandBatches.Member(BigDecimal.ONE, dueDate, false),
+                            new MrpDemandBatches.Member(BigDecimal.ONE, new Timestamp(dueDate.getTime() + 3600000L),
+                                    false)), dueDate, false, true);
+
+            List<MrpConstrainedPlanner.PegShare> parts = purchaseFor(plan, TEST_SLOW_RAW).getPegShares();
+            List<MrpConstrainedPlanner.PegShare> own = manufacturedSupplyFor(plan, TEST_ASSEMBLY).getPegShares();
+            assertEquals(2, parts.size(), "a peg per member at the part");
+            assertEquals(2, own.size(), "and at the assembly");
+            for (int member = 0; member < 2; member++) {
+                MrpConstraint main = parts.get(member).getPrimaryConstraint();
+                assertNotNull(main, "the part's lead time is member " + member + "'s main constraint");
+                assertEquals(MrpConstraint.LEAD_TIME, main.reasonEnumId());
+                assertTrue(own.get(member).isLate());
+                assertEquals(List.of(main),
+                        own.get(member).getConstraints(),
+                        "member " + member + "'s own peg names it as well");
+                assertNull(own.get(member).getPrimaryConstraint(), "not as the primary one");
+            }
+        } finally {
+            removeTestAssembly();
+        }
+    }
+
+    /**
      * A level held back by a late part and then cut by its own routing records its own constraint. The part lands
      * inside the horizon, but the assembly's finishing step, ten working days, can no longer end before the fence once
      * it has. Before, a level that waited for a part recorded nothing of its own, so its shortage named no cause: the
@@ -2983,7 +3027,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * which is the demand's main constraint, and the part keeps its lead time.
      */
     @Test
-    @Order(51)
+    @Order(52)
     public void testALevelCutByItsOwnRoutingAfterALatePartNamesItsRouting() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         int leadDays = 18;
@@ -3030,7 +3074,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * reported late, with no constraint anywhere.
      */
     @Test
-    @Order(52)
+    @Order(53)
     public void testALevelIsNotPushedByAPartReadyForTheStepConsumingIt() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = weekdayAheadAt(Calendar.THURSDAY, 10, 48);
@@ -3082,7 +3126,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * other, so both finishing steps start at the same moment.</p>
      */
     @Test
-    @Order(53)
+    @Order(54)
     public void testStepsWithNoMachineRunSideBySide() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = weekdayAheadAt(Calendar.THURSDAY, 10, 48);
@@ -3124,7 +3168,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * later than the one served before it.</p>
      */
     @Test
-    @Order(54)
+    @Order(55)
     public void testBlockedDemandsAreDatedOneAfterAnotherOnTheirMachine() throws Exception {
         // A one-day fence on a Tuesday, when LAM does not work: no deck can be made inside it, so both demands are
         // wholly blocked whatever day the suite runs.
@@ -3163,7 +3207,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * {@code MrpSupplierTermsTests}; this test is about the surplus being carried forward within one run.</p>
      */
     @Test
-    @Order(55)
+    @Order(56)
     public void testMinimumOrderSurplusServesLaterDemandsInTheSameRun() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
