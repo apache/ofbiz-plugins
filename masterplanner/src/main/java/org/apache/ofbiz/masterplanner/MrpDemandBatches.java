@@ -46,7 +46,7 @@ import org.apache.ofbiz.masterplanner.MrpConstrainedService.Demand;
  */
 public final class MrpDemandBatches {
 
-    /** The MRS_DMD_AGGR_ENUM values the engine knows. */
+    /** The aggregation values the engine knows. */
     private static final List<String> KNOWN_PERIODS = UtilMisc.toList(MrpRuleInForce.AGGREGATION_NONE,
             MrpRuleInForce.AGGREGATION_DAY, MrpRuleInForce.AGGREGATION_WEEK);
     /** The fields of a demand's fixed id, in the order they are joined, whatever its type. */
@@ -152,28 +152,30 @@ public final class MrpDemandBatches {
     }
 
     /**
-     * The aggregation a rule's MRS_DMD_AGGR_ENUM row asks for as the run's start finds it, or the failure that stops the
-     * run before anything is wiped: a value the engine does not know, or periods it cannot use, being not a whole
-     * number of 1 or more or beside a value that makes no buckets. A refused setting is never read as what its absence
-     * means, so the planner is told rather than given a plan made under a setting they never chose.
+     * The aggregation a rule's aggregation row asks for as the run's start finds it, or the failure that stops the run
+     * before anything is wiped: a value the engine does not know, or periods it cannot use, being not a whole number
+     * of 1 or more or beside a value that makes no buckets. A refused setting is never read as what its absence means,
+     * so the planner is told rather than given a plan made under a setting they never chose. Demands (OFBIZ-13788)
+     * and requirements (OFBIZ-13832) are aggregated each by a setting of its own, read and refused alike.
      *
-     * @param period the MRS_DMD_AGGR_ENUM value in force, null when absent
+     * @param settingEnumId the aggregation setting, MRS_DMD_AGGR_ENUM or MRS_REQ_AGGR_ENUM
+     * @param period the setting's value in force, null when absent
      * @param periods the row's qualifierValue, its number of periods; null when it has none, which means 1
-     * @throws MrpRunFailure naming the facility, the rule and the values
+     * @throws MrpRunFailure naming the facility, the rule, the setting and the values
      */
-    public static Aggregation aggregationOf(String facilityId, String mrpRuleId, Timestamp runDate, String period,
-            String periods) {
+    public static Aggregation aggregationOf(String settingEnumId, String facilityId, String mrpRuleId,
+            Timestamp runDate, String period, String periods) {
         if (period != null && !KNOWN_PERIODS.contains(period)) {
             throw new MrpRunFailure("ManufacturingMrpAggregationValueUnknown", UtilMisc.toMap("facilityId", facilityId,
-                    "mrpRuleId", mrpRuleId, "runDate", runDate,
-                    "settingEnumId", MrpRuleInForce.SETTING_DEMAND_AGGREGATION, "settingValue", period));
+                    "mrpRuleId", mrpRuleId, "runDate", runDate, "settingEnumId", settingEnumId,
+                    "settingValue", period));
         }
         boolean bucketed = period != null && !MrpRuleInForce.AGGREGATION_NONE.equals(period);
         Integer count = periods == null ? Integer.valueOf(1) : MrpRuleInForce.aggregationPeriodsOf(periods);
         if (count == null || periods != null && !bucketed) {
             throw new MrpRunFailure("ManufacturingMrpAggregationPeriodsUnusable", UtilMisc.toMap("facilityId",
-                    facilityId, "mrpRuleId", mrpRuleId, "runDate", runDate, "settingValue", period,
-                    "qualifierValue", periods));
+                    facilityId, "mrpRuleId", mrpRuleId, "runDate", runDate, "settingEnumId", settingEnumId,
+                    "settingValue", period, "qualifierValue", periods));
         }
         return bucketed ? new Aggregation(period, count) : Aggregation.NONE;
     }

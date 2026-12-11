@@ -115,6 +115,8 @@ public final class MrpConstrainedPlanner {
     private MrpSubstitution substitution;
     /** The substitutions made since the service last took them, for its events and messages. */
     private final List<MrpSubstitution.Use> substitutionUses = new ArrayList<>();
+    /** Requirement aggregation, set only when the facility's rule merges requirements; null means none (OFBIZ-13832). */
+    private MrpRequirementMerges merges;
 
     public MrpConstrainedPlanner(Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin,
             MrpMaterialLedger materialLedger, MrpCapacityContext capacityContext, Timestamp referenceDate,
@@ -135,6 +137,16 @@ public final class MrpConstrainedPlanner {
      */
     public void setTransferSearch(MrpTransferSearch transferSearch, Set<String> stockedProducts) {
         this.transferSearch = transferSearch;
+        this.stockedProducts = stockedProducts;
+    }
+
+    /**
+     * Turns requirement aggregation on for this planner (OFBIZ-13832): the purchase and transfer requirements it
+     * proposes for the products the facility stocks join the run's merged ones. A product it does not stock raises no
+     * requirement here, so it is never merged.
+     */
+    public void setRequirementMerges(MrpRequirementMerges merges, Set<String> stockedProducts) {
+        this.merges = merges;
         this.stockedProducts = stockedProducts;
     }
 
@@ -336,6 +348,7 @@ public final class MrpConstrainedPlanner {
             // already coming is not made or bought twice. Capped by this level's demand, not by what it could make:
             // consuming supply that already exists needs no capacity. A receipt landing after this level would like
             // to start still counts; the consuming level is pushed out to it below and flagged.
+            BigDecimal onHandBefore = materialLedger.available(node.productId);
             BigDecimal consumeStock = materialLedger.availableWithFirmSupply(node.productId)
                     .min(node.dependentDemand);
             if (consumeStock.compareTo(BigDecimal.ZERO) > 0) {
@@ -415,6 +428,12 @@ public final class MrpConstrainedPlanner {
                     recordComponentNeedDates(node, needStarts, earliest(needStarts, nodeDueDate), childrenByParent,
                             neededBy);
                 }
+            } else if (merges != null && stockedProducts.contains(node.productId)) {
+                // Allocation takes stock on hand first, and only stock on hand can hold a merged requirement's spare.
+                PurchaseNeed part = mergedPurchase(node, consumeStock.min(onHandBefore), nodeDueDate);
+                if (part != null) {
+                    purchases.add(part);
+                }
             } else {
                 // Raise a purchase requirement for the raw's unmet requirement (its own demand minus the stock
                 // available before this order). The demand is this level's dependent demand, exploded from what its
@@ -441,7 +460,9 @@ public final class MrpConstrainedPlanner {
         // that consume it, not the whole tree.
         Map<String, Timestamp> lateArrivalByComponent = new HashMap<>();
         for (PurchaseNeed purchase : purchases) {
-            purchase.schedule = schedulePurchase(purchase.productId, purchase.neededBy);
+            if (purchase.schedule == null) {
+                purchase.schedule = schedulePurchase(purchase.productId, purchase.neededBy);
+            }
             late = late || purchase.schedule.late;
             // A late arrival delays the level that needs it, but only when the goods can arrive inside the window.
             // Material that cannot has already capped the quantity (producibleByNode); flooring on its arrival as
@@ -676,6 +697,7 @@ public final class MrpConstrainedPlanner {
             bought.unmetQuantity = purchase.unmetQuantity;
             PlanNode purchaseNode = nodesByProduct.get(purchase.productId);
             bought.parentProductId = purchaseNode == null ? null : purchaseNode.parentProductId;
+            bought.merged = purchase.merged;
             supply.add(bought);
         }
 
@@ -706,6 +728,13 @@ public final class MrpConstrainedPlanner {
             if (node.transfer != null) {
                 SupplyOrder moved = SupplyOrder.transfer(node.productId, node.transfer);
                 moved.parentProductId = node.parentProductId;
+                if (merges != null && moved.availableDate != null) {
+                    // A transfer adds its own quantity, as no lot applies to it, and leaves no spare to take.
+                    moved.merged = merges.find(MrpRequirementMerges.TRANSFER, node.productId, moved.availableDate,
+                            moved.facilityIdFrom, moved.residual, true);
+                    moved.merged.add(moved.requirementQuantity, moved.requirementQuantity, null, moved.startDate,
+                            moved.availableDate, moved.late);
+                }
                 supply.add(moved);
                 if (node.transfer.heldBack()) {
                     MrpConstraint.addOnce(levelConstraints.computeIfAbsent(node.productId, k -> new ArrayList<>()),
@@ -2058,6 +2087,8 @@ public final class MrpConstrainedPlanner {
         private PurchaseSchedule schedule;
         /** What cannot be bought within the horizon, once the plan knows. */
         private BigDecimal unmetQuantity;
+        /** The merged requirement this purchase is a part of; null when it is a requirement of its own. */
+        private MrpRequirementMerges.Merged merged;
 
         private PurchaseNeed(String productId, BigDecimal quantity, Timestamp neededBy, BigDecimal shortfall) {
             this.productId = productId;
@@ -2262,6 +2293,36 @@ public final class MrpConstrainedPlanner {
                     + quantity + " for the minimum lot, the supplier minimum order quantity or its multiple", MODULE);
         }
         return quantity;
+    }
+
+    /**
+     * A purchase level's part of the merged purchase requirement of its product and bucket (OFBIZ-13832), or null when
+     * the level needs nothing bought and took nothing of a merged requirement's spare. The level first takes what is
+     * still spare in the requirement of its bucket, which it drew as stock and which goes on its peg; only what it
+     * still needs is added, and the lot applies to the merged total. What the lot adds over the shortfall is stock for
+     * later demands, handed to the ledger as a purchase of its own hands it. The bucket is that of the date the part's
+     * own requirement would carry, its arrival.
+     *
+     * @param fromOnHand what the level drew from stock on hand, which may be the merged requirement's spare
+     * @param neededBy when the operation consuming the level needs it
+     */
+    private PurchaseNeed mergedPurchase(PlanNode node, BigDecimal fromOnHand, Timestamp neededBy) {
+        BigDecimal shortfall = node.dependentDemand.subtract(node.availableBefore).max(BigDecimal.ZERO);
+        PurchaseSchedule schedule = schedulePurchase(node.productId, neededBy);
+        MrpRequirementMerges.Merged merged = merges.find(MrpRequirementMerges.PURCHASE, node.productId,
+                schedule.arrivalDate, null, false, shortfall.signum() > 0);
+        BigDecimal fromSpare = merged == null ? BigDecimal.ZERO : merged.takeSpare(fromOnHand);
+        if (merged == null || shortfall.signum() <= 0 && fromSpare.signum() <= 0) {
+            return null;
+        }
+        BigDecimal ownLot = merged.getQuantity().signum() == 0 ? purchaseQuantity(node.productId, shortfall) : null;
+        BigDecimal added = merged.add(shortfall, ownLot, supplierOrderQtyIncrements(node.productId), schedule.startDate,
+                schedule.arrivalDate, schedule.startDate.before(referenceDate));
+        materialLedger.credit(node.productId, added.subtract(shortfall));
+        PurchaseNeed part = new PurchaseNeed(node.productId, added, neededBy, fromSpare.add(shortfall));
+        part.schedule = schedule;
+        part.merged = merged;
+        return part;
     }
 
     /**
@@ -2505,6 +2566,8 @@ public final class MrpConstrainedPlanner {
         private boolean transfer;
         private boolean residual;
         private String facilityIdFrom;
+        /** The merged requirement this line is a part of; null when it is a requirement of its own (OFBIZ-13832). */
+        private MrpRequirementMerges.Merged merged;
 
         private SupplyOrder(String productId, BigDecimal quantity, boolean manufactured, Timestamp startDate, boolean late) {
             this.productId = productId;
@@ -2554,6 +2617,14 @@ public final class MrpConstrainedPlanner {
         /** The source facility of a transfer; null for anything made or bought here. */
         public String getFacilityIdFrom() {
             return facilityIdFrom;
+        }
+
+        /**
+         * The merged requirement this line is a part of, which the run writes once, with a single receipt, when the
+         * facility is planned; null when the line is a requirement of its own (OFBIZ-13832).
+         */
+        public MrpRequirementMerges.Merged getMerged() {
+            return merged;
         }
 
         public String getProductId() {

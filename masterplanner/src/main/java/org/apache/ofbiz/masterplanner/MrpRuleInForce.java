@@ -83,6 +83,13 @@ public final class MrpRuleInForce {
      * more, and empty means 1.
      */
     public static final String SETTING_DEMAND_AGGREGATION = "MRS_DMD_AGGR_ENUM";
+    /**
+     * Whether the purchase and transfer requirements a run proposes for one product in the same bucket of their
+     * required-by date are merged into one, and whether a bucket is a working day or a calendar week (OFBIZ-13832),
+     * with the values and the {@code qualifierValue} of {@link #SETTING_DEMAND_AGGREGATION}, and independent of it.
+     * Read from the rule of the facility the requirement is for, the destination of a transfer.
+     */
+    public static final String SETTING_REQUIREMENT_AGGREGATION = "MRS_REQ_AGGR_ENUM";
 
     /** The remainder no source can cover is made or bought at the destination. */
     public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
@@ -120,7 +127,7 @@ public final class MrpRuleInForce {
                 SETTING_DEMAND_PRIORITY, SETTING_DATED_DEMAND_FIRST, SETTING_IDLE_CAPACITY_USE,
                 SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL,
                 SETTING_ALLOW_SUBSTITUTES, SETTING_SUBSTITUTE_KEEPS_MINIMUM, SETTING_SUBSTITUTE_WHOLE_ONLY,
-                SETTING_DEMAND_AGGREGATION)));
+                SETTING_DEMAND_AGGREGATION, SETTING_REQUIREMENT_AGGREGATION)));
     }
 
     /**
@@ -147,7 +154,7 @@ public final class MrpRuleInForce {
     }
 
     /**
-     * The number of periods an {@link #SETTING_DEMAND_AGGREGATION} qualifier asks for, or null when it is not a
+     * The number of periods an aggregation setting's qualifier asks for, or null when it is not a
      * whole number of 1 or more. Such a value is refused, on save and when a run starts, never read as another number.
      */
     public static Integer aggregationPeriodsOf(String value) {

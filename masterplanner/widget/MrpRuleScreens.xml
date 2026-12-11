@@ -116,6 +116,9 @@ under the License.
                         <screenlet title="${uiLabelMap.ManufacturingMrpRuleDemandAggregation}">
                             <include-form name="SetMrpRuleDemandAggregation" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>
+                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleRequirementAggregation}">
+                            <include-form name="SetMrpRuleRequirementAggregation" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                        </screenlet>
                         <screenlet name="MrpRuleSettingHistory" title="${uiLabelMap.ManufacturingMrpRuleSettingHistory}" collapsible="true" initially-collapsed="true">
                             <include-grid name="ListMrpRuleSettingHistory" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>

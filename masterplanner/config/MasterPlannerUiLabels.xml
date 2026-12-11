@@ -79,6 +79,15 @@
     <property key="ManufacturingMrpRuleDemandAggregationPeriodsHelp">
         <value xml:lang="en">How many working days, or weeks, one batch may span: a whole number of 1 or more, allowed only with aggregation by day or by week. Empty means one.</value>
     </property>
+    <property key="ManufacturingMrpRuleRequirementAggregation">
+        <value xml:lang="en">Requirement Aggregation</value>
+    </property>
+    <property key="ManufacturingMrpRuleRequirementAggregationHelp">
+        <value xml:lang="en">Whether the purchase requirements this facility proposes for one product whose required-by dates fall in the same working days or weeks are merged into one, and its transfer requirements the same way per source, a residual only with residuals. A merged requirement is dated by its earliest part and keeps a peg for each demand it serves; the supplier's minimum applies once, to the total. Production run requirements never merge. When the rule does not set it, every requirement is proposed on its own.</value>
+    </property>
+    <property key="ManufacturingMrpRuleRequirementAggregationPeriodsHelp">
+        <value xml:lang="en">How many working days, or weeks, the requirements merged into one may span: a whole number of 1 or more, allowed only with aggregation by day or by week. Empty means one.</value>
+    </property>
     <property key="ManufacturingMrpRuleTransferKeepsMinimum">
         <value xml:lang="en">Transfers Keep Minimum Stock</value>
     </property>
@@ -341,7 +350,7 @@
         <value xml:lang="en">${facilityId} not planned: rule ${mrpRuleId} has ${settingEnumId} ${settingValue} in force at ${runDate}, which the engine does not know.</value>
     </property>
     <property key="ManufacturingMrpAggregationPeriodsUnusable">
-        <value xml:lang="en">${facilityId} not planned: rule ${mrpRuleId} has MRS_DMD_AGGR_ENUM ${settingValue} with periods ${qualifierValue} in force at ${runDate}; periods must be a whole number of 1 or more, and only MRP_AGGR_DAY or MRP_AGGR_WEEK takes them.</value>
+        <value xml:lang="en">${facilityId} not planned: rule ${mrpRuleId} has ${settingEnumId} ${settingValue} with periods ${qualifierValue} in force at ${runDate}; periods must be a whole number of 1 or more, and only MRP_AGGR_DAY or MRP_AGGR_WEEK takes them.</value>
     </property>
     <property key="ManufacturingMrpAggregationCalendarNotReadable">
         <value xml:lang="en">The run for facility ${facilityId} could not read its SHIPPING calendar for the aggregation buckets, so its plan cannot be kept: ${errorString}</value>

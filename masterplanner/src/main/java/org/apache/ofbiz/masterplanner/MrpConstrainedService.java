@@ -166,10 +166,11 @@ public final class MrpConstrainedService {
             // Demand aggregation (OFBIZ-13788), as the rule stands at the run's start. A value or a number of periods
             // the engine cannot use stops the run here, before anything is wiped, so the previous plan stays; in a
             // Facility Group run the member's failure fails the whole cycle.
-            MrpDemandBatches.Aggregation aggregation = MrpDemandBatches.aggregationOf(facilityId, activeRuleId, now,
-                    MrpRuleInForce.valueOf(delegator, activeRuleId, MrpRuleInForce.SETTING_DEMAND_AGGREGATION, null,
-                            now),
-                    MrpRuleInForce.qualifierOf(delegator, activeRuleId, MrpRuleInForce.SETTING_DEMAND_AGGREGATION, now));
+            MrpDemandBatches.Aggregation aggregation = aggregationInForce(delegator,
+                    MrpRuleInForce.SETTING_DEMAND_AGGREGATION, facilityId, activeRuleId, now);
+            // Requirement aggregation (OFBIZ-13832), read and refused the same way, independent of the demands'.
+            MrpDemandBatches.Aggregation requirementAggregation = aggregationInForce(delegator,
+                    MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION, facilityId, activeRuleId, now);
             // 0. Regenerative, mode-scoped re-initialization: this run replaces the previous Constrained plan for
             // this facility and leaves any Unconstrained plan of record alone. Runs before anything is written so a
             // repeated run refreshes rather than accumulates. A member of a group run clears nothing: the previous
@@ -275,6 +276,13 @@ public final class MrpConstrainedService {
             // against the rest.
             MrpConstrainedPlanner planner = new MrpConstrainedPlanner(delegator, dispatcher, userLogin, material,
                     capacity, now, facilityId);
+            // The purchase and transfer requirements the facility proposes, merged while it plans (OFBIZ-13832).
+            MrpRequirementMerges merges = null;
+            if (requirementAggregation.merges()) {
+                merges = new MrpRequirementMerges(bucketsFor(delegator, facilityId, requirementAggregation, now,
+                        capacity));
+                planner.setRequirementMerges(merges, stocked);
+            }
 
             // The legs of a transfer out of a source, read lazily: the search walks them at a destination, and this
             // facility walks its own when it plans a transfer requirement it is the source of.
@@ -360,7 +368,7 @@ public final class MrpConstrainedService {
             // The sorted demands grouped into batches, whatever their rank, each where its most urgent member was, so
             // merging never delays the higher-ranked demand. Without aggregation every demand is a batch of one.
             List<MrpDemandBatches.Batch> batches = MrpDemandBatches.group(demands,
-                    aggregation.merges() ? bucketsFor(delegator, facilityId, aggregation, now, demands, capacity) : null,
+                    aggregation.merges() ? bucketsFor(delegator, facilityId, aggregation, now, capacity) : null,
                     ladder::rankOf, now, residualJoins);
             if (aggregation.merges()) {
                 Debug.logInfo("executeConstrainedMrp: aggregated " + demands.size() + " demand(s) into "
@@ -543,6 +551,10 @@ public final class MrpConstrainedService {
                                 readyToShip(plan, MrpDemandBatches.plannedAt(member, now)), unmetByMember.get(i));
                     }
                 }
+            }
+            if (merges != null) {
+                created += writeMergedRequirements(locale, delegator, dispatcher, userLogin, facilityId, merges,
+                        pegging, mrpId, activeRuleId, runFacilityGroupId, msgResult, timer);
             }
             try {
                 writePegging(delegator, pegging);
@@ -1308,10 +1320,10 @@ public final class MrpConstrainedService {
      * run goes ahead even when the SHIPPING calendar cannot be read; only a day run fails on that.</p>
      */
     private static MrpBatchBuckets bucketsFor(Delegator delegator, String facilityId,
-            MrpDemandBatches.Aggregation aggregation, Timestamp now, List<Demand> demands, MrpCapacityContext capacity) {
+            MrpDemandBatches.Aggregation aggregation, Timestamp now, MrpCapacityContext capacity) {
         if (aggregation.byWeek()) {
             // Before any calendar is read, so an unreadable one cannot stop a week run.
-            return new MrpBatchBuckets(true, aggregation.periods(), now, null, null, Locale.getDefault());
+            return new MrpBatchBuckets(true, aggregation.periods(), now, null, Locale.getDefault());
         }
         GenericValue calendar;
         try {
@@ -1323,11 +1335,19 @@ public final class MrpConstrainedService {
         }
         String calendarId = bucketCalendar(facilityId, capacity::hasWorkingWeek,
                 calendar == null ? null : calendar.getString("calendarId"), MrpDaysToShip.DEFAULT);
-        // Every demand due after the horizon has been taken out already, so the days are read to the horizon at most.
-        Timestamp lastDue = demands.stream().map(MrpConstrainedService::horizonDate).filter(Objects::nonNull)
-                .max(Comparator.naturalOrder()).orElse(now);
-        return new MrpBatchBuckets(false, aggregation.periods(), now, lastDue,
+        return new MrpBatchBuckets(false, aggregation.periods(), now,
                 calendarId == null ? null : day -> capacity.worksOn(calendarId, day), Locale.getDefault());
+    }
+
+    /**
+     * The aggregation an aggregation setting of the rule asks for at the run's start, or the failure that stops the run
+     * before anything is wiped ({@link MrpDemandBatches#aggregationOf}).
+     */
+    private static MrpDemandBatches.Aggregation aggregationInForce(Delegator delegator, String settingEnumId,
+            String facilityId, String mrpRuleId, Timestamp now) {
+        return MrpDemandBatches.aggregationOf(settingEnumId, facilityId, mrpRuleId, now,
+                MrpRuleInForce.valueOf(delegator, mrpRuleId, settingEnumId, null, now),
+                MrpRuleInForce.qualifierOf(delegator, mrpRuleId, settingEnumId, now));
     }
 
     /**
@@ -2216,6 +2236,12 @@ public final class MrpConstrainedService {
         int count = 0;
         Map<String, String> requirementIdByProduct = new HashMap<>();
         for (SupplyOrder so : plan.getSupplyOrders()) {
+            if (so.getMerged() != null) {
+                // A part of a requirement merged across demands (OFBIZ-13832): its pegging names the merged one, which
+                // is written, with its one receipt, once the facility is planned.
+                requirementIdByProduct.put(so.getProductId(), so.getMerged().getPlaceholderId());
+                continue;
+            }
             // Write a requirement whenever this level HAS a requirement, even if the fence means none of it can be
             // covered this run: that row is the shortage exception (quantity = requirement, unmetQuantity = all of
             // it). Judging by the schedulable quantity instead would silently drop the exception.
@@ -2229,8 +2255,8 @@ public final class MrpConstrainedService {
             String requirementId = null;
             if (stocked.contains(so.getProductId())) {
                 timer.mark(PhaseTimer.PERSIST);
-                requirementId = createRequirement(locale, dispatcher, userLogin, facilityId, requiredByDate, so,
-                        mrpRuleId, facilityGroupId);
+                requirementId = createRequirement(locale, dispatcher, userLogin, facilityId,
+                        requirementFields(so, requiredByDate), mrpRuleId, facilityGroupId);
                 timer.mark(PhaseTimer.REQUIREMENTS);
             } else {
                 recordNotStocked(delegator, mrpId, so.getProductId(), facilityId, now);
@@ -2293,28 +2319,78 @@ public final class MrpConstrainedService {
         }
     }
 
-    private static String createRequirement(Locale locale, LocalDispatcher dispatcher, GenericValue userLogin,
-            String facilityId, Timestamp requiredByDate, SupplyOrder so, String mrpRuleId, String facilityGroupId) {
-        // The run is already permitted: its requirements are written by the system user, as stock MRP's are.
-        Map<String, Object> params = UtilMisc.toMap("userLogin",
-                MrpRequirementServices.systemUserLogin(dispatcher.getDelegator()));
-        params.put("productId", so.getProductId());
-        params.put("facilityId", facilityId);
-        // A draft in a group run, until the run has planned every member and publishes the whole plan.
-        params.put("statusId", MrpDraftPlan.proposalStatus(facilityGroupId));
-        params.put("requirementTypeId", so.isManufactured() ? "INTERNAL_REQUIREMENT" : "PRODUCT_REQUIREMENT");
+    /**
+     * Writes the requirements merged across demands (OFBIZ-13832), each once with one proposed receipt for its whole
+     * quantity on its date, and puts the pegging rows of their parts on them.
+     *
+     * @return how many were written
+     */
+    private static int writeMergedRequirements(Locale locale, Delegator delegator, LocalDispatcher dispatcher,
+            GenericValue userLogin, String facilityId, MrpRequirementMerges merges, List<GenericValue> pegging,
+            String mrpId, String mrpRuleId, String facilityGroupId, List<Object> msgResult, PhaseTimer timer) {
+        int count = 0;
+        Map<String, String> requirementIdByPlaceholder = new HashMap<>();
+        for (MrpRequirementMerges.Merged merged : merges.requirements()) {
+            timer.mark(PhaseTimer.PERSIST);
+            String requirementId = createRequirement(locale, dispatcher, userLogin, facilityId, merged.fields(),
+                    mrpRuleId, facilityGroupId);
+            timer.mark(PhaseTimer.REQUIREMENTS);
+            requirementIdByPlaceholder.put(merged.getPlaceholderId(), requirementId);
+            if (requirementId == null) {
+                continue;
+            }
+            count++;
+            recordMrpEvent(locale, delegator, mrpId, merged.getProductId(), merged.getRequiredByDate(),
+                    merged.isTransfer() ? "PROP_TRANSFER_RECP" : "PROP_PUR_O_RECP", merged.getQuantity(), facilityId,
+                    merged.getFacilityIdFrom(), "*" + requirementId + " (" + merged.getStartDate() + ")*",
+                    merged.isLate(), msgResult);
+        }
+        MrpPegging.placeOnRequirements(pegging, requirementIdByPlaceholder);
+        return count;
+    }
+
+    /** The fields of the requirement a supply line raises, the ones every requirement of the run shares aside. */
+    private static Map<String, Object> requirementFields(SupplyOrder so, Timestamp requiredByDate) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("productId", so.getProductId());
+        fields.put("requirementTypeId", so.isManufactured() ? "INTERNAL_REQUIREMENT" : "PRODUCT_REQUIREMENT");
         // The order quantity is this level's NET requirement (demand less on-hand), as classic MRP nets before
         // proposing an order, raised to the lot it is made or bought in. Capacity never shrinks it - it raises an
         // exception on the pegging instead. Storing only the producible amount would hide the size of the true
         // requirement.
-        params.put("quantity", so.getRequirementQuantity() != null ? so.getRequirementQuantity() : so.getQuantity());
+        fields.put("quantity", so.getRequirementQuantity() != null ? so.getRequirementQuantity() : so.getQuantity());
         // requiredByDate carries the CONSTRAINED plan's answer - when this supply can actually be available -
         // so a delayed order shows its delayed date. When each demand it serves needed it, and whether it is late
         // for that demand, is on its pegging.
-        params.put("requiredByDate", so.getAvailableDate() != null ? so.getAvailableDate() : requiredByDate);
+        fields.put("requiredByDate", so.getAvailableDate() != null ? so.getAvailableDate() : requiredByDate);
         if (so.getStartDate() != null) {
-            params.put("requirementStartDate", so.getStartDate());
+            fields.put("requirementStartDate", so.getStartDate());
         }
+        // A transfer overrides the type and both dates set above for what is made or bought here.
+        if (so.isTransfer()) {
+            // The requirement is for the destination (facilityId), from its source, dated as OFBIZ-13462 dates
+            // every requirement: started on the ship date, required by the achievable arrival - the ship date walked
+            // forward by the source's days-to-ship and the pair's transit. The need date - now for an overdue or
+            // undated demand - and whether it arrives late for it are on its pegging. A residual asks its source to
+            // plan the whole quantity, Short on its pegging; its source re-dates it once planned.
+            fields.put("requirementTypeId", "TRANSFER_REQUIREMENT");
+            fields.put("facilityIdFrom", so.getFacilityIdFrom());
+            fields.put("isXferResidual", so.isResidual() ? "Y" : "N");
+            fields.put("requirementStartDate", so.getStartDate());
+            fields.put("requiredByDate", so.getAvailableDate());
+        }
+        return fields;
+    }
+
+    private static String createRequirement(Locale locale, LocalDispatcher dispatcher, GenericValue userLogin,
+            String facilityId, Map<String, Object> fields, String mrpRuleId, String facilityGroupId) {
+        // The run is already permitted: its requirements are written by the system user, as stock MRP's are.
+        Map<String, Object> params = UtilMisc.toMap("userLogin",
+                MrpRequirementServices.systemUserLogin(dispatcher.getDelegator()));
+        params.putAll(fields);
+        params.put("facilityId", facilityId);
+        // A draft in a group run, until the run has planned every member and publishes the whole plan.
+        params.put("statusId", MrpDraftPlan.proposalStatus(facilityGroupId));
         params.put("description", UtilProperties.getMessage(RESOURCE,
                 "ManufacturingMrpConstrainedRequirementDescription", locale));
         // Everything below goes in on the one create, rather than being read back and stored a second time: the
@@ -2329,21 +2405,6 @@ public final class MrpConstrainedService {
         // And the group run it was proposed in, when there was one, so a group run's requirements are found together
         // whichever member they were planned for.
         params.put("facilityGroupId", facilityGroupId);
-
-        // Last, so these are the values the row is created with: a transfer overrides the type and both dates the
-        // lines above set for what is made or bought here.
-        if (so.isTransfer()) {
-            // The requirement is for the destination (facilityId), from its source, dated as OFBIZ-13462 dates
-            // every requirement: started on the ship date, required by the achievable arrival - the ship date walked
-            // forward by the source's days-to-ship and the pair's transit. The need date - now for an overdue or
-            // undated demand - and whether it arrives late for it are on its pegging. A residual asks its source to
-            // plan the whole quantity, Short on its pegging; its source re-dates it once planned.
-            params.put("requirementTypeId", "TRANSFER_REQUIREMENT");
-            params.put("facilityIdFrom", so.getFacilityIdFrom());
-            params.put("isXferResidual", so.isResidual() ? "Y" : "N");
-            params.put("requirementStartDate", so.getStartDate());
-            params.put("requiredByDate", so.getAvailableDate());
-        }
         try {
             Map<String, Object> out = dispatcher.runSync("createMrpRequirement", params);
             if (ServiceUtil.isError(out)) {
@@ -2352,7 +2413,8 @@ public final class MrpConstrainedService {
             }
             return (String) out.get("requirementId");
         } catch (GenericServiceException e) {
-            Debug.logError(e, "Error creating constrained requirement for " + so.getProductId() + ": " + e.getMessage(), MODULE);
+            Debug.logError(e, "Error creating constrained requirement for " + fields.get("productId") + ": "
+                    + e.getMessage(), MODULE);
             return null;
         }
     }

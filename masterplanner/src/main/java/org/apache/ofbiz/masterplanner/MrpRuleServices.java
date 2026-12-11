@@ -55,13 +55,17 @@ public final class MrpRuleServices {
     private static final Map<String, String> VOCABULARY = UtilMisc.toMap(
             MrpRuleInForce.SETTING_IDLE_CAPACITY_USE, "MRP_IDLE_CAPC_USE",
             MrpRuleInForce.SETTING_TRANSFER_RESIDUAL, "MRP_XFER_RESIDUAL",
-            MrpRuleInForce.SETTING_DEMAND_AGGREGATION, "MRP_AGGR_PERIOD");
+            MrpRuleInForce.SETTING_DEMAND_AGGREGATION, "MRP_AGGR_PERIOD",
+            MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION, "MRP_AGGR_PERIOD");
     /** Settings taking a plain Y or N. */
     private static final List<String> FLAG_SETTINGS = UtilMisc.toList(MrpRuleInForce.SETTING_DATED_DEMAND_FIRST,
             MrpRuleInForce.SETTING_GENERATE_TRANSFERS, MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM,
             MrpRuleInForce.SETTING_ALLOW_SUBSTITUTES, MrpRuleInForce.SETTING_SUBSTITUTE_KEEPS_MINIMUM,
             MrpRuleInForce.SETTING_SUBSTITUTE_WHOLE_ONLY);
-    /** The MRS_DMD_AGGR_ENUM values that make buckets, and so the only ones taking a number of periods. */
+    /** The aggregation settings, demands (OFBIZ-13788) and requirements (OFBIZ-13832): the only ones taking a qualifier. */
+    private static final List<String> AGGREGATION_SETTINGS = UtilMisc.toList(MrpRuleInForce.SETTING_DEMAND_AGGREGATION,
+            MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION);
+    /** The aggregation values that make buckets, and so the only ones taking a number of periods. */
     private static final List<String> BUCKETED = UtilMisc.toList(MrpRuleInForce.AGGREGATION_DAY,
             MrpRuleInForce.AGGREGATION_WEEK);
 
@@ -354,8 +358,7 @@ public final class MrpRuleServices {
             }
             if (qualifierValue != null) {
                 // Stored beside a value that reads none, a qualifier would never be read.
-                if (!MrpRuleInForce.SETTING_DEMAND_AGGREGATION.equals(settingEnumId)
-                        || !BUCKETED.contains(settingValue)) {
+                if (!AGGREGATION_SETTINGS.contains(settingEnumId) || !BUCKETED.contains(settingValue)) {
                     return UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleQualifierNotTaken",
                             UtilMisc.toMap("settingEnumId", settingEnumId, "settingValue", settingValue,
                                     "qualifierValue", qualifierValue), locale);
