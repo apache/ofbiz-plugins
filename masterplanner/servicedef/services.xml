@@ -65,6 +65,10 @@ under the License.
              and neither engine clears anything - the previous plan stays the plan of record until then, and the
              members planned before this one are on file. A group run returns it too, joining its members' headers. -->
         <attribute name="mrpBatchId" type="String" mode="INOUT" optional="true"/>
+        <!-- Y: a simulation (Scenario Planning). Its requirements are REQ_SIMULATED and its header says so for good;
+             it replaces only the earlier simulation of its Facility, mode and rule, never the proposed plan, and
+             nothing plans from it. For a facility group it applies to every member. -->
+        <attribute name="isSimulation" type="String" mode="IN" optional="true"/>
         <!-- The run this plan was written under; a group run writes one per member, on each member's header. -->
         <attribute name="mrpId" type="String" mode="OUT" optional="true"/>
         <!-- For a facility-group run: the rule each named member plans under, keyed by facilityId. A member left
@@ -91,6 +95,9 @@ under the License.
             status after its transaction, by an async ECA, which a regenerative run can overtake.</description>
         <implements service="requirementInterface"/>
         <attribute name="requirementTypeId" type="String" mode="IN" optional="false"/>
+        <!-- Y when the run writing it is a simulation: a facility-group run's draft then gets the status row of a
+             simulated requirement (Scenario Planning). -->
+        <attribute name="isSimulation" type="String" mode="IN" optional="true"/>
         <attribute name="requirementId" type="String" mode="OUT" optional="false"/>
     </service>
     <service name="executeConstrainedMrp" engine="java"
@@ -117,6 +124,10 @@ under the License.
         <attribute name="runFacilityGroupId" type="String" mode="IN" optional="true"/>
         <!-- Set with runFacilityGroupId: the batch of the group run, whose draft the member's plan is. -->
         <attribute name="mrpBatchId" type="String" mode="IN" optional="true"/>
+        <!-- Y: a simulation (Scenario Planning). Its requirements are REQ_SIMULATED and its header says so for good;
+             it replaces only the earlier simulation of its Facility, mode and rule, never the proposed plan, and
+             nothing plans from it. For a facility group it applies to every member. -->
+        <attribute name="isSimulation" type="String" mode="IN" optional="true"/>
         <attribute name="mrpName" type="String" mode="IN" optional="true"/>
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
         <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
@@ -147,6 +158,10 @@ under the License.
         <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
         <attribute name="mrpName" type="String" mode="IN" optional="true"/>
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <!-- Y: a simulation (Scenario Planning). Its requirements are REQ_SIMULATED and its header says so for good;
+             it replaces only the earlier simulation of its Facility, mode and rule, never the proposed plan, and
+             nothing plans from it. For a facility group it applies to every member. -->
+        <attribute name="isSimulation" type="String" mode="IN" optional="true"/>
         <attribute name="mrpBatchId" type="String" mode="OUT" optional="true"/>
         <attribute name="facilitiesPlanned" type="List" mode="OUT" optional="true"/>
         <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
@@ -178,13 +193,38 @@ under the License.
         <!-- Further member runs to remove, whatever their header says. -->
         <attribute name="mrpIds" type="List" mode="IN" optional="true"/>
     </service>
+    <service name="promoteMrpSimulation" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpScenarioServices" invoke="promoteMrpSimulation" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Promote a simulation (Scenario Planning): every requirement of it still simulated is approved, or
+            rejected, through stock updateRequirement, exactly as approving or rejecting it alone would. Nothing is
+            removed, and its run headers still say it was a simulation. A Facility Group simulation is promoted as a
+            whole, by its batch.</description>
+        <permission-service service-name="manufacturingPermissionService" main-action="UPDATE"/>
+        <attribute name="mrpId" type="String" mode="IN" optional="true"/>
+        <attribute name="mrpBatchId" type="String" mode="IN" optional="true"/>
+        <!-- REQ_APPROVED or REQ_REJECTED: a simulated requirement is never proposed. -->
+        <attribute name="statusId" type="String" mode="IN" optional="false"/>
+        <attribute name="requirementCount" type="Long" mode="OUT" optional="true"/>
+    </service>
+    <service name="deleteMrpSimulation" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpScenarioServices" invoke="deleteMrpSimulation" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Delete a simulation (Scenario Planning): its requirements still simulated, with their pegging,
+            status and role rows, and its MRP events. Requirements approved or rejected from it stay, and so do its run
+            headers while any of them is left. A Facility Group simulation is deleted as a whole, by its
+            batch.</description>
+        <permission-service service-name="manufacturingPermissionService" main-action="DELETE"/>
+        <attribute name="mrpId" type="String" mode="IN" optional="true"/>
+        <attribute name="mrpBatchId" type="String" mode="IN" optional="true"/>
+        <attribute name="requirementCount" type="Long" mode="OUT" optional="true"/>
+    </service>
     <service name="initUnconstrainedMrpEvents" engine="java"
             location="org.apache.ofbiz.masterplanner.MrpServices" invoke="initMrpEvents" auth="true">
         <description>Initialize data for the MRP</description>
         <attribute name="mrpId" type="String" mode="IN" optional="false"/>
         <attribute name="facilityId" type="String" mode="IN" optional="false"/>
         <attribute name="manufacturingFacilityId" type="String" mode="IN" optional="false"/>
-        <attribute name="reInitialize" type="Boolean" mode="IN" optional="false"/>
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
         <!-- The demands written into each merged event, kept by name for executeMrp to peg its requirements to. -->
         <attribute name="demandLedger" type="Object" mode="OUT" optional="true"/>

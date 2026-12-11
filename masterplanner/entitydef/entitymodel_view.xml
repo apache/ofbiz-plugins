@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<entitymodel xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/entitymodel.xsd">
+    <title>Views of the MRP plugin</title>
+    <description>Views over stock entities for the plugin's own screens; they add no table.</description>
+    <version>1.0</version>
+
+    <!-- How the demands of each requirement fared, per requirement and the run that proposed it (Scenario Planning):
+         a requirement has no run of its own, while every peg row records the run that wrote it, and all of one
+         requirement's pegs are written by the same run, so this is still one row per requirement. -->
+    <view-entity entity-name="MrpRequirementRunSummary" package-name="org.apache.ofbiz.masterplanner">
+        <member-entity entity-alias="RP" entity-name="RequirementPegging"/>
+        <alias entity-alias="RP" name="requirementId" group-by="true"/>
+        <alias entity-alias="RP" name="mrpId" group-by="true"/>
+        <alias entity-alias="RP" name="isLate" function="max"/>
+        <alias entity-alias="RP" name="isShort" function="max"/>
+        <alias entity-alias="RP" name="unmetQuantity" function="sum"/>
+        <alias entity-alias="RP" name="idealRequiredByDate" function="min"/>
+    </view-entity>
+
+    <!-- A requirement with how its demands fared, the run that proposed it and that run's batch, so Find Requirements
+         can list one run's requirements, e.g. one simulation's, or a whole Facility Group run's, whose members each
+         have a run of their own under one batch. A requirement with no pegging - made by hand, or before pegging
+         existed - is listed with those fields empty. -->
+    <view-entity entity-name="MrpRequirementAndRun" package-name="org.apache.ofbiz.masterplanner">
+        <member-entity entity-alias="R" entity-name="Requirement"/>
+        <member-entity entity-alias="RS" entity-name="MrpRequirementRunSummary"/>
+        <member-entity entity-alias="MR" entity-name="MrpRun"/>
+        <alias-all entity-alias="R"/>
+        <alias entity-alias="RS" name="mrpId"/>
+        <alias entity-alias="RS" name="isLate"/>
+        <alias entity-alias="RS" name="isShort"/>
+        <alias entity-alias="RS" name="unmetQuantity"/>
+        <alias entity-alias="RS" name="idealRequiredByDate"/>
+        <alias entity-alias="MR" name="mrpBatchId"/>
+        <view-link entity-alias="R" rel-entity-alias="RS" rel-optional="true">
+            <key-map field-name="requirementId"/>
+        </view-link>
+        <view-link entity-alias="RS" rel-entity-alias="MR" rel-optional="true">
+            <key-map field-name="mrpId"/>
+        </view-link>
+    </view-entity>
+</entitymodel>

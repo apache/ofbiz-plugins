@@ -35,6 +35,7 @@ the database at start-up:
 
 - `entitydef/entitymodel.xml`: its own entities, and the fields, relations and indexes it adds to stock
   entities with `extend-entity`, under their own names.
+- `entitydef/entitymodel_view.xml`: view entities for its screens.
 - `data/MasterPlannerSeedData.xml`: its seed data; `data/MasterPlannerDemoData.xml`, its demo data.
 
 What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
@@ -75,6 +76,16 @@ transfer time fence); Product Planning (a product's lanes).
   product, the production fence set on a facility and the transfer fence set on a facility lane, so no new supply is
   proposed inside them and a demand they hold back shows Late, with the fence as its reason. Firm supply is never
   moved.
+- **Scenario Planning** (OFBIZ-13918): a facility keeps a plan per mode and planning rule, so plans of other rules stay
+  to be compared. A run ticked Simulation on Run MRP writes its requirements as Simulated, beside the proposed plan,
+  and nothing plans from them; a simulation replaces only the earlier simulation of its facility, mode and rule, and a
+  real run only the earlier proposed plan. A simulated requirement is approved or rejected, one by one or the whole
+  simulation at once from the MRP Log, and never proposed; a simulation can also be deleted. A run's header stays as
+  long as a requirement approved or rejected from it remains, so it can be traced back to its run, and keeps saying
+  whether it was a simulation. Compare Scenarios shows any number of a facility's runs, or of a facility group's group
+  runs, against one picked as the baseline, facility by facility: per demand type how many demands each planned and
+  how many of them are Late or Short, with each demand one by one beneath, then the requirements raised per product.
+  Which plan to act on is the planner's call: nothing warns.
 
 ## Tests
 

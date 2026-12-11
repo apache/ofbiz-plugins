@@ -109,6 +109,8 @@ public final class MrpConstrainedService {
         String runFacilityGroupId = (String) context.get("runFacilityGroupId");
         // The batch of that run: the member's plan is a draft of it until the whole group is planned.
         String mrpBatchId = (String) context.get("mrpBatchId");
+        // A simulation (Scenario Planning): its requirements are simulated and replace only an earlier simulation.
+        boolean simulation = "Y".equals(context.get("isSimulation"));
         List<Object> msgResult = new LinkedList<>();
         // The gaps found on approved transfer requirements, which a member of a group run leaves to the run to write.
         List<Map<String, Object>> approvedTransferGaps = new LinkedList<>();
@@ -179,7 +181,8 @@ public final class MrpConstrainedService {
             // Nothing here reads it - the run reads approved requirements, its own events and this run's drafts.
             String mrpId = delegator.getNextSeqId("MrpEvent");
             if (UtilValidate.isEmpty(mrpBatchId)) {
-                Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, locale);
+                Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, activeRuleId,
+                        simulation, locale);
                 if (ServiceUtil.isError(cleared)) {
                     return cleared;
                 }
@@ -188,7 +191,7 @@ public final class MrpConstrainedService {
             try {
                 MrpRunHeader.write(delegator, mrpId, MrpServices.MODE_CONSTRAINED, facilityId, rule,
                         (String) context.get("mrpName"), horizonDays, (Integer) context.get("defaultYearsOffset"), now,
-                        runFacilityGroupId, mrpBatchId);
+                        runFacilityGroupId, mrpBatchId, simulation);
             } catch (GenericEntityException e) {
                 // A failed write has already marked the whole transaction for rollback, so the plan could not be kept
                 // even if the run went on: stop now, with the reason, rather than fail at commit without one.
@@ -556,8 +559,8 @@ public final class MrpConstrainedService {
                     }
                 }
                 created += persist(locale, delegator, dispatcher, userLogin, facilityId, due, plan, members,
-                        ++planningSequenceNum, pegging, mrpId, activeRuleId, runFacilityGroupId, now, stocked, msgResult,
-                        timer);
+                        ++planningSequenceNum, pegging, mrpId, activeRuleId, runFacilityGroupId, simulation, now,
+                        stocked, msgResult, timer);
                 // Each residual of a batch is re-dated for its own destination, from its own date and shortfall.
                 for (int i = 0; i < members.size(); i++) {
                     Demand member = members.get(i);
@@ -569,7 +572,7 @@ public final class MrpConstrainedService {
             }
             if (merges != null) {
                 created += writeMergedRequirements(locale, delegator, dispatcher, userLogin, facilityId, merges,
-                        pegging, mrpId, activeRuleId, runFacilityGroupId, msgResult, timer);
+                        pegging, mrpId, activeRuleId, runFacilityGroupId, simulation, msgResult, timer);
             }
             try {
                 writePegging(delegator, pegging);
@@ -662,15 +665,20 @@ public final class MrpConstrainedService {
     }
 
     /**
-     * Remove the previous Constrained plan for this facility: its {@code MrpEvent}s and its proposed
-     * {@code Requirement}s (with the child rows the create ECAs add, deleted first so the parent delete cannot
-     * fail a foreign key). Scoped by {@code mrpModeEnumId} so an Unconstrained plan of record is untouched —
-     * the {@code REQ_MRPMODE_IDX} index keeps the requirement lookup on an index range.
+     * Remove the previous Constrained plan of this facility under this rule, of the run's own kind: its
+     * {@code Requirement}s still waiting for the planner (with the child rows the create ECAs add, deleted first so the
+     * parent delete cannot fail a foreign key), and the headers and {@code MrpEvent}s of its runs none of whose
+     * requirements is left. A plan of the facility under another rule stays (Scenario Planning), so does the other
+     * kind's plan under this rule, and so does any Unconstrained plan.
      *
      * <p>A run of one facility calls it before it plans, after removing what an unfinished facility-group run left
      * for the facility ({@link MrpDraftPlan#removeUnfinishedPlans}).</p>
+     *
+     * @param mrpRuleId the rule the run plans under, or null for none
+     * @param simulation whether the run is a simulation, which replaces only the key's simulated requirements
      */
-    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId, Locale locale) {
+    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId, String mrpRuleId,
+            boolean simulation, Locale locale) {
         try {
             MrpDraftPlan.removeUnfinishedPlans(delegator, UtilMisc.toList(facilityId), null);
         } catch (GenericEntityException e) {
@@ -679,35 +687,36 @@ public final class MrpConstrainedService {
                     "ManufacturingMrpConstrainedReInitError",
                     UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
         }
-        return reInitializeConstrainedPlan(delegator, facilityId, UtilMisc.toSet(facilityId), null, locale);
+        return reInitializeConstrainedPlan(delegator,
+                new MrpPlanKey(facilityId, MrpServices.MODE_CONSTRAINED, mrpRuleId), simulation,
+                UtilMisc.toSet(facilityId), null, locale);
     }
 
     /**
-     * As above, saying in the result's {@code msgResult} which requirement of a facility not in {@code replanned} lost
-     * the transfer requirement it was raised for (OFBIZ-7356).
+     * As above, for the plan of one key, saying in the result's {@code msgResult} which requirement of a facility not
+     * in {@code replanned} lost the transfer requirement it was raised for (OFBIZ-7356).
      *
-     * <p>A facility-group run publishing its plan calls it for each Constrained member, with the run's own member runs
-     * in {@code keptMrpIds}: their events stay, and so do the run's draft requirements, as only proposed ones are
-     * removed.</p>
+     * <p>The requirements removed are the key's in the statuses the run replaces
+     * ({@link MrpPlanKey#replacedStatuses}). Then the runs it replaces lose their events, and their headers go too
+     * unless a requirement the planner approved or rejected still names them, so it can be traced back to its run
+     * ({@link MrpRunHeader#replacedRuns}). The facility's events of the mode go except those of a run that stays and
+     * those of {@code keptMrpIds}, so an event of no run at all is cleared, as it always was. A facility-group run
+     * publishing its plan calls it for each Constrained member, with the member's own key and the run's member runs in
+     * {@code keptMrpIds}: their events and headers stay, and so do the run's draft requirements, whose status no run
+     * replaces.</p>
      *
+     * @param simulation whether the run is a simulation
      * @param replanned the facilities the run plans again itself: this one, or every member of a group run
-     * @param keptMrpIds the runs whose events stay, or null to remove every Constrained event of the facility
+     * @param keptMrpIds further runs that stay with their events, or null
      */
-    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId,
+    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, MrpPlanKey key, boolean simulation,
             Set<String> replanned, Collection<String> keptMrpIds, Locale locale) {
+        String facilityId = key.facilityId();
         try {
-            List<GenericValue> events = EntityQuery.use(delegator).from("MrpEvent")
-                    .where("facilityId", facilityId, "mrpModeEnumId", MrpServices.MODE_CONSTRAINED).queryList();
-            if (UtilValidate.isNotEmpty(keptMrpIds)) {
-                events = EntityUtil.filterOutByCondition(events,
-                        EntityCondition.makeCondition("mrpId", EntityOperator.IN, keptMrpIds));
-            }
-            if (UtilValidate.isNotEmpty(events)) {
-                delegator.removeAll(events);
-            }
             List<GenericValue> requirements = EntityQuery.use(delegator).from("Requirement")
-                    .where("facilityId", facilityId, "statusId", "REQ_PROPOSED", "mrpModeEnumId", MrpServices.MODE_CONSTRAINED)
-                    .queryList();
+                    .where(key.requirements(MrpPlanKey.replacedStatuses(simulation))).queryList();
+            Set<String> touchedRuns = MrpRunHeader.runsOf(delegator,
+                    EntityUtil.getFieldListFromEntityList(requirements, "requirementId", true));
             Map<String, Set<String>> removedByRequirement = removePegging(delegator, requirements);
             List<Object> msgResult = new LinkedList<>();
             // A source's plan for a transfer requirement deleted here is the source's own: it is left as it is, and
@@ -729,6 +738,15 @@ public final class MrpConstrainedService {
                 delegator.removeByAnd("RequirementRole", "requirementId", requirementId);
                 requirement.remove();
             }
+            Set<String> replacedRuns = MrpRunHeader.replacedRuns(delegator, key, simulation, touchedRuns, keptMrpIds);
+            EntityCondition ofFacility = EntityCondition.makeCondition(
+                    EntityCondition.makeCondition("facilityId", facilityId),
+                    EntityCondition.makeCondition("mrpModeEnumId", MrpServices.MODE_CONSTRAINED));
+            EntityCondition staying = replacedRuns.isEmpty() ? ofFacility : EntityCondition.makeCondition(ofFacility,
+                    EntityOperator.AND, EntityCondition.makeCondition("mrpId", EntityOperator.NOT_IN, replacedRuns));
+            delegator.removeByCondition("MrpEvent",
+                    MrpRunHeader.eventsWithoutRun(delegator, ofFacility, staying, keptMrpIds));
+            MrpRunHeader.remove(delegator, MrpRunHeader.withoutRequirements(delegator, replacedRuns));
             Map<String, Object> result = ServiceUtil.returnSuccess();
             result.put("msgResult", msgResult);
             return result;
@@ -2310,8 +2328,8 @@ public final class MrpConstrainedService {
      */
     private static int persist(Locale locale, Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin, String facilityId,
             Timestamp requiredByDate, DemandPlan plan, List<Demand> members, long planningSequenceNum,
-            List<GenericValue> pegging, String mrpId, String mrpRuleId, String facilityGroupId, Timestamp now,
-            Set<String> stocked, List<Object> msgResult, PhaseTimer timer) {
+            List<GenericValue> pegging, String mrpId, String mrpRuleId, String facilityGroupId, boolean simulation,
+            Timestamp now, Set<String> stocked, List<Object> msgResult, PhaseTimer timer) {
         int count = 0;
         Map<String, String> requirementIdByProduct = new HashMap<>();
         for (SupplyOrder so : plan.getSupplyOrders()) {
@@ -2335,7 +2353,7 @@ public final class MrpConstrainedService {
             if (stocked.contains(so.getProductId())) {
                 timer.mark(PhaseTimer.PERSIST);
                 requirementId = createRequirement(locale, dispatcher, userLogin, facilityId,
-                        requirementFields(so, requiredByDate), mrpRuleId, facilityGroupId);
+                        requirementFields(so, requiredByDate), mrpRuleId, facilityGroupId, simulation);
                 timer.mark(PhaseTimer.REQUIREMENTS);
             } else {
                 recordNotStocked(delegator, mrpId, so.getProductId(), facilityId, now);
@@ -2406,13 +2424,14 @@ public final class MrpConstrainedService {
      */
     private static int writeMergedRequirements(Locale locale, Delegator delegator, LocalDispatcher dispatcher,
             GenericValue userLogin, String facilityId, MrpRequirementMerges merges, List<GenericValue> pegging,
-            String mrpId, String mrpRuleId, String facilityGroupId, List<Object> msgResult, PhaseTimer timer) {
+            String mrpId, String mrpRuleId, String facilityGroupId, boolean simulation, List<Object> msgResult,
+            PhaseTimer timer) {
         int count = 0;
         Map<String, String> requirementIdByPlaceholder = new HashMap<>();
         for (MrpRequirementMerges.Merged merged : merges.requirements()) {
             timer.mark(PhaseTimer.PERSIST);
             String requirementId = createRequirement(locale, dispatcher, userLogin, facilityId, merged.fields(),
-                    mrpRuleId, facilityGroupId);
+                    mrpRuleId, facilityGroupId, simulation);
             timer.mark(PhaseTimer.REQUIREMENTS);
             requirementIdByPlaceholder.put(merged.getPlaceholderId(), requirementId);
             if (requirementId == null) {
@@ -2462,14 +2481,17 @@ public final class MrpConstrainedService {
     }
 
     private static String createRequirement(Locale locale, LocalDispatcher dispatcher, GenericValue userLogin,
-            String facilityId, Map<String, Object> fields, String mrpRuleId, String facilityGroupId) {
+            String facilityId, Map<String, Object> fields, String mrpRuleId, String facilityGroupId,
+            boolean simulation) {
         // The run is already permitted: its requirements are written by the system user, as stock MRP's are.
         Map<String, Object> params = UtilMisc.toMap("userLogin",
                 MrpRequirementServices.systemUserLogin(dispatcher.getDelegator()));
         params.putAll(fields);
         params.put("facilityId", facilityId);
-        // A draft in a group run, until the run has planned every member and publishes the whole plan.
-        params.put("statusId", MrpDraftPlan.proposalStatus(facilityGroupId));
+        // A draft in a group run, until the run has planned every member and publishes the whole plan; otherwise
+        // proposed, or simulated in a simulation (Scenario Planning).
+        params.put("statusId", MrpDraftPlan.proposalStatus(facilityGroupId, simulation));
+        params.put("isSimulation", simulation ? "Y" : "N");
         params.put("description", UtilProperties.getMessage(RESOURCE,
                 "ManufacturingMrpConstrainedRequirementDescription", locale));
         // Everything below goes in on the one create, rather than being read back and stored a second time: the

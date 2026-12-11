@@ -358,6 +358,144 @@
     <property key="ManufacturingMrpSubstitutesNotReadable">
         <value xml:lang="en">The run for facility ${facilityId} could not read the product substitutes, so its plan cannot be kept: ${errorString}</value>
     </property>
+    <property key="ManufacturingMrpApproveAll">
+        <value xml:lang="en">Approve All</value>
+    </property>
+    <property key="ManufacturingMrpApproveAllConfirm">
+        <value xml:lang="en">Approve every requirement of this simulation still Simulated?</value>
+    </property>
+    <property key="ManufacturingMrpBaseline">
+        <value xml:lang="en">Baseline</value>
+    </property>
+    <property key="ManufacturingMrpCompare">
+        <value xml:lang="en">Compare</value>
+    </property>
+    <property key="ManufacturingMrpCompareScenarios">
+        <value xml:lang="en">Compare Scenarios</value>
+    </property>
+    <property key="ManufacturingMrpComparedWith">
+        <value xml:lang="en">Compare With</value>
+    </property>
+    <property key="ManufacturingMrpComparedWithTooltip">
+        <value xml:lang="en">Pick one or more scenarios, real or simulated, to compare with the baseline; hold Ctrl to pick several.</value>
+    </property>
+    <property key="ManufacturingMrpDeleteSimulationConfirm">
+        <value xml:lang="en">Delete this simulation and its requirements still Simulated?</value>
+    </property>
+    <property key="ManufacturingMrpDemand">
+        <value xml:lang="en">Demand</value>
+    </property>
+    <property key="ManufacturingMrpDiffersFromBaseline">
+        <value xml:lang="en">Differs from Baseline</value>
+    </property>
+    <property key="ManufacturingMrpPrimaryConstraint">
+        <value xml:lang="en">Primary Constraint</value>
+    </property>
+    <property key="ManufacturingMrpRejectAll">
+        <value xml:lang="en">Reject All</value>
+    </property>
+    <property key="ManufacturingMrpRejectAllConfirm">
+        <value xml:lang="en">Reject every requirement of this simulation still Simulated?</value>
+    </property>
+    <property key="ManufacturingMrpRequirementType">
+        <value xml:lang="en">Requirement Type</value>
+    </property>
+    <property key="ManufacturingMrpScenario">
+        <value xml:lang="en">Scenario</value>
+    </property>
+    <property key="ManufacturingMrpScenarioAchievable">
+        <value xml:lang="en">Achievable</value>
+    </property>
+    <property key="ManufacturingMrpScenarioAllDemandTypes">
+        <value xml:lang="en">All Demand Types</value>
+    </property>
+    <property key="ManufacturingMrpScenarioBaselineMark">
+        <value xml:lang="en">(Baseline)</value>
+    </property>
+    <property key="ManufacturingMrpScenarioRequirementCount">
+        <value xml:lang="en">Requirements: ${count}</value>
+    </property>
+    <property key="ManufacturingMrpScenarioNothingToCompare">
+        <value xml:lang="en">None of the compared scenarios planned a demand or proposed a requirement, so there is nothing to compare.</value>
+    </property>
+    <property key="ManufacturingMrpScenarioCompareBy">
+        <value xml:lang="en">Compare Runs Of</value>
+    </property>
+    <property key="ManufacturingMrpScenarioDeleted">
+        <value xml:lang="en">The simulation and its ${requirementCount} simulated requirement(s) were deleted.</value>
+    </property>
+    <property key="ManufacturingMrpScenarioDemands">
+        <value xml:lang="en">Demands</value>
+    </property>
+    <property key="ManufacturingMrpScenarioDemandDetails">
+        <value xml:lang="en">Demand Details</value>
+    </property>
+    <property key="ManufacturingMrpScenarioDemandType">
+        <value xml:lang="en">Demand Type</value>
+    </property>
+    <property key="ManufacturingMrpScenarioFirstRequiredBy">
+        <value xml:lang="en">First Required By</value>
+    </property>
+    <property key="ManufacturingMrpScenarioIsGroupMember">
+        <value xml:lang="en">Run ${mrpId} is one member of the Facility Group run ${mrpBatchId}: a Facility Group simulation is promoted or deleted as a whole, by its batch.</value>
+    </property>
+    <property key="ManufacturingMrpScenarioLatePercent">
+        <value xml:lang="en">Late %</value>
+    </property>
+    <property key="ManufacturingMrpScenarioLastRequiredBy">
+        <value xml:lang="en">Last Required By</value>
+    </property>
+    <property key="ManufacturingMrpScenarioNeedsOneRun">
+        <value xml:lang="en">Name a run (mrpId) or a Facility Group run (mrpBatchId).</value>
+    </property>
+    <property key="ManufacturingMrpScenarioNotDeleted">
+        <value xml:lang="en">The simulation ${runId} could not be deleted: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpScenarioNotFound">
+        <value xml:lang="en">No MRP run was found for ${runId}.</value>
+    </property>
+    <property key="ManufacturingMrpScenarioNotPromoted">
+        <value xml:lang="en">The simulation ${runId} could not be approved or rejected: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpScenarioNotSimulated">
+        <value xml:lang="en">Run ${mrpId} of ${facilityId} is not a simulation: only a simulation can be promoted or deleted.</value>
+    </property>
+    <property key="ManufacturingMrpScenarioProducts">
+        <value xml:lang="en">Requirements per Product</value>
+    </property>
+    <property key="ManufacturingMrpScenarioOfFacility">
+        <value xml:lang="en">One Facility</value>
+    </property>
+    <property key="ManufacturingMrpScenarioOfFacilityGroup">
+        <value xml:lang="en">A Facility Group</value>
+    </property>
+    <property key="ManufacturingMrpScenarioPlanned">
+        <value xml:lang="en">Planned</value>
+    </property>
+    <property key="ManufacturingMrpScenarioPromoteStatus">
+        <value xml:lang="en">A simulation can only be promoted to approved (REQ_APPROVED) or rejected (REQ_REJECTED), not to ${statusId}.</value>
+    </property>
+    <property key="ManufacturingMrpScenarioPromoted">
+        <value xml:lang="en">${requirementCount} simulated requirement(s) are now ${statusId}.</value>
+    </property>
+    <property key="ManufacturingMrpScenarioReal">
+        <value xml:lang="en">Proposed</value>
+    </property>
+    <property key="ManufacturingMrpScenarioRequirementNotChanged">
+        <value xml:lang="en">Simulated requirement ${requirementId} could not be changed to ${statusId}, so nothing of the simulation was: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpScenarioShortPercent">
+        <value xml:lang="en">Short %</value>
+    </property>
+    <property key="ManufacturingMrpScenarioUnfinished">
+        <value xml:lang="en">Run ${mrpId} of ${facilityId} has not finished, so its simulation cannot be promoted or deleted yet.</value>
+    </property>
+    <property key="ManufacturingMrpSimulation">
+        <value xml:lang="en">Simulation</value>
+    </property>
+    <property key="ManufacturingMrpSimulationTooltip">
+        <value xml:lang="en">Plan as a scenario to compare: the requirements are Simulated, next to the proposed plan, and nothing plans from them until they are approved, one by one or all at once.</value>
+    </property>
     <property key="ManufacturingMrpAggregationValueUnknown">
         <value xml:lang="en">${facilityId} not planned: rule ${mrpRuleId} has ${settingEnumId} ${settingValue} in force at ${runDate}, which the engine does not know.</value>
     </property>
@@ -416,7 +554,7 @@
         <value xml:lang="en">The unfinished plan an earlier facility group run left for ${facilityId} could not be removed: ${errorString}</value>
     </property>
     <property key="ManufacturingMrpPlansOfRecord">
-        <value xml:lang="en">Plans of Record</value>
+        <value xml:lang="en">Current Plans and Simulations</value>
     </property>
     <property key="ManufacturingMrpRuleOverridden">
         <value xml:lang="en">Chosen Instead of Default</value>

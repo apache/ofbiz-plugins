@@ -79,6 +79,56 @@ under the License.
             </widgets>
         </section>
     </screen>
+    <!-- Scenario Planning: a facility's current plans and simulations, compared with one picked as the baseline. -->
+    <screen name="CompareMrpScenarios">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ManufacturingMrpCompareScenarios"/>
+                <set field="tabButtonItem" value="CompareMrpScenarios"/>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/CompareMrpScenarios.groovy"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonMrpDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <screenlet title="${uiLabelMap.ManufacturingMrpCompareScenarios}">
+                            <include-form name="CompareMrpScenarios" location="component://masterplanner/widget/MrpForms.xml"/>
+                        </screenlet>
+                        <section>
+                            <condition><not><if-empty field="comparison"/></not></condition>
+                            <widgets>
+                                <!-- Scenarios that planned no demand and proposed no requirement give no lines: say so
+                                     rather than show empty lists. -->
+                                <section>
+                                    <condition>
+                                        <and>
+                                            <if-empty field="productLines"/>
+                                            <if-empty field="demandGroups"/>
+                                        </and>
+                                    </condition>
+                                    <widgets>
+                                        <label style="h3" text="${uiLabelMap.ManufacturingMrpScenarioNothingToCompare}"/>
+                                    </widgets>
+                                    <!-- The demands first, what the plans are for, then the requirements raised for
+                                         them. -->
+                                    <fail-widgets>
+                                        <screenlet title="${uiLabelMap.ManufacturingMrpScenarioDemands}">
+                                            <platform-specific>
+                                                <html><html-template location="component://masterplanner/template/CompareMrpScenarioDemands.ftl"/></html>
+                                            </platform-specific>
+                                        </screenlet>
+                                        <screenlet title="${uiLabelMap.ManufacturingMrpScenarioProducts}">
+                                            <include-grid name="ListScenarioProductLines"
+                                                    location="component://masterplanner/widget/MrpForms.xml"/>
+                                        </screenlet>
+                                    </fail-widgets>
+                                </section>
+                            </widgets>
+                        </section>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
     <!-- The event plan and MRP log of the plugin's runs. -->
     <screen name="FindMrpEventPlan">
         <section>

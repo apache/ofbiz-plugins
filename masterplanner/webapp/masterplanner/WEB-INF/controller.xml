@@ -94,6 +94,23 @@ under the License.
         <response name="success" type="view" value="RunMrpGo"/>
         <response name="error" type="view" value="RunMrp"/>
     </request-map>
+    <!-- Scenario Planning: a simulation approved, rejected or deleted as a whole, and two scenarios compared. -->
+    <request-map uri="promoteMrpSimulation">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="promoteMrpSimulation"/>
+        <response name="success" type="view" value="FindMrpEventPlan"/>
+        <response name="error" type="view" value="FindMrpEventPlan"/>
+    </request-map>
+    <request-map uri="deleteMrpSimulation">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="deleteMrpSimulation"/>
+        <response name="success" type="view" value="FindMrpEventPlan"/>
+        <response name="error" type="view" value="FindMrpEventPlan"/>
+    </request-map>
+    <request-map uri="CompareMrpScenarios">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="CompareMrpScenarios"/>
+    </request-map>
     <request-map uri="FindMrpEventPlan">
         <security https="true" auth="true"/>
         <response name="success" type="view" value="FindMrpEventPlan"/>
@@ -222,6 +239,8 @@ under the License.
     <view-map name="RunMrp" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrp"/>
     <view-map name="RunMrpGo" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrpGo"/>
     <view-map name="FindMrpEventPlan" type="screen" page="component://masterplanner/widget/MrpScreens.xml#FindMrpEventPlan"/>
+    <view-map name="CompareMrpScenarios" type="screen"
+            page="component://masterplanner/widget/MrpScreens.xml#CompareMrpScenarios"/>
     <view-map name="FindRequirements" type="screen" page="component://masterplanner/widget/RequirementScreens.xml#FindRequirements"/>
     <view-map name="EditRequirement" type="screen" page="component://masterplanner/widget/RequirementScreens.xml#EditRequirement"/>
     <view-map name="LookupProduct" type="screen" page="component://product/widget/catalog/LookupScreens.xml#LookupProduct"/>

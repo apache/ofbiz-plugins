@@ -156,9 +156,14 @@ under the License.
 
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>
+    <StatusItem description="Simulated" sequenceId="00" statusCode="SIMULATED" statusId="REQ_SIMULATED" statusTypeId="REQUIREMENT_STATUS"/>
 
     <!-- REQ_DRAFT has no valid change: only the facility group run of the MRP plugin that wrote a draft proposes it,
          once every member is planned, so neither a planner nor a service can approve or propose a draft by hand. -->
+    <!-- REQ_SIMULATED: a requirement of a simulated MRP run (Scenario Planning). It is never proposed: a planner
+         approves or rejects it, one by one or the whole simulation at once. -->
+    <StatusValidChange statusId="REQ_SIMULATED" statusIdTo="REQ_APPROVED" transitionName="Accept Requirement"/>
+    <StatusValidChange statusId="REQ_SIMULATED" statusIdTo="REQ_REJECTED" transitionName="Reject Requirement"/>
 
     <FacilityCalendarType facilityCalendarTypeId="SHIPPING" description="Shipping/handling working calendar"/>
 

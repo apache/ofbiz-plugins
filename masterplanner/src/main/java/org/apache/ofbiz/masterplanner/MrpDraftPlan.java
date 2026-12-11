@@ -21,6 +21,7 @@ package org.apache.ofbiz.masterplanner;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
@@ -50,18 +51,21 @@ import org.apache.ofbiz.service.ServiceUtil;
  * <p>A group run commits each member as it goes, so that what one transaction holds is bounded by one member rather
  * than by the whole network. Each member therefore writes its requirements as {@code REQ_DRAFT}, and its run header
  * open (no end date) under the run's batch, next to the plan of record it is about to replace, which stays exactly as
- * it was. Only when every member is planned is the previous plan removed and the drafts proposed, in one transaction
+ * it was. Only when every member is planned is the previous plan removed and the drafts proposed, or simulated for a
+ * simulation (Scenario Planning), in one transaction
  * ({@link #publishGroupRun}). A run that fails removes its drafts instead, and so does the next run of the same
  * facilities when a run never got that far because the server stopped ({@link #removeUnfinishedPlans}).</p>
  *
- * <p>A draft can only become proposed: nobody may approve part of a plan the rest of the network was not planned
- * against, and the status has no other change in {@code StatusValidChange}.</p>
+ * <p>A draft can only become proposed, or simulated, and only by its run: nobody may approve part of a plan the rest
+ * of the network was not planned against, and the status has no change in {@code StatusValidChange}.</p>
  */
 public final class MrpDraftPlan {
 
     /** A requirement a facility-group run has proposed for a member while the rest of the group is being planned. */
     public static final String STATUS_DRAFT = "REQ_DRAFT";
     public static final String STATUS_PROPOSED = "REQ_PROPOSED";
+    /** A requirement of a simulated run (Scenario Planning): never proposed, only approved or rejected. */
+    public static final String STATUS_SIMULATED = "REQ_SIMULATED";
     private static final String MODULE = MrpDraftPlan.class.getName();
     private static final String RESOURCE = "MasterPlannerUiLabels";
     /** How many requirements one statement names, to keep each IN list short. */
@@ -72,26 +76,39 @@ public final class MrpDraftPlan {
 
     /**
      * The status row a requirement is written with: the status it is created in, except that a draft gets the row of
-     * the proposed requirement it becomes when its run publishes - dated when it was written, by whom it was written.
+     * the status it takes when its run publishes - proposed, or simulated for a simulation - dated when it was written,
+     * by whom it was written.
      *
-     * <p>A draft is never part of a plan anyone reads: it is published as proposed or removed with its run, row and
-     * all. Writing its row as it will stand means publishing changes the requirement's own status and nothing else,
-     * which is the whole difference between a published plan and one proposed outright. Changing the status of the
-     * row instead would change its key, which Derby does in deferred mode, comparing each row it changes with every
-     * other: for a large network that one step took longer than planning every member.</p>
+     * <p>A draft is never part of a plan anyone reads: it is published or removed with its run, row and all. Writing
+     * its row as it will stand means publishing changes the requirement's own status and nothing else, which is the
+     * whole difference between a published plan and one written outright. Changing the status of the row instead
+     * would change its key, which Derby does in deferred mode, comparing each row it changes with every other: for a
+     * large network that one step took longer than planning every member.</p>
+     *
+     * @param simulation whether the run writing it is a simulation (Scenario Planning)
      */
-    public static String historyStatus(String statusId) {
-        return STATUS_DRAFT.equals(statusId) ? STATUS_PROPOSED : statusId;
+    public static String historyStatus(String statusId, boolean simulation) {
+        return STATUS_DRAFT.equals(statusId) ? publishedStatus(simulation) : statusId;
     }
 
     /**
-     * The status a run gives the requirements it proposes: a draft in a facility-group run, which only the run itself
-     * makes proposed once every member is planned; proposed outright in a run of one facility.
+     * The status a run gives the requirements it writes: a draft in a facility-group run, which only the run itself
+     * publishes once every member is planned; otherwise proposed, or simulated for a simulation.
      *
-     * @param facilityGroupId the group of the run the requirement is proposed in, or null for a run of one facility
+     * @param facilityGroupId the group of the run the requirement is written in, or null for a run of one facility
+     * @param simulation whether the run is a simulation (Scenario Planning)
      */
-    public static String proposalStatus(String facilityGroupId) {
-        return UtilValidate.isEmpty(facilityGroupId) ? STATUS_PROPOSED : STATUS_DRAFT;
+    public static String proposalStatus(String facilityGroupId, boolean simulation) {
+        return UtilValidate.isEmpty(facilityGroupId) ? publishedStatus(simulation) : STATUS_DRAFT;
+    }
+
+    /**
+     * The status a requirement of a finished run stands in: simulated for a simulation, proposed otherwise.
+     *
+     * @param simulation whether the run is a simulation (Scenario Planning)
+     */
+    public static String publishedStatus(boolean simulation) {
+        return simulation ? STATUS_SIMULATED : STATUS_PROPOSED;
     }
 
     /**
@@ -177,9 +194,9 @@ public final class MrpDraftPlan {
      * of record, so the run leaves them for now, and they are written against the plans as they stand once the
      * previous ones are gone, which is how a source used to find them.</p>
      *
-     * <p>A draft already carries the one {@code REQ_PROPOSED} status row a requirement proposed outright has, dated
-     * and signed when it was written ({@link #historyStatus}), so only the requirement's own status changes here and
-     * the requirement then reads exactly as one proposed outright.</p>
+     * <p>A draft already carries the one status row a requirement written outright has - {@code REQ_PROPOSED}, or
+     * {@code REQ_SIMULATED} for a simulation - dated and signed when it was written ({@link #historyStatus}), so only
+     * the requirement's own status changes here and the requirement then reads exactly as one written outright.</p>
      */
     public static Map<String, Object> publishMrpGroupRun(DispatchContext ctx, Map<String, ? extends Object> context) {
         Delegator delegator = ctx.getDelegator();
@@ -194,18 +211,22 @@ public final class MrpDraftPlan {
         try {
             List<GenericValue> headers = MrpRunHeader.ofBatch(delegator, mrpBatchId);
             Set<String> runIds = new HashSet<>(EntityUtil.getFieldListFromEntityList(headers, "mrpId", true));
-            List<String> constrained = new ArrayList<>();
+            // A group run is a simulation as a whole (Scenario Planning): every member's header says the same.
+            boolean simulation = headers.stream().anyMatch(header -> "Y".equals(header.getString("isSimulation")));
+            // Each Constrained member replaces its plan of the rule it planned under, which may be its own pick, the
+            // group's or its default (Scenario Planning).
+            Map<String, MrpPlanKey> constrained = new HashMap<>();
             for (GenericValue header : headers) {
                 if (MrpServices.MODE_CONSTRAINED.equals(header.getString("mrpModeEnumId"))) {
-                    constrained.add(header.getString("facilityId"));
+                    constrained.put(header.getString("facilityId"), MrpPlanKey.of(header));
                 }
             }
             List<String> classicMembers = new ArrayList<>();
             Set<String> replanned = new HashSet<>(members);
             for (String facilityId : members) {
-                if (constrained.contains(facilityId)) {
+                if (constrained.containsKey(facilityId)) {
                     Map<String, Object> cleared = MrpConstrainedService.reInitializeConstrainedPlan(delegator,
-                            facilityId, replanned, runIds, locale);
+                            constrained.get(facilityId), simulation, replanned, runIds, locale);
                     if (ServiceUtil.isError(cleared)) {
                         return cleared;
                     }
@@ -217,7 +238,8 @@ public final class MrpDraftPlan {
                 }
             }
             mark = lap(timing, "constrainedPlans", mark);
-            Map<String, Object> cleared = MrpServices.clearUnconstrainedPlans(delegator, classicMembers, runIds);
+            Map<String, Object> cleared = MrpServices.clearUnconstrainedPlans(delegator, classicMembers, simulation,
+                    runIds);
             if (ServiceUtil.isError(cleared)) {
                 return cleared;
             }
@@ -230,7 +252,7 @@ public final class MrpDraftPlan {
                 }
             }
             mark = lap(timing, "transferGaps", mark);
-            proposeDrafts(delegator, members, timing, mark);
+            proposeDrafts(delegator, members, publishedStatus(simulation), timing, mark);
             mark = System.nanoTime();
             MrpRunHeader.closeBatch(delegator, mrpBatchId);
             lap(timing, "headers", mark);
@@ -285,19 +307,22 @@ public final class MrpDraftPlan {
     }
 
     /**
-     * Every draft requirement of these facilities becomes proposed. The drafts are read once and changed by their ids
-     * alone, a few hundred per statement: a statement that found its rows by the status it changes would make Derby
-     * compare each row with every other, as one statement for a whole network did for many minutes.
+     * Every draft requirement of these facilities gets the status the run publishes it in: proposed, or simulated for
+     * a simulation (Scenario Planning). The drafts are read once and changed by their ids alone, a few hundred per
+     * statement: a statement that found its rows by the status it changes would make Derby compare each row with every
+     * other, as one statement for a whole network did for many minutes.
+     *
+     * @param statusId the status the drafts are published in ({@link #publishedStatus})
      */
-    private static void proposeDrafts(Delegator delegator, List<String> facilityIds, Map<String, Long> timing,
-            long start) throws GenericEntityException {
+    private static void proposeDrafts(Delegator delegator, List<String> facilityIds, String statusId,
+            Map<String, Long> timing, long start) throws GenericEntityException {
         long mark = start;
         List<String> draftIds = EntityQuery.use(delegator).from("Requirement").where(
                 EntityCondition.makeCondition("facilityId", EntityOperator.IN, facilityIds),
                 EntityCondition.makeCondition("statusId", STATUS_DRAFT)).getFieldList("requirementId");
         mark = lap(timing, "findDrafts", mark);
         for (int from = 0; from < draftIds.size(); from += REQUIREMENT_BATCH) {
-            delegator.storeByCondition("Requirement", UtilMisc.toMap("statusId", STATUS_PROPOSED),
+            delegator.storeByCondition("Requirement", UtilMisc.toMap("statusId", statusId),
                     EntityCondition.makeCondition("requirementId", EntityOperator.IN,
                             draftIds.subList(from, Math.min(from + REQUIREMENT_BATCH, draftIds.size()))));
         }

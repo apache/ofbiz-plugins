@@ -71,6 +71,12 @@ under the License.
         <field name="noDefaultRule" title=" " use-when="ruleOffered &amp;&amp; facilityHasNoDefaultRule">
             <display description="${uiLabelMap.ManufacturingMrpRuleNoDefaultWarning}" also-hidden="false"/>
         </field>
+        <!-- A simulation (Scenario Planning): its requirements are Simulated, next to the proposed plan, until they
+             are approved or rejected. For a Facility Group it applies to every member. -->
+        <field name="isSimulation" title="${uiLabelMap.ManufacturingMrpSimulation}"
+                tooltip="${uiLabelMap.ManufacturingMrpSimulationTooltip}">
+            <check><option key="Y" description=" "/></check>
+        </field>
         <field name="planningHorizonDays" title="${uiLabelMap.ManufacturingMrpPlanningHorizonDays}"
                 tooltip="${uiLabelMap.ManufacturingMrpPlanningHorizonDaysTooltip}">
             <text size="5"/>
@@ -137,7 +143,94 @@ under the License.
         </field>
         <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}"><display/></field>
         <field name="isRuleOverridden" title="${uiLabelMap.ManufacturingMrpRuleOverridden}"><display/></field>
+        <field name="isSimulation" title="${uiLabelMap.ManufacturingMrpSimulation}"><display/></field>
+        <!-- The requirements this run proposed on Find Requirements, e.g. one simulation's: a run of one facility by
+             its run, a Facility Group run's member by the run's batch, so the whole group run is listed. -->
+        <field name="requirementsLink" title=" " widget-style="buttontext" use-when="mrpBatchId==null">
+            <hyperlink target="FindRequirements" description="${uiLabelMap.OrderRequirements}">
+                <parameter param-name="mrpId" from-field="mrpId"/>
+                <parameter param-name="noConditionFind" value="Y"/>
+            </hyperlink>
+        </field>
+        <field name="requirementsLink" title=" " widget-style="buttontext" use-when="mrpBatchId!=null">
+            <hyperlink target="FindRequirements" description="${uiLabelMap.OrderRequirements}">
+                <parameter param-name="mrpBatchId" from-field="mrpBatchId"/>
+                <parameter param-name="noConditionFind" value="Y"/>
+            </hyperlink>
+        </field>
         <field name="startDatetime" title="${uiLabelMap.CommonStartDateTime}"><display type="date-time"/></field>
         <field name="endDatetime" title="${uiLabelMap.CommonEndDateTime}"><display type="date-time"/></field>
+        <!-- A finished simulation is approved, rejected or deleted by its run, or as a whole by its batch for a Facility
+             Group simulation, which the services take over the run. -->
+        <field name="approveAll" title=" " use-when="isSimulation==&quot;Y&quot;&amp;&amp;endDatetime!=null">
+            <hyperlink target="promoteMrpSimulation" description="${uiLabelMap.ManufacturingMrpApproveAll}" link-type="hidden-form"
+                    request-confirmation="true" confirmation-message="${uiLabelMap.ManufacturingMrpApproveAllConfirm}">
+                <parameter param-name="mrpId" from-field="mrpId"/>
+                <parameter param-name="mrpBatchId" from-field="mrpBatchId"/>
+                <parameter param-name="statusId" value="REQ_APPROVED"/>
+            </hyperlink>
+        </field>
+        <field name="rejectAll" title=" " use-when="isSimulation==&quot;Y&quot;&amp;&amp;endDatetime!=null">
+            <hyperlink target="promoteMrpSimulation" description="${uiLabelMap.ManufacturingMrpRejectAll}" link-type="hidden-form"
+                    request-confirmation="true" confirmation-message="${uiLabelMap.ManufacturingMrpRejectAllConfirm}">
+                <parameter param-name="mrpId" from-field="mrpId"/>
+                <parameter param-name="mrpBatchId" from-field="mrpBatchId"/>
+                <parameter param-name="statusId" value="REQ_REJECTED"/>
+            </hyperlink>
+        </field>
+        <field name="deleteSimulation" title=" " use-when="isSimulation==&quot;Y&quot;&amp;&amp;endDatetime!=null">
+            <hyperlink target="deleteMrpSimulation" description="${uiLabelMap.CommonDelete}" link-type="hidden-form"
+                    request-confirmation="true" confirmation-message="${uiLabelMap.ManufacturingMrpDeleteSimulationConfirm}">
+                <parameter param-name="mrpId" from-field="mrpId"/>
+                <parameter param-name="mrpBatchId" from-field="mrpBatchId"/>
+            </hyperlink>
+        </field>
+    </grid>
+    <!-- Compare Scenarios (Scenario Planning): one scenario as the baseline and any number of others, real or
+         simulated, either runs of one facility or group runs of one facility group. Each row names its scenario in
+         the Scenario column. -->
+    <form name="CompareMrpScenarios" type="single" target="CompareMrpScenarios" default-map-name="parameters"
+            header-row-style="header-row" default-table-style="basic-table">
+        <!-- Choosing between facility runs and group runs re-draws the form, so both lists offer only those. -->
+        <field name="compareBy" title="${uiLabelMap.ManufacturingMrpScenarioCompareBy}" event="onclick"
+                action="javascript:(document.CompareMrpScenarios.submit())">
+            <radio no-current-selected-key="FACILITY">
+                <option key="FACILITY" description="${uiLabelMap.ManufacturingMrpScenarioOfFacility}"/>
+                <option key="GROUP" description="${uiLabelMap.ManufacturingMrpScenarioOfFacilityGroup}"/>
+            </radio>
+        </field>
+        <!-- Picking the baseline re-draws the form, so Compare With offers only the other scenarios of its facility
+             or facility group. -->
+        <field name="baselineScenarioId" title="${uiLabelMap.ManufacturingMrpBaseline}" event="onchange"
+                action="javascript:(document.CompareMrpScenarios.submit())">
+            <drop-down allow-empty="true">
+                <list-options list-name="scenarios" key-name="scenarioId" description="${description}"/>
+            </drop-down>
+        </field>
+        <field name="comparedScenarioIds" title="${uiLabelMap.ManufacturingMrpComparedWith}"
+                tooltip="${uiLabelMap.ManufacturingMrpComparedWithTooltip}">
+            <drop-down allow-multiple="true" size="8">
+                <list-options list-name="comparableScenarios" key-name="scenarioId" description="${description}"/>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.ManufacturingMrpCompare}"><submit button-type="button"/></field>
+    </form>
+    <grid name="ListScenarioProductLines" list-name="productLines"
+            odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar">
+        <field name="facilityId" title="${uiLabelMap.ProductFacility}"><display/></field>
+        <field name="productId" title="${uiLabelMap.ProductProductId}"><display/></field>
+        <field name="requirementTypeId" title="${uiLabelMap.ManufacturingMrpRequirementType}"><display/></field>
+        <field name="scenario" title="${uiLabelMap.ManufacturingMrpScenario}"><display/></field>
+        <field name="requirementCount" title="${uiLabelMap.OrderRequirements}"><display/></field>
+        <field name="quantity" title="${uiLabelMap.CommonQuantity}">
+            <display type="number" format="quantity"/>
+        </field>
+        <field name="firstRequiredBy" title="${uiLabelMap.ManufacturingMrpScenarioFirstRequiredBy}">
+            <display type="date-time"/>
+        </field>
+        <field name="lastRequiredBy" title="${uiLabelMap.ManufacturingMrpScenarioLastRequiredBy}">
+            <display type="date-time"/>
+        </field>
+        <field name="differs" title="${uiLabelMap.ManufacturingMrpDiffersFromBaseline}"><display/></field>
     </grid>
 </forms>

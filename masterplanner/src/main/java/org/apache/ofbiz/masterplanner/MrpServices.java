@@ -21,7 +21,6 @@ package org.apache.ofbiz.masterplanner;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -128,149 +127,73 @@ public class MrpServices {
     }
 
     /**
-     * Clear the Unconstrained plans of the given facilities, and of no others: their events and the proposed
-     * requirements the classic engine regenerates.
+     * Clear the Unconstrained plans of the given facilities, and of no others: the requirements the classic engine
+     * regenerates still waiting for the planner, of the run's own kind, the events of the runs it replaces, and their
+     * headers once none of their requirements is left.
      *
-     * <p>Used by a facility-group run once every member is planned, to remove its members' previous plans. A
-     * single-facility classic run still clears every facility's events, as it always has; a group run may not,
-     * because the facilities it does not plan would be left with nothing re-planned in their place. The classic
-     * engine writes most events without a facility, so a member's events are found through the mrpId on its run
-     * header as well as by facility. Rows from before run headers existed cannot be attributed to anyone and are left
-     * alone: no run reads another run's events, and the next single-facility run removes them.</p>
+     * <p>Used by a facility-group run once every member is planned, to remove its members' previous plans, and by a
+     * run of one facility for its own (Scenario Planning): no run removes another facility's plan, as the facilities it
+     * does not plan would be left with nothing re-planned in their place. The classic engine writes most events without a
+     * facility, so a facility's events are found through the mrpId on its run headers as well as by facility. A run one
+     * of whose requirements the planner approved or rejected keeps its header, not its events
+     * ({@link MrpRunHeader#replacedRuns}).
+     * Rows from before run headers existed cannot be attributed to anyone and are left alone: no run reads another
+     * run's events.</p>
      *
-     * @param keptMrpIds the group run's own member runs, whose events stay; its draft requirements stay too, as only
-     *        proposed ones are removed
+     * @param simulation whether the run is a simulation, which replaces only simulated requirements
+     * @param keptMrpIds the group run's own member runs, which stay with their events; its draft requirements stay
+     *        too, as no run replaces drafts
      * @return a success result, or an error result carrying the failure
      */
     static Map<String, Object> clearUnconstrainedPlans(Delegator delegator, List<String> facilityIds,
-            Collection<String> keptMrpIds) {
+            boolean simulation, Collection<String> keptMrpIds) {
         if (UtilValidate.isEmpty(facilityIds)) {
             return ServiceUtil.returnSuccess();
         }
         EntityCondition ofMembers = EntityCondition.makeCondition("facilityId", EntityOperator.IN, facilityIds);
         try {
-            List<String> mrpIds = EntityQuery.use(delegator).from("MrpRun")
-                    .where(ofMembers, EntityCondition.makeCondition("mrpModeEnumId", MODE_UNCONSTRAINED))
-                    .getFieldList("mrpId");
-            if (keptMrpIds != null) {
-                mrpIds.removeAll(keptMrpIds);
-            }
-            EntityCondition owned = UtilValidate.isEmpty(mrpIds) ? ofMembers
-                    : EntityCondition.makeCondition(ofMembers, EntityOperator.OR,
-                            EntityCondition.makeCondition("mrpId", EntityOperator.IN, mrpIds));
-            if (UtilValidate.isNotEmpty(keptMrpIds)) {
-                owned = EntityCondition.makeCondition(owned, EntityOperator.AND,
-                        EntityCondition.makeCondition("mrpId", EntityOperator.NOT_IN, keptMrpIds));
-            }
-            delegator.removeByCondition("MrpEvent", EntityCondition.makeCondition(owned, EntityOperator.AND,
-                    unconstrainedModeCondition()));
             List<GenericValue> requirements = EntityQuery.use(delegator).from("Requirement")
                     .where(ofMembers,
                             EntityCondition.makeCondition("requirementTypeId", EntityOperator.IN,
                                     UtilMisc.toList("PRODUCT_REQUIREMENT", "INTERNAL_REQUIREMENT")),
-                            EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
+                            EntityCondition.makeCondition("statusId", EntityOperator.IN,
+                                    MrpPlanKey.replacedStatuses(simulation)),
                             unconstrainedModeCondition())
                     .queryList();
+            List<String> requirementIds = EntityUtil.getFieldListFromEntityList(requirements, "requirementId", true);
+            Set<String> touchedRuns = MrpRunHeader.runsOf(delegator, requirementIds);
             if (UtilValidate.isNotEmpty(requirements)) {
                 // Children first, or the parent delete fails its foreign keys: the pegs an Unconstrained run now
                 // writes, then the status rows their create ECA writes after commit - these requirements were
                 // committed by an earlier run, so those are already there to find.
                 MrpConstrainedService.removePegging(delegator, requirements);
                 EntityCondition ofRequirements = EntityCondition.makeCondition("requirementId", EntityOperator.IN,
-                        EntityUtil.getFieldListFromEntityList(requirements, "requirementId", true));
+                        requirementIds);
                 delegator.removeByCondition("RequirementStatus", ofRequirements);
                 delegator.removeByCondition("RequirementRole", ofRequirements);
                 delegator.removeByCondition("Requirement", ofRequirements);
             }
+            Set<String> replacedRuns = new HashSet<>();
+            for (String facilityId : facilityIds) {
+                replacedRuns.addAll(MrpRunHeader.replacedRuns(delegator,
+                        new MrpPlanKey(facilityId, MODE_UNCONSTRAINED, null), simulation, touchedRuns, keptMrpIds));
+            }
+            EntityCondition owned = replacedRuns.isEmpty() ? ofMembers : EntityCondition.makeCondition(ofMembers,
+                    EntityOperator.OR, EntityCondition.makeCondition("mrpId", EntityOperator.IN, replacedRuns));
+            EntityCondition membersHeaders = EntityCondition.makeCondition(ofMembers, EntityOperator.AND,
+                    EntityCondition.makeCondition("mrpModeEnumId", MODE_UNCONSTRAINED));
+            EntityCondition staying = replacedRuns.isEmpty() ? membersHeaders : EntityCondition.makeCondition(
+                    membersHeaders, EntityOperator.AND,
+                    EntityCondition.makeCondition("mrpId", EntityOperator.NOT_IN, replacedRuns));
+            delegator.removeByCondition("MrpEvent", MrpRunHeader.eventsWithoutRun(delegator,
+                    EntityCondition.makeCondition(owned, EntityOperator.AND, unconstrainedModeCondition()),
+                    staying, keptMrpIds));
+            MrpRunHeader.remove(delegator, MrpRunHeader.withoutRequirements(delegator, replacedRuns));
             return ServiceUtil.returnSuccess();
         } catch (GenericEntityException e) {
             Debug.logError(e, "Could not clear the Unconstrained plans of " + facilityIds, MODULE);
             return ServiceUtil.returnError(e.getMessage());
         }
-    }
-
-    /**
-     * The classic engine's re-initialization, scoped to its own mode: every Unconstrained event, whatever its
-     * facility, and this facility's proposed Unconstrained requirements.
-     *
-     * @return an error result, or null when the plan was cleared
-     */
-    private static Map<String, Object> clearClassicPlan(Delegator delegator, String facilityId, Locale locale) {
-        //Erases the old table for the moment and initializes it with the new orders,
-        //Does not modify the old one now.
-
-        // Only this mode's plan, so an Unconstrained run does not erase the Constrained plan of record.
-        EntityCondition unconstrainedMode = unconstrainedModeCondition();
-
-        List<GenericValue> listResult = null;
-        try {
-            listResult = EntityQuery.use(delegator).from("MrpEvent").where(unconstrainedMode).queryList();
-        } catch (GenericEntityException e) {
-            Debug.logError(e, "Error : findList(\"MrpEvent\", null, null, null, null, false)", MODULE);
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventFindError", locale));
-        }
-        if (listResult != null) {
-            try {
-                delegator.removeAll(listResult);
-            } catch (GenericEntityException e) {
-                Debug.logError(e, "Error : removeAll(listResult), listResult =" + listResult, MODULE);
-                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventRemoveError", locale));
-            }
-        }
-
-        // Proposed requirements are deleted
-        List<GenericValue> listResultRoles = new LinkedList<>();
-        try {
-            listResult = EntityQuery.use(delegator).from("Requirement")
-                    .where(EntityCondition.makeCondition(
-                            EntityCondition.makeCondition("requirementTypeId", "PRODUCT_REQUIREMENT"),
-                            EntityCondition.makeCondition("facilityId", facilityId),
-                            EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
-                            unconstrainedMode))
-                    .queryList();
-        } catch (GenericEntityException e) {
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventFindError", locale));
-        }
-        List<GenericValue> requirementStatus = new ArrayList<>();
-        if (listResult != null) {
-            try {
-                // An Unconstrained requirement carries pegs too, which must go before it can.
-                MrpConstrainedService.removePegging(delegator, listResult);
-                for (GenericValue tmpRequirement : listResult) {
-                    listResultRoles.addAll(tmpRequirement.getRelated("RequirementRole", null, null, false));
-                    requirementStatus.addAll(tmpRequirement.getRelated("RequirementStatus", null, null, false));
-                }
-                delegator.removeAll(listResultRoles);
-                delegator.removeAll(requirementStatus);
-                delegator.removeAll(listResult);
-            } catch (GenericEntityException e) {
-                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventRemoveError", locale));
-            }
-        }
-        try {
-            listResult = EntityQuery.use(delegator).from("Requirement")
-                    .where(EntityCondition.makeCondition(
-                            EntityCondition.makeCondition("requirementTypeId", "INTERNAL_REQUIREMENT"),
-                            EntityCondition.makeCondition("facilityId", facilityId),
-                            EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
-                            unconstrainedMode))
-                    .queryList();
-        } catch (GenericEntityException e) {
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventFindError", locale));
-        }
-        if (listResult != null) {
-            try {
-                MrpConstrainedService.removePegging(delegator, listResult);
-                for (GenericValue tempRequirement : listResult) {
-                    requirementStatus.addAll(tempRequirement.getRelated("RequirementStatus", null, null, false));
-                }
-                delegator.removeAll(requirementStatus);
-                delegator.removeAll(listResult);
-            } catch (GenericEntityException e) {
-                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventRemoveError", locale));
-            }
-        }
-        return null;
     }
 
     public static Map<String, Object> initMrpEvents(DispatchContext ctx, Map<String, ? extends Object> context) {
@@ -281,15 +204,6 @@ public class MrpServices {
         String facilityId = (String) context.get("facilityId");
         Integer defaultYearsOffset = (Integer) context.get("defaultYearsOffset");
         String mrpId = (String) context.get("mrpId");
-
-        // A member of a facility-group run clears nothing: the members planned before it are on file, and the
-        // previous plan stays the plan of record until the whole group is planned. It reads its own events only.
-        if (!Boolean.FALSE.equals(context.get("reInitialize"))) {
-            Map<String, Object> cleared = clearClassicPlan(delegator, facilityId, locale);
-            if (cleared != null) {
-                return cleared;
-            }
-        }
 
         Map<String, Object> parameters = null;
         List<GenericValue> resultList = null;
@@ -874,7 +788,7 @@ public class MrpServices {
         Map<String, Object> cycleIn = UtilMisc.toMap("facilityGroupId", facilityGroupId,
                 "userLogin", context.get("userLogin"), "locale", locale);
         copyNonEmpty(context, cycleIn, "mrpMode", "groupMrpRuleId", "memberRuleIds", "planningHorizonDays",
-                "mrpName", "defaultYearsOffset");
+                "mrpName", "defaultYearsOffset", "isSimulation");
         try {
             // Every output of the cycle service is an output of executeMrp too.
             return dispatcher.runSync("executeMrpForFacilityGroup", cycleIn);
@@ -942,6 +856,8 @@ public class MrpServices {
         // A member of a group run writes a draft that only the run's batch can publish; a group without a batch, or a
         // batch without a group, would leave drafts nothing ever publishes.
         String mrpBatchId = (String) context.get("mrpBatchId");
+        // A simulation (Scenario Planning): its requirements are simulated and replace only an earlier simulation.
+        boolean simulation = "Y".equals(context.get("isSimulation"));
         if (UtilValidate.isEmpty(runFacilityGroupId) != UtilValidate.isEmpty(mrpBatchId)) {
             return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE,
                     "ManufacturingMrpCycleMemberNeedsGroupAndBatch", UtilMisc.toMap("facilityId", facilityId,
@@ -985,7 +901,7 @@ public class MrpServices {
                 // Everything this run was given travels with it: a parameter left out of this map is dropped
                 // without error.
                 copyNonEmpty(context, constrainedIn, "planningHorizonDays", "mrpName", "defaultYearsOffset",
-                        "transferNetwork", "runMemberRuleIds", "runFacilityGroupId", "mrpBatchId");
+                        "transferNetwork", "runMemberRuleIds", "runFacilityGroupId", "mrpBatchId", "isSimulation");
                 // The pick as given rather than the rule settled from it, so the engine can report where its rule
                 // came from.
                 copyNonEmpty(context, constrainedIn, "mrpRuleId", "groupMrpRuleId");
@@ -1032,12 +948,19 @@ public class MrpServices {
                         "ManufacturingMrpUnfinishedPlanNotRemoved",
                         UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
             }
+            // This facility's previous Unconstrained plan, found through its run headers as a group run finds a
+            // member's: most classic events carry no facility, and another facility's plan is no business of this run.
+            Map<String, Object> cleared = clearUnconstrainedPlans(delegator, UtilMisc.toList(facilityId),
+                    simulation, null);
+            if (ServiceUtil.isError(cleared)) {
+                return cleared;
+            }
         }
         try {
             // The classic engine reads no rule and no horizon, so the header records neither; what it records is
             // that this facility's Unconstrained plan of record was made now, with these parameters.
             MrpRunHeader.write(delegator, mrpId, MODE_UNCONSTRAINED, facilityId, rule, mrpName, null,
-                    defaultYearsOffset, now, runFacilityGroupId, mrpBatchId);
+                    defaultYearsOffset, now, runFacilityGroupId, mrpBatchId, simulation);
         } catch (GenericEntityException e) {
             Debug.logError(e, "executeMrp: could not record the run header for " + facilityId, MODULE);
             return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpRunHeaderNotRecorded",
@@ -1050,7 +973,7 @@ public class MrpServices {
         ListIterator<GenericValue> iteratorListInventoryEventForMRP = null;
 
         // Initialization of the MrpEvent table, This table will contain the products we want to buy or build.
-        parameters = UtilMisc.<String, Object>toMap("mrpId", mrpId, "reInitialize", !cycleMember, "defaultYearsOffset", defaultYearsOffset,
+        parameters = UtilMisc.<String, Object>toMap("mrpId", mrpId, "defaultYearsOffset", defaultYearsOffset,
                 "userLogin", userLogin);
         parameters.put("facilityId", facilityId);
         parameters.put("manufacturingFacilityId", facilityId);
@@ -1265,6 +1188,7 @@ public class MrpServices {
                     String requirementId = null;
                     if (po.productFacility != null) {
                         po.proposedOrder.setFacilityGroupId((String) context.get("runFacilityGroupId"));
+                        po.proposedOrder.setSimulation(simulation);
                         requirementId = po.proposedOrder.create(ctx, userLogin);
                         // Record which MRP mode produced this requirement, so a plan can be attributed to (and
                         // searched by) its mode and each mode's next run re-initializes only its own plan.

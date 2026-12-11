@@ -92,7 +92,8 @@ public final class MrpRequirementServices {
             // will have once the run publishes it (MrpDraftPlan.historyStatus).
             if (UtilValidate.isNotEmpty(statusId)) {
                 delegator.create("RequirementStatus", UtilMisc.toMap("requirementId", requirementId,
-                        "statusId", MrpDraftPlan.historyStatus(statusId), "statusDate", now,
+                        "statusId", MrpDraftPlan.historyStatus(statusId, "Y".equals(context.get("isSimulation"))),
+                        "statusDate", now,
                         "changeByUserLoginId", userLoginId));
             }
         } catch (GenericEntityException e) {

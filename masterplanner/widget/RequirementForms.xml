@@ -63,6 +63,18 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <!-- The run that proposed it, e.g. one simulation (Scenario Planning), newest first. -->
+        <field name="mrpId" title="${uiLabelMap.ManufacturingMrpId}">
+            <drop-down allow-empty="true">
+                <list-options list-name="mrpRuns" key-name="mrpId" description="${description}"/>
+            </drop-down>
+        </field>
+        <!-- A whole Facility Group run, e.g. a group simulation: every member's run is under its batch. -->
+        <field name="mrpBatchId" title="${uiLabelMap.ManufacturingMrpBatch}">
+            <drop-down allow-empty="true">
+                <list-options list-name="mrpBatches" key-name="mrpBatchId" description="${description}"/>
+            </drop-down>
+        </field>
         <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
             <drop-down allow-empty="true">
                 <entity-options entity-name="FacilityGroup" key-field-name="facilityGroupId"
@@ -97,10 +109,10 @@ under the License.
         odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
         <actions>
             <!-- Through the summary of each requirement's pegging, so a requirement is shown late or short when a
-                 demand it serves is. -->
+                 demand it serves is, and found by the run that proposed it (the plugin's own view). -->
             <service service-name="performFind" result-map="result" result-map-list="listIt">
                 <field-map field-name="inputFields" from-field="requestParameters"/>
-                <field-map field-name="entityName" value="RequirementAndPeggingSummary"/>
+                <field-map field-name="entityName" value="MrpRequirementAndRun"/>
                 <field-map field-name="orderBy" value="statusId"/>
                 <field-map field-name="viewIndex" from-field="viewIndex"/>
                 <field-map field-name="viewSize" from-field="viewSize"/>
@@ -149,6 +161,16 @@ under the License.
         <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" use-when="mrpRuleId==null"><display/></field>
         <!-- Empty for a single-facility run and for a requirement MRP did not propose. -->
         <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}"><display/></field>
+        <!-- The run that proposed it, opened in the MRP Log; empty for a requirement with no pegging. -->
+        <field name="mrpId" title="${uiLabelMap.ManufacturingMrpId}" widget-style="buttontext" use-when="mrpId!=null">
+            <hyperlink description="${mrpId}" target="FindMrpEventPlan">
+                <parameter param-name="lookupFlag" value="Y"/>
+                <parameter param-name="mrpId"/>
+            </hyperlink>
+        </field>
+        <field name="mrpId" title="${uiLabelMap.ManufacturingMrpId}" use-when="mrpId==null"><display/></field>
+        <!-- Empty for a run of one facility. -->
+        <field name="mrpBatchId" title="${uiLabelMap.ManufacturingMrpBatch}"><display/></field>
         <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}"><display/></field>
         <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}"><display/></field>
         <field name="unmetQuantity" title="${uiLabelMap.ManufacturingMrpUnmetQuantity}">
