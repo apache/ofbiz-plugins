@@ -179,10 +179,13 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
         return DelegatorFactory.getDelegator(delegator.getOriginalDelegatorName());
     }
 
-    /** The header a facility's plan of record carries in one mode, or null. */
+    /**
+     * The header of a facility's latest plan in one mode, or null. A facility keeps a plan per rule (Scenario Planning),
+     * so a case that plans it under a second rule reads that run's header; the first rule's stays beside it.
+     */
     private GenericValue header(String facilityId, String mode) throws Exception {
         return EntityQuery.use(delegator).from("MrpRun").where("facilityId", facilityId, "mrpModeEnumId", mode)
-                .queryOne();
+                .orderBy("-startDatetime").queryFirst();
     }
 
     /** A single-facility run belongs to no batch: only a group run gives its headers one. */

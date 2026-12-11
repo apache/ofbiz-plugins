@@ -58,6 +58,7 @@ under the License.
     <test-suite loader="main" location="testdef/mrpaggregationtests.xml"/>
     <test-suite loader="main" location="testdef/mrpreqaggrtests.xml"/>
     <test-suite loader="main" location="testdef/mrptimefencetests.xml"/>
+    <test-suite loader="main" location="testdef/mrpscenariotests.xml"/>
 
     <!-- No position: every free position next to Manufacturing is taken by a stock application. -->
     <webapp name="masterplanner"

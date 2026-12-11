@@ -772,8 +772,14 @@ public final class MrpTimeFenceTests implements JupiterTestHelper {
 
     /** The proposed Constrained requirements of a product at a facility, in the order they were created. */
     private List<GenericValue> requirements(String facilityId, String productId) throws GenericEntityException {
-        return EntityQuery.use(delegator).from("Requirement").where("facilityId", facilityId, "productId", productId,
-                "statusId", "REQ_PROPOSED", "mrpModeEnumId", CONSTRAINED).orderBy("requirementId").queryList();
+        return EntityQuery.use(delegator).from("Requirement").where(
+                EntityCondition.makeCondition("facilityId", facilityId),
+                EntityCondition.makeCondition("productId", productId),
+                EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
+                EntityCondition.makeCondition("mrpModeEnumId", CONSTRAINED),
+                EntityCondition.makeCondition("mrpRuleId",
+                        MrpTestPlans.latestConstrainedRule(delegator, facilityId)))
+                .orderBy("requirementId").queryList();
     }
 
     /** The pegging rows naming a demand: an order by its orderId, a requirement by its fromRequirementId. */
@@ -845,11 +851,15 @@ public final class MrpTimeFenceTests implements JupiterTestHelper {
     private record PlanLine(String key, Timestamp start, Timestamp requiredBy) {
     }
 
-    /** Every proposed Constrained requirement of a facility, sorted by its key, then its start. */
+    /** Every proposed Constrained requirement of a facility's latest rule, sorted by its key, then its start. */
     private List<PlanLine> plan(String facilityId) throws GenericEntityException {
         List<PlanLine> lines = new ArrayList<>();
-        for (GenericValue requirement : EntityQuery.use(delegator).from("Requirement").where("facilityId", facilityId,
-                "statusId", "REQ_PROPOSED", "mrpModeEnumId", CONSTRAINED).queryList()) {
+        for (GenericValue requirement : EntityQuery.use(delegator).from("Requirement").where(
+                EntityCondition.makeCondition("facilityId", facilityId),
+                EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
+                EntityCondition.makeCondition("mrpModeEnumId", CONSTRAINED),
+                EntityCondition.makeCondition("mrpRuleId",
+                        MrpTestPlans.latestConstrainedRule(delegator, facilityId))).queryList()) {
             List<String> pegs = new ArrayList<>();
             for (GenericValue peg : EntityQuery.use(delegator).from("RequirementPegging")
                     .where("requirementId", requirement.getString("requirementId")).queryList()) {
