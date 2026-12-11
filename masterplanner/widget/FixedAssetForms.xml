@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<!-- Fixed assets on Planning Setup: a find and members list limited to what capacity planning reads, and Accounting's
+     own create and edit form, copied as it is. They call the stock services. -->
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Form" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Form http://ofbiz.apache.org/dtds/widget-form.xsd">
+    <form name="FindFixedAssets" type="single" target="FindFixedAsset" title=""
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="fixedAssetId" title="${uiLabelMap.ManufacturingMrpPlannedResource}"><text-find/></field>
+        <field name="fixedAssetName" title="${uiLabelMap.CommonName}"><text-find/></field>
+        <field name="fixedAssetTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FixedAssetType"><entity-order-by field-name="description"/></entity-options>
+            </drop-down>
+        </field>
+        <field name="locatedAtFacilityId" title="${uiLabelMap.ProductFacility}"><lookup target-form-name="LookupFacility"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonFind}"><submit button-type="button"/></field>
+    </form>
+    <grid name="ListFixedAssets" list-name="listIt" paginate-target="FindFixedAsset"
+        odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar">
+        <actions>
+            <service service-name="performFind" result-map="result" result-map-list="listIt">
+                <field-map field-name="inputFields" from-field="parameters"/>
+                <field-map field-name="entityName" value="FixedAsset"/>
+                <field-map field-name="orderBy" value="fixedAssetId"/>
+                <field-map field-name="noConditionFind" value="Y"/>
+                <field-map field-name="viewIndex" from-field="viewIndex"/>
+                <field-map field-name="viewSize" from-field="viewSize"/>
+            </service>
+        </actions>
+        <field name="fixedAssetId" title="${uiLabelMap.ManufacturingMrpPlannedResource}" widget-style="buttontext">
+            <hyperlink description="${fixedAssetId}" target="EditFixedAsset"><parameter param-name="fixedAssetId"/></hyperlink>
+        </field>
+        <field name="fixedAssetName" title="${uiLabelMap.CommonName}"><display/></field>
+        <field name="fixedAssetTypeId" title="${uiLabelMap.CommonType}"><display-entity entity-name="FixedAssetType"/></field>
+        <field name="parentFixedAssetId" title="${uiLabelMap.ManufacturingMrpFixedAssetGroup}">
+            <display-entity entity-name="FixedAsset" key-field-name="fixedAssetId" description="${fixedAssetName} [${fixedAssetId}]"/>
+        </field>
+        <field name="calendarId" title="${uiLabelMap.ManufacturingCalendar}"><display/></field>
+        <field name="locatedAtFacilityId" title="${uiLabelMap.ProductFacility}"><display/></field>
+    </grid>
+    <!-- Accounting's fixed asset form (applications/accounting/widget/FixedAssetForms.xml), copied as it is. -->
+    <form name="EditFixedAsset" type="single" target="updateFixedAsset" title="" default-map-name="fixedAsset"
+        header-row-style="header-row" default-table-style="basic-table">
+        <alt-target use-when="fixedAsset==null" target="createFixedAsset"/>
+        <auto-fields-service service-name="updateFixedAsset" map-name="fixedAsset"/>
+
+        <field use-when="fixedAsset!=null" name="fixedAssetId"><display/></field>
+        <field use-when="fixedAsset==null&amp;&amp;fixedAssetId==null" name="fixedAssetId"><text size="20" maxlength="20"/></field>
+        <field use-when="fixedAsset==null&amp;&amp;fixedAssetId!=null" name="fixedAssetId" tooltip="${uiLabelMap.CommonCannotBeFound}:[${fixedAssetId}]"><text size="20" maxlength="20"/></field>
+
+        <field name="fixedAssetTypeId">
+            <drop-down allow-empty="false">
+                <entity-options entity-name="FixedAssetType">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="instanceOfProductId"><lookup target-form-name="LookupProduct"/></field>
+        <field name="classEnumId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Enumeration" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" operator="equals" value="FXAST_CLASS"/>
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="partyId" title="${uiLabelMap.PartyPartyId}"><lookup target-form-name="LookupPerson"/></field>
+        <field name="roleTypeId" title="${uiLabelMap.PartyRoleTypeId}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="RoleType">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="uomId" title="${uiLabelMap.CommonUom}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="UomAndType" description="[${typeDescription}] ${description}">
+                    <entity-order-by field-name="uomTypeId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <!--<field name="calendarId"><hidden/></field>-->  <!-- not show, can better be maintained by the system -->
+        <field name="calendarId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="TechDataCalendar" description="[${calendarId}] ${description}">
+                    <entity-order-by field-name="calendarId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="parentFixedAssetId"><lookup target-form-name="LookupFixedAsset"/></field>
+        <field name="locatedAtFacilityId"><lookup target-form-name="LookupFacility"/></field>
+        <field name="locatedAtLocationSeqId"><lookup target-form-name="LookupFacilityLocation"/></field>
+
+        <field name="submitButton" use-when="fixedAssetId!=null" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
+        <field name="submitButton" use-when="fixedAssetId==null" title="${uiLabelMap.CommonAdd}"><submit button-type="button"/></field>
+    </form>
+    <!-- A group's members: what its capacity is divided among. -->
+    <grid name="ListFixedAssetMembers" list-name="fixedAssetMembers"
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="fixedAssetId" title="${uiLabelMap.ManufacturingMrpPlannedResource}" widget-style="buttontext">
+            <hyperlink description="${fixedAssetId}" target="EditFixedAsset"><parameter param-name="fixedAssetId"/></hyperlink>
+        </field>
+        <field name="fixedAssetName" title="${uiLabelMap.CommonName}"><display/></field>
+        <field name="fixedAssetTypeId" title="${uiLabelMap.CommonType}"><display-entity entity-name="FixedAssetType"/></field>
+        <field name="calendarId" title="${uiLabelMap.ManufacturingCalendar}"><display/></field>
+    </grid>
+
+</forms>

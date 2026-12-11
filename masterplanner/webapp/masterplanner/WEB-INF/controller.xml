@@ -1,0 +1,683 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<site-conf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Site-Conf" xsi:schemaLocation="http://ofbiz.apache.org/Site-Conf http://ofbiz.apache.org/dtds/site-conf.xsd">
+    <include location="component://common/webcommon/WEB-INF/common-controller.xml"/>
+    <include location="component://commonext/webapp/WEB-INF/controller.xml"/>
+    <description>MRP Component Site Configuration File</description>
+
+    <!-- Request Mappings -->
+    <request-map uri="main">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="RunMrp"/>
+    </request-map>
+
+    <!-- MRP planning rules. An edit returns to EditMrpRule on error too, so a refused value is reported on the
+         page the planner was already on. -->
+    <request-map uri="FindMrpRule">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindMrpRule"/>
+    </request-map>
+    <request-map uri="EditMrpRule">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="createMrpRule">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createMrpRule"/>
+        <response name="success" type="view" value="FindMrpRule"/>
+        <response name="error" type="view" value="FindMrpRule"/>
+    </request-map>
+    <request-map uri="updateMrpRule">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateMrpRule"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="cloneMrpRule">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="cloneMrpRule"/>
+        <response name="success" type="view" value="FindMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="createMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="updateMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="expireMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="expireMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+    <request-map uri="deleteMrpRuleSetting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="deleteMrpRuleSetting"/>
+        <response name="success" type="view" value="EditMrpRule"/>
+        <response name="error" type="view" value="EditMrpRule"/>
+    </request-map>
+
+    <!-- MRP runs -->
+    <request-map uri="RunMrp">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="RunMrp"/>
+    </request-map>
+    <request-map uri="runMrp">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="runMrp" path="async"/>
+        <response name="success" type="view" value="RunMrpGo"/>
+        <response name="error" type="view" value="RunMrp"/>
+    </request-map>
+    <!-- Scenario Planning: a simulation approved, rejected or deleted as a whole, and two scenarios compared. -->
+    <request-map uri="promoteMrpSimulation">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="promoteMrpSimulation"/>
+        <response name="success" type="view" value="FindMrpEventPlan"/>
+        <response name="error" type="view" value="FindMrpEventPlan"/>
+    </request-map>
+    <request-map uri="deleteMrpSimulation">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="deleteMrpSimulation"/>
+        <response name="success" type="view" value="FindMrpEventPlan"/>
+        <response name="error" type="view" value="FindMrpEventPlan"/>
+    </request-map>
+    <request-map uri="CompareMrpScenarios">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="CompareMrpScenarios"/>
+    </request-map>
+    <request-map uri="FindMrpEventPlan">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindMrpEventPlan"/>
+    </request-map>
+
+    <!-- Requirements with their pegs; approving them stays in Order -->
+    <request-map uri="FindRequirements">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindRequirements"/>
+    </request-map>
+    <request-map uri="EditRequirement">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRequirement"/>
+    </request-map>
+    <request-map uri="updateRequirementSource">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateRequirement"/>
+        <response name="success" type="view" value="EditRequirement"/>
+        <response name="error" type="view" value="EditRequirement"/>
+    </request-map>
+
+    <!-- Lookups -->
+    <request-map uri="LookupProduct">
+        <security auth="true" https="true"/>
+        <response name="success" type="view" value="LookupProduct"/>
+    </request-map>
+
+    <!-- Facility, facility group and product planning: the MRP fields the plugin adds to Facility and FacilityGroup,
+         saved through stock updateFacility and updateFacilityGroup, and the transfer lanes. -->
+    <request-map uri="EditFacilityPlanning">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditFacilityPlanning"/>
+    </request-map>
+    <request-map uri="updateFacilityPlanning">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacility"/>
+        <response name="success" type="view" value="EditFacilityPlanning"/>
+        <response name="error" type="view" value="EditFacilityPlanning"/>
+    </request-map>
+    <request-map uri="EditFacilityGroupPlanning">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditFacilityGroupPlanning"/>
+    </request-map>
+    <request-map uri="updateFacilityGroupPlanning">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacilityGroup"/>
+        <response name="success" type="view" value="EditFacilityGroupPlanning"/>
+        <response name="error" type="view" value="EditFacilityGroupPlanning"/>
+    </request-map>
+    <request-map uri="FindFacilityAssoc">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <request-map uri="createFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createFacilityAssoc"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+        <response name="error" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <request-map uri="updateFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacilityAssoc"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+        <response name="error" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <request-map uri="deleteFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteFacilityAssoc"/>
+        <response name="success" type="view" value="FindFacilityAssoc"/>
+        <response name="error" type="view" value="FindFacilityAssoc"/>
+    </request-map>
+    <!-- A product's facilities on Planning Setup: Catalog's own requests, copied as they are. -->
+    <request-map uri="EditProductFacilities">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditProductFacility"/>
+    </request-map>
+    <request-map uri="createProductFacility">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createProductFacility"/>
+        <response name="success" type="view" value="EditProductFacility"/>
+        <response name="error" type="view" value="EditProductFacility"/>
+    </request-map>
+    <request-map uri="updateProductFacility">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateProductFacility"/>
+        <response name="success" type="view" value="EditProductFacility"/>
+        <response name="error" type="view" value="EditProductFacility"/>
+    </request-map>
+    <request-map uri="deleteProductFacility">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteProductFacility"/>
+        <response name="success" type="view" value="EditProductFacility"/>
+        <response name="error" type="view" value="EditProductFacility"/>
+    </request-map>
+    <!-- A product's suppliers on Planning Setup: Catalog's own requests, copied as they are. -->
+    <request-map uri="EditProductSuppliers">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditSupplierProduct"/>
+    </request-map>
+    <request-map uri="createSupplierProduct">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createSupplierProduct"/>
+        <response name="success" type="view" value="EditSupplierProduct"/>
+        <response name="error" type="view" value="EditSupplierProduct"/>
+    </request-map>
+    <request-map uri="updateSupplierProduct">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateSupplierProduct"/>
+        <response name="success" type="view" value="EditSupplierProduct"/>
+        <response name="error" type="view" value="EditSupplierProduct"/>
+    </request-map>
+    <request-map uri="removeSupplierProduct">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="removeSupplierProduct"/>
+        <response name="success" type="view" value="EditSupplierProduct"/>
+        <response name="error" type="view" value="EditSupplierProduct"/>
+    </request-map>
+    <!-- Fixed assets on Planning Setup: the planner's own screens over the Accounting services. -->
+    <request-map uri="FindFixedAsset">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindFixedAsset"/>
+    </request-map>
+    <request-map uri="EditFixedAsset">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditFixedAsset"/>
+    </request-map>
+    <request-map uri="createFixedAsset">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createFixedAsset"/>
+        <response name="success" type="view" value="EditFixedAsset"/>
+        <response name="error" type="view" value="EditFixedAsset"/>
+    </request-map>
+    <request-map uri="updateFixedAsset">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateFixedAsset"/>
+        <response name="success" type="view" value="EditFixedAsset"/>
+        <response name="error" type="view" value="EditFixedAsset"/>
+    </request-map>
+    <request-map uri="ListFixedAssetMembers">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="ListFixedAssetMembers"/>
+    </request-map>
+    <!-- Manufacturing's bill of materials requests, copied as they are for the screens copied from it. The events
+         and services stay Manufacturing's own. -->
+    <request-map uri="BomSimulation">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="BomSimulation"/>
+    </request-map>
+    <request-map uri="runBomSimulation">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="getBOMTree"/>
+        <response name="success" type="view" value="BomSimulation"/>
+    </request-map>
+    <request-map uri="EditProductBom">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditProductBom"/>
+    </request-map>
+    <request-map uri="UpdateProductBom">
+        <security https="true" auth="true"/>
+        <event type="simple" path="component://manufacturing/minilang/bom/BomSimpleMethods.xml" invoke="eventEditBOM"/>
+        <response name="success" type="view" value="EditProductBom"/>
+        <response name="error" type="view" value="EditProductBom"/>
+    </request-map>
+    <request-map uri="FindBom">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindBom"/>
+    </request-map>
+    <!-- Manufacturing's routing, routing task and calendar requests, copied as they are for the screens copied
+         from it. The events and services stay Manufacturing's own. -->
+    <request-map uri="AddRoutingProductLink">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingProductLink"/>
+        <response name="error" type="view" value="EditRoutingProductLink"/>
+    </request-map>
+    <request-map uri="AddRoutingTaskAssoc">
+        <security https="true" auth="true"/>
+        <event type="simple" path="component://manufacturing/minilang/techdata/RoutingSimpleEvents.xml" invoke="addRoutingTaskAssoc"/>
+        <response name="success" type="view" value="EditRoutingTaskAssoc"/>
+        <response name="error" type="view" value="EditRoutingTaskAssoc"/>
+    </request-map>
+    <request-map uri="CreateCalendar">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createCalendar"/>
+        <response name="success" type="view" value="EditCalendar"/>
+        <response name="error" type="view" value="EditCalendar"/>
+    </request-map>
+    <request-map uri="CreateCalendarExceptionDay">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createCalendarExceptionDay"/>
+        <response name="success" type="view" value="EditCalendarExceptionDay"/>
+        <response name="error" type="view" value="EditCalendarExceptionDay"/>
+    </request-map>
+    <request-map uri="CreateCalendarExceptionWeek">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createCalendarExceptionWeek"/>
+        <response name="success" type="view" value="EditCalendarExceptionWeek"/>
+        <response name="error" type="view" value="EditCalendarExceptionWeek"/>
+    </request-map>
+    <request-map uri="CreateRouting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffort"/>
+        <response name="success" type="view" value="EditRouting"/>
+        <response name="error" type="view" value="EditRouting"/>
+    </request-map>
+    <request-map uri="CreateRoutingTask">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffort"/>
+        <response name="success" type="view" value="EditRoutingTask"/>
+        <response name="error" type="view" value="EditRoutingTask"/>
+    </request-map>
+    <request-map uri="EditCalendar">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditCalendar"/>
+    </request-map>
+    <request-map uri="EditCalendarExceptionDay">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditCalendarExceptionDay"/>
+    </request-map>
+    <request-map uri="EditCalendarExceptionWeek">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditCalendarExceptionWeek"/>
+    </request-map>
+    <request-map uri="EditCalendarWeek">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditCalendarWeek"/>
+    </request-map>
+    <request-map uri="EditRouting">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRouting"/>
+    </request-map>
+    <request-map uri="EditRoutingProductLink">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingProductLink"/>
+    </request-map>
+    <request-map uri="EditRoutingTask">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingTask"/>
+    </request-map>
+    <request-map uri="EditRoutingTaskAssoc">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingTaskAssoc"/>
+    </request-map>
+    <request-map uri="EditRoutingTaskCosts">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingTaskCosts"/>
+    </request-map>
+    <request-map uri="EditRoutingTaskParties">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingTaskParties"/>
+    </request-map>
+    <request-map uri="EditRoutingTaskProduct">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingTaskProduct"/>
+    </request-map>
+    <request-map uri="EditRoutingTaskSkills">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingTaskSkills"/>
+    </request-map>
+    <request-map uri="FindCalendar">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindCalendar"/>
+    </request-map>
+    <request-map uri="FindRouting">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindRouting"/>
+    </request-map>
+    <request-map uri="FindRoutingTask">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindRoutingTask"/>
+    </request-map>
+    <request-map uri="ListCalendarWeek">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="ListCalendarWeek"/>
+    </request-map>
+    <request-map uri="ListRoutingTaskProducts">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="ListRoutingTaskProducts"/>
+    </request-map>
+    <request-map uri="LookupPartyName">
+        <security auth="true" https="true"/>
+        <response name="success" type="view" value="LookupPartyName"/>
+    </request-map>
+    <request-map uri="RemoveCalendar">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeCalendar"/>
+        <response name="success" type="view" value="FindCalendar"/>
+        <response name="error" type="view" value="FindCalendar"/>
+    </request-map>
+    <request-map uri="RemoveCalendarExceptionDay">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeCalendarExceptionDay"/>
+        <response name="success" type="view" value="EditCalendarExceptionDay"/>
+        <response name="error" type="view" value="EditCalendarExceptionDay"/>
+    </request-map>
+    <request-map uri="RemoveCalendarExceptionWeek">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeCalendarExceptionWeek"/>
+        <response name="success" type="view" value="EditCalendarExceptionWeek"/>
+        <response name="error" type="view" value="EditCalendarExceptionWeek"/>
+    </request-map>
+    <request-map uri="RemoveCalendarWeek">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeCalendarWeek"/>
+        <response name="success" type="view" value="ListCalendarWeek"/>
+        <response name="error" type="view" value="ListCalendarWeek"/>
+    </request-map>
+    <request-map uri="RemoveRoutingTaskAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeWorkEffortAssoc"/>
+        <response name="success" type="view" value="EditRoutingTaskAssoc"/>
+        <response name="error" type="view" value="EditRoutingTaskAssoc"/>
+    </request-map>
+    <request-map uri="UpdateCalendar">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateCalendar"/>
+        <response name="success" type="view" value="EditCalendar"/>
+        <response name="error" type="view" value="EditCalendar"/>
+    </request-map>
+    <request-map uri="UpdateCalendarExceptionDay">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateCalendarExceptionDay"/>
+        <response name="success" type="view" value="EditCalendarExceptionDay"/>
+        <response name="error" type="view" value="EditCalendarExceptionDay"/>
+    </request-map>
+    <request-map uri="UpdateCalendarExceptionWeek">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateCalendarExceptionWeek"/>
+        <response name="success" type="view" value="EditCalendarExceptionWeek"/>
+        <response name="error" type="view" value="EditCalendarExceptionWeek"/>
+    </request-map>
+    <request-map uri="UpdateRouting">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateWorkEffort"/>
+        <response name="success" type="view" value="EditRouting"/>
+        <response name="error" type="view" value="EditRouting"/>
+    </request-map>
+    <request-map uri="UpdateRoutingProductLink">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingProductLink"/>
+        <response name="error" type="view" value="EditRoutingProductLink"/>
+    </request-map>
+    <request-map uri="UpdateRoutingTask">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateWorkEffort"/>
+        <response name="success" type="view" value="EditRoutingTask"/>
+        <response name="error" type="view" value="EditRoutingTask"/>
+    </request-map>
+    <request-map uri="UpdateRoutingTaskAssoc">
+        <security https="true" auth="true"/>
+        <event type="simple" path="component://manufacturing/minilang/techdata/RoutingSimpleEvents.xml" invoke="updateRoutingTaskAssoc"/>
+        <response name="success" type="view" value="EditRoutingTaskAssoc"/>
+        <response name="error" type="view" value="EditRoutingTaskAssoc"/>
+    </request-map>
+    <request-map uri="addRoutingTaskCost">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffortCostCalc"/>
+        <response name="success" type="view" value="EditRoutingTaskCosts"/>
+        <response name="error" type="view" value="EditRoutingTaskCosts"/>
+    </request-map>
+    <request-map uri="addRoutingTaskProduct">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingTaskProduct"/>
+        <response name="error" type="view" value="EditRoutingTaskProduct"/>
+    </request-map>
+    <request-map uri="createCalendarWeek">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createCalendarWeek"/>
+        <response name="success" type="view" value="EditCalendarWeek"/>
+        <response name="error" type="view" value="EditCalendarWeek"/>
+    </request-map>
+    <request-map uri="createRoutinTaskPartyAssign">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="assignPartyToWorkEffort"/>
+        <response name="success" type="request-redirect" value="EditRoutingTaskParties">
+            <redirect-parameter name="workEffortId"/>
+        </response>
+    </request-map>
+    <request-map uri="createRoutingTaskSkill">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffortSkillStandard"/>
+        <response name="success" type="request-redirect" value="EditRoutingTaskSkills">
+            <redirect-parameter name="workEffortId"/>
+        </response>
+    </request-map>
+    <request-map uri="deleteRoutingTaskSkill">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="deleteWorkEffortSkillStandard"/>
+        <response name="success" type="request-redirect" value="EditRoutingTaskSkills">
+            <redirect-parameter name="workEffortId"/>
+        </response>
+    </request-map>
+    <request-map uri="removeRoutingProductLink">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingProductLink"/>
+        <response name="error" type="view" value="EditRoutingProductLink"/>
+    </request-map>
+    <request-map uri="removeRoutingTaskCost">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeWorkEffortCostCalc"/>
+        <response name="success" type="view" value="EditRoutingTaskCosts"/>
+        <response name="error" type="view" value="EditRoutingTaskCosts"/>
+    </request-map>
+    <request-map uri="removeRoutingTaskProduct">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="ListRoutingTaskProducts"/>
+        <response name="error" type="view" value="ListRoutingTaskProducts"/>
+    </request-map>
+    <request-map uri="updateCalendarWeek">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateCalendarWeek"/>
+        <response name="success" type="view" value="EditCalendarWeek"/>
+        <response name="error" type="view" value="EditCalendarWeek"/>
+    </request-map>
+    <request-map uri="updateRoutinTaskPartyAssign">
+         <security https="true" auth="true"/>
+         <event type="service" invoke="updatePartyToWorkEffortAssignment"/>
+         <response name="success" type="request-redirect" value="EditRoutingTaskParties">
+            <redirect-parameter name="workEffortId"/>
+        </response>
+    </request-map>
+    <request-map uri="updateRoutingTaskProduct">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingTaskProduct"/>
+        <response name="error" type="view" value="EditRoutingTaskProduct"/>
+    </request-map>
+    <request-map uri="updateRoutingTaskSkill">
+         <security https="true" auth="true"/>
+         <event type="service" invoke="updateWorkEffortSkillStandard"/>
+         <response name="success" type="request-redirect" value="EditRoutingTaskSkills">
+            <redirect-parameter name="workEffortId"/>
+        </response>
+    </request-map>
+    <request-map uri="FindWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="createWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createWorkEffortFixedAssetAssoc"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+        <response name="error" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="updateWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateWorkEffortFixedAssetAssoc"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+        <response name="error" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="deleteWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteWorkEffortFixedAssetAssoc"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+        <response name="error" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="LookupRoutingTask">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="LookupRoutingTask"/>
+    </request-map>
+    <request-map uri="LookupPerson"><security auth="true" https="true"/><response name="success" type="view" value="LookupPerson"/></request-map>
+    <request-map uri="LookupFacilityLocation"><security auth="true" https="true"/><response name="success" type="view" value="LookupFacilityLocation"/></request-map>
+    <request-map uri="LookupFixedAsset">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="LookupFixedAsset"/>
+    </request-map>
+    <request-map uri="FindFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="createFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createFacilityGroupAssoc"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+        <response name="error" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="updateFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateFacilityGroupAssoc"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+        <response name="error" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="deleteFacilityGroupAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteFacilityGroupAssoc"/>
+        <response name="success" type="view" value="FindFacilityGroupAssoc"/>
+        <response name="error" type="view" value="FindFacilityGroupAssoc"/>
+    </request-map>
+    <request-map uri="EditProductFacilityAssocs">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="createProductFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createProductFacilityAssoc"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+        <response name="error" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="updateProductFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateProductFacilityAssoc"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+        <response name="error" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="deleteProductFacilityAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteProductFacilityAssoc"/>
+        <response name="success" type="view" value="EditProductFacilityAssocs"/>
+        <response name="error" type="view" value="EditProductFacilityAssocs"/>
+    </request-map>
+    <request-map uri="LookupFacility">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="LookupFacility"/>
+    </request-map>
+
+    <!-- View Mappings -->
+    <!-- The view the stock login renders once a user signs in on this application's own login page. -->
+    <view-map name="main" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrp"/>
+    <view-map name="FindMrpRule" type="screen" page="component://masterplanner/widget/MrpRuleScreens.xml#FindMrpRule"/>
+    <view-map name="EditMrpRule" type="screen" page="component://masterplanner/widget/MrpRuleScreens.xml#EditMrpRule"/>
+    <view-map name="RunMrp" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrp"/>
+    <view-map name="RunMrpGo" type="screen" page="component://masterplanner/widget/MrpScreens.xml#RunMrpGo"/>
+    <view-map name="FindMrpEventPlan" type="screen" page="component://masterplanner/widget/MrpScreens.xml#FindMrpEventPlan"/>
+    <view-map name="CompareMrpScenarios" type="screen"
+            page="component://masterplanner/widget/MrpScreens.xml#CompareMrpScenarios"/>
+    <view-map name="FindRequirements" type="screen" page="component://masterplanner/widget/RequirementScreens.xml#FindRequirements"/>
+    <view-map name="EditRequirement" type="screen" page="component://masterplanner/widget/RequirementScreens.xml#EditRequirement"/>
+    <view-map name="LookupProduct" type="screen" page="component://product/widget/catalog/LookupScreens.xml#LookupProduct"/>
+    <view-map name="EditFacilityPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityPlanning"/>
+    <view-map name="EditFacilityGroupPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityGroupPlanning"/>
+    <view-map name="FindFacilityAssoc" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#FindFacilityAssoc"/>
+    <view-map name="EditProductFacility" type="screen" page="component://masterplanner/widget/ProductFacilityScreens.xml#EditProductFacility"/>
+    <view-map name="EditSupplierProduct" type="screen" page="component://masterplanner/widget/ProductSupplierScreens.xml#EditSupplierProduct"/>
+    <view-map name="FindWorkEffortFixedAssetAssoc" type="screen" page="component://masterplanner/widget/RoutingTaskFixedAssetScreens.xml#FindWorkEffortFixedAssetAssoc"/>
+    <view-map name="EditRoutingProductLink" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingProductLink"/>
+    <view-map name="EditRoutingTaskAssoc" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskAssoc"/>
+    <view-map name="EditCalendar" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#EditCalendar"/>
+    <view-map name="EditCalendarExceptionDay" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#EditCalendarExceptionDay"/>
+    <view-map name="EditCalendarExceptionWeek" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#EditCalendarExceptionWeek"/>
+    <view-map name="EditRouting" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRouting"/>
+    <view-map name="EditRoutingTask" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTask"/>
+    <view-map name="EditCalendarWeek" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#EditCalendarWeek"/>
+    <view-map name="EditRoutingTaskCosts" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskCosts"/>
+    <view-map name="EditRoutingTaskParties" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskParties"/>
+    <view-map name="EditRoutingTaskProduct" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskProduct"/>
+    <view-map name="EditRoutingTaskSkills" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskSkills"/>
+    <view-map name="FindCalendar" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#FindCalendar"/>
+    <view-map name="FindRouting" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#FindRouting"/>
+    <view-map name="FindRoutingTask" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#FindRoutingTask"/>
+    <view-map name="ListCalendarWeek" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#ListCalendarWeek"/>
+    <view-map name="ListRoutingTaskProducts" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#ListRoutingTaskProducts"/>
+    <view-map name="LookupPartyName" type="screen" page="component://party/widget/partymgr/LookupScreens.xml#LookupPartyName"/>
+    <view-map name="FindFixedAsset" type="screen" page="component://masterplanner/widget/FixedAssetScreens.xml#FindFixedAsset"/>
+    <view-map name="EditFixedAsset" type="screen" page="component://masterplanner/widget/FixedAssetScreens.xml#EditFixedAsset"/>
+    <view-map name="ListFixedAssetMembers" type="screen" page="component://masterplanner/widget/FixedAssetScreens.xml#ListFixedAssetMembers"/>
+    <view-map name="LookupRoutingTask" type="screen" page="component://manufacturing/widget/manufacturing/LookupScreens.xml#LookupRoutingTask"/>
+    <view-map name="LookupFixedAsset" type="screen" page="component://accounting/widget/LookupScreens.xml#LookupFixedAsset"/>
+    <view-map name="LookupPerson" type="screen" page="component://party/widget/partymgr/LookupScreens.xml#LookupPerson"/>
+    <view-map name="LookupFacilityLocation" type="screen" page="component://product/widget/facility/LookupScreens.xml#LookupFacilityLocation"/>
+    <view-map name="FindFacilityGroupAssoc" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#FindFacilityGroupAssoc"/>
+    <view-map name="EditProductFacilityAssocs" type="screen" page="component://masterplanner/widget/ProductPlanningScreens.xml#EditProductFacilityAssocs"/>
+    <view-map name="LookupFacility" type="screen" page="component://product/widget/facility/LookupScreens.xml#LookupFacility"/>
+    <view-map name="FindBom" type="screen" page="component://masterplanner/widget/BomScreens.xml#FindBom"/>
+    <view-map name="BomSimulation" type="screen" page="component://masterplanner/widget/BomScreens.xml#BomSimulation"/>
+    <view-map name="EditProductBom" type="screen" page="component://masterplanner/widget/BomScreens.xml#EditProductBom"/>
+</site-conf>
