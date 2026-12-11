@@ -111,6 +111,10 @@ public final class MrpConstrainedPlanner {
     private MrpTransferSearch transferSearch;
     /** The products the facility stocks (ProductFacility rows), the only ones a transfer is searched for. */
     private Set<String> stockedProducts = Collections.emptySet();
+    /** Component substitution, set only when the facility's rule allows it; null means none (OFBIZ-13794). */
+    private MrpSubstitution substitution;
+    /** The substitutions made since the service last took them, for its events and messages. */
+    private final List<MrpSubstitution.Use> substitutionUses = new ArrayList<>();
 
     public MrpConstrainedPlanner(Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin,
             MrpMaterialLedger materialLedger, MrpCapacityContext capacityContext, Timestamp referenceDate,
@@ -132,6 +136,31 @@ public final class MrpConstrainedPlanner {
     public void setTransferSearch(MrpTransferSearch transferSearch, Set<String> stockedProducts) {
         this.transferSearch = transferSearch;
         this.stockedProducts = stockedProducts;
+    }
+
+    /** Turns component substitution on for this planner (OFBIZ-13794). */
+    public void setSubstitution(MrpSubstitution substitution) {
+        this.substitution = substitution;
+    }
+
+    /**
+     * What one unit of the product needs of itself and of every component, from the bill of materials this planner
+     * caches for the run, so adding up a run's needs up front reads no bill of materials twice.
+     */
+    public Map<String, BigDecimal> grossNeedPerUnit(String productId) {
+        Map<String, BigDecimal> perUnit = new HashMap<>();
+        for (FrozenNode node : frozenBom(productId)) {
+            perUnit.merge(node.productId, node.ratioPerRootUnit, BigDecimal::add);
+        }
+        perUnit.putIfAbsent(productId, BigDecimal.ONE);
+        return perUnit;
+    }
+
+    /** The substitutions made since the last call; the list is emptied. */
+    public List<MrpSubstitution.Use> takeSubstitutionUses() {
+        List<MrpSubstitution.Use> uses = new ArrayList<>(substitutionUses);
+        substitutionUses.clear();
+        return uses;
     }
 
     /**
@@ -962,8 +991,9 @@ public final class MrpConstrainedPlanner {
      * <p>A level covered by stock or firm supply needs no components at all, so, as classic MRP explodes from the
      * planned order quantity, each level passes down only the demand net of what is already there.</p>
      *
-     * <p>Netting here only <em>peeks</em> at availability; nothing is consumed. Phase 1 still performs the real
-     * allocation, and because no allocation happens in between it sees the same figures.</p>
+     * <p>Netting here only <em>peeks</em> at availability; nothing is consumed but a substitute's draw, which leaves
+     * the substitute what this demand needs of it. Phase 1 still performs the real allocation, and because no other
+     * allocation happens in between it sees the same figures.</p>
      */
     private List<PlanNode> gather(String rootProductId, BigDecimal requestedQuantity, Timestamp dueDate,
             boolean searchOwnProduct) {
@@ -998,6 +1028,11 @@ public final class MrpConstrainedPlanner {
                         ? frozen.ratioPerRootUnit
                         : frozen.ratioPerRootUnit.divide(parentRatio, QTY_SCALE + 4, RoundingMode.HALF_UP);
                 node.dependentDemand = parentNet.multiply(perParentUnit).setScale(QTY_SCALE, RoundingMode.HALF_UP);
+            }
+            // Component substitution (OFBIZ-13794) comes first: what the facility's own shelf holds of a substitute is
+            // used before goods are moved between facilities. The demand's own product is never substituted.
+            if (frozen.depth > 0) {
+                coverBySubstitute(node, dueDate);
             }
             // Transfer planning (OFBIZ-7356): the one shortfall branch, ahead of make-or-buy, so a level covered by a
             // transfer nets to nothing here and passes nothing down to explode (design 7.1, 7.11, 7.12). Every level
@@ -1047,6 +1082,33 @@ public final class MrpConstrainedPlanner {
             nodes.add(node);
         }
         return nodes;
+    }
+
+    /**
+     * Covers what a component level is short of from its substitutes' spare (OFBIZ-13794). Each draw is taken from the
+     * ledger at once, so a later level or demand sees it gone. Combined, a draw books the component as there from when
+     * the substitute is: now when it came off the shelf, else when the latest receipt it was drawn from lands, which is
+     * by the need date.
+     *
+     * <p>A whole-only draw covers the whole level and is booked as on hand whatever it was drawn from. The level's
+     * allocation takes on-hand stock first, so it takes the draw and leaves the component's own stock and firm supply
+     * for later demands; booked at a receipt's date, the draw would be left over instead, and the own stock taken.
+     * Nothing else draws on the component before that allocation, which takes all of the draw.</p>
+     */
+    private void coverBySubstitute(PlanNode node, Timestamp dueDate) {
+        if (substitution == null || substitution.substitutesOf(node.productId).isEmpty()) {
+            return;
+        }
+        List<MrpSubstitution.Draw> draws = substitution.cover(node.productId, node.dependentDemand,
+                node.availableBefore, substitute -> substitution.spare(substitute,
+                        materialLedger.availableBy(substitute, dueDate)));
+        for (MrpSubstitution.Draw draw : draws) {
+            MrpMaterialLedger.Allocation taken = materialLedger.allocate(draw.substituteProductId(), draw.drawn());
+            materialLedger.scheduleReceipt(node.productId, draw.covered(),
+                    substitution.wholeOnly() ? null : taken.getLatestArrivalDate());
+            node.availableBefore = node.availableBefore.add(draw.covered());
+            substitutionUses.add(new MrpSubstitution.Use(node.productId, node.parentProductId, dueDate, draw));
+        }
     }
 
     /**

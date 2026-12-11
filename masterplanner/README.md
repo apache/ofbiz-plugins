@@ -65,6 +65,8 @@ lanes).
 - **Facility Group runs** (OFBIZ-13630): a whole network of facilities is planned in one run, level by level.
 - **Transfer planning** (OFBIZ-13666): a shortfall at a store or DC is covered from its configured source facilities
   first, and only what cannot be covered that way is made or bought.
+- **Component substitution** (OFBIZ-13794): a component short at a facility can be covered from the spare stock of
+  its substitutes before transfers, make or buy.
 
 ## Tests
 

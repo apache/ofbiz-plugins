@@ -90,6 +90,23 @@ public final class MrpMaterialLedger {
     }
 
     /**
+     * Stock on hand plus the firm receipts landing at or before the moment: what can be drawn for a need at that
+     * moment without waiting for anything later. A substitute is offered only this much, so a substitution never
+     * delays the level it covers (OFBIZ-13794).
+     *
+     * @param by the moment of the need; null counts every receipt in the horizon
+     */
+    public BigDecimal availableBy(String productId, Timestamp by) {
+        BigDecimal total = available(productId);
+        for (ScheduledReceipt receipt : scheduled.getOrDefault(productId, List.of())) {
+            if (by == null || !receipt.availableFrom.after(by)) {
+                total = total.add(receipt.quantity);
+            }
+        }
+        return total;
+    }
+
+    /**
      * Record firm supply that is already ordered and will land at a known moment — an approved purchase order,
      * or the output of a production run already on the floor. It is netted against demand from that moment on,
      * exactly as on-hand stock is from the start of the run.

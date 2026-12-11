@@ -197,6 +197,53 @@ under the License.
         <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
     </form>
 
+    <!-- The component substitution settings (OFBIZ-13794), each starting on what the engine does when the rule says
+         nothing, as the transfer settings do. -->
+    <form name="SetMrpRuleAllowSubstitutes" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_ALLOW_PROD_SUBST"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleAllowSubstitutesHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpAllowSubstitutesYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpAllowSubstitutesNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleSubstituteKeepsMinimum" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_SUBST_KEEP_MIN"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleSubstituteKeepsMinimumHelp}">
+            <drop-down no-current-selected-key="Y">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpSubstituteKeepsMinimumYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpSubstituteKeepsMinimumNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleSubstituteWholeOnly" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_SUBST_WHOLE_ONLY"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleSubstituteWholeOnlyHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpSubstituteWholeOnlyYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpSubstituteWholeOnlyNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
     <form name="CloneMrpRule" type="single" target="cloneMrpRule">
         <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
         <field name="newMrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleNewId}"><text size="20" maxlength="20"/></field>

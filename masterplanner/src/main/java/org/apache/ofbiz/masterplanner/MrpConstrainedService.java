@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
@@ -311,6 +312,28 @@ public final class MrpConstrainedService {
             // with dates ordering the demands inside a class. A planning rule can reorder the classes without a code
             // change; with no rule this is the engine's own order.
             demands.sort(byPriority(ladder));
+            // Component substitution (OFBIZ-13794), when the rule allows it. Every need of each substitute among the
+            // demands about to be planned is held back first, as a later demand's need for it is exploded only when
+            // that demand is planned; the minimum stock's own top-up is the floor's to hold, not a need's.
+            MrpSubstitution substitution = substitutionFor(delegator, locale, activeRuleId, now, facilityId, stocked,
+                    minimumByProduct, msgResult);
+            Map<Demand, Map<String, BigDecimal>> substituteNeeds = new IdentityHashMap<>();
+            if (substitution != null) {
+                planner.setSubstitution(substitution);
+                for (Demand demand : demands) {
+                    if (!stocked.contains(demand.getProductId())
+                            || Demand.PRIORITY_SAFETY_STOCK == demand.getPriorityClass()) {
+                        continue;
+                    }
+                    Map<String, BigDecimal> perUnit = demand.isConsumingOnly()
+                            ? UtilMisc.toMap(demand.getProductId(), BigDecimal.ONE)
+                            : planner.grossNeedPerUnit(demand.getProductId());
+                    Map<String, BigDecimal> needs = MrpSubstitution.needsOf(perUnit, demand.getQuantity(),
+                            substitution.substituteProducts());
+                    substituteNeeds.put(demand, needs);
+                    substitution.reserve(needs);
+                }
+            }
             // Report what the run is planning against, per class. Which sales orders were recognised as shipping from
             // this facility is a common source of confusion when an order carries neither a ship-group facility nor an
             // inventory reservation here, so those are listed individually (verbose).
@@ -389,6 +412,9 @@ public final class MrpConstrainedService {
                                         "productId", demand.getProductId(), "quantity", demand.getQuantity(),
                                         "availableQuantity", draw), locale));
                     }
+                    if (substitution != null) {
+                        substitution.release(substituteNeeds.get(demand));
+                    }
                     continue;
                 }
                 // Sales demand carries an outbound fulfilment leg (goods must be ready before the promised ship
@@ -421,6 +447,11 @@ public final class MrpConstrainedService {
                 }
                 if (floorHeld != null) {
                     material.release(floorHeld);
+                }
+                if (substitution != null) {
+                    substitution.release(substituteNeeds.get(demand));
+                    recordSubstitutions(locale, delegator, mrpId, facilityId, planner.takeSubstitutionUses(),
+                            msgResult);
                 }
                 timer.mark(PhaseTimer.PLAN);
                 // Report the outcome per demand, naming the node that bound it: with demands planned in priority
@@ -708,6 +739,61 @@ public final class MrpConstrainedService {
             msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedEventRecordError",
                     UtilMisc.toMap("mrpEventTypeId", mrpEventTypeId, "productId", productId,
                             "errorString", e.getMessage()), locale));
+        }
+    }
+
+    /**
+     * The run's component substitution, or null when the rule does not allow it or no component the facility stocks
+     * has a substitute in force (OFBIZ-13794). A failed read stops the run, as it has ended the run's transaction.
+     */
+    private static MrpSubstitution substitutionFor(Delegator delegator, Locale locale, String ruleId, Timestamp now,
+            String facilityId, Set<String> stocked, Map<String, BigDecimal> minimumByProduct, List<Object> msgResult) {
+        if (!MrpRuleInForce.flagIsSet(delegator, ruleId, MrpRuleInForce.SETTING_ALLOW_SUBSTITUTES, false, now)) {
+            return null;
+        }
+        MrpSubstitutes.Loaded loaded;
+        try {
+            loaded = MrpSubstitutes.load(delegator, stocked, now);
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "executeConstrainedMrp: could not read the product substitutes for " + facilityId,
+                    MODULE);
+            throw new MrpRunFailure("ManufacturingMrpSubstitutesNotReadable",
+                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()));
+        }
+        for (MrpSubstitutes.Ignored row : loaded.ignored()) {
+            msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpSubstituteRowIgnored",
+                    UtilMisc.toMap("productId", row.productId(), "productIdTo", row.productIdTo(),
+                            "quantity", row.quantity()), locale));
+        }
+        if (loaded.byComponent().isEmpty()) {
+            return null;
+        }
+        boolean keepsMinimum = MrpRuleInForce.flagIsSet(delegator, ruleId,
+                MrpRuleInForce.SETTING_SUBSTITUTE_KEEPS_MINIMUM, true, now);
+        boolean wholeOnly = MrpRuleInForce.flagIsSet(delegator, ruleId, MrpRuleInForce.SETTING_SUBSTITUTE_WHOLE_ONLY,
+                false, now);
+        return new MrpSubstitution(loaded.byComponent(), keepsMinimum ? minimumByProduct : Map.of(), wholeOnly);
+    }
+
+    /**
+     * Two events per substitution, so both products' trails add up on the MRP Log - the substitute's stock drawn and
+     * the component covered, each naming the other product and the parent it served - and a line in the messages.
+     */
+    private static void recordSubstitutions(Locale locale, Delegator delegator, String mrpId, String facilityId,
+            List<MrpSubstitution.Use> uses, List<Object> msgResult) {
+        for (MrpSubstitution.Use use : uses) {
+            MrpSubstitution.Draw draw = use.draw();
+            String parent = UtilValidate.isEmpty(use.parentProductId()) ? "" : use.parentProductId();
+            recordMrpEvent(locale, delegator, mrpId, draw.substituteProductId(), use.date(), "PROP_SUBST_ISSUE",
+                    draw.drawn().negate(), facilityId, use.componentProductId() + ":" + parent, false, msgResult);
+            recordMrpEvent(locale, delegator, mrpId, use.componentProductId(), use.date(), "PROP_SUBST_RECP",
+                    draw.covered(), facilityId, draw.substituteProductId() + ":" + parent, false, msgResult);
+            msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpSubstituteUsed",
+                    UtilMisc.toMap("facilityId", facilityId, "covered", draw.covered().stripTrailingZeros()
+                            .toPlainString(), "productId", use.componentProductId(), "parentProductId", parent,
+                            "drawn", draw.drawn().stripTrailingZeros().toPlainString(),
+                            "substituteProductId", draw.substituteProductId(),
+                            "perUnit", draw.perUnit().stripTrailingZeros().toPlainString()), locale));
         }
     }
 
