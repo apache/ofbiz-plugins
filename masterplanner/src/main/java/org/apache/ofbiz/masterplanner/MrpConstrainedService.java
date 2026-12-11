@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -162,6 +163,13 @@ public final class MrpConstrainedService {
         // facilities' events on one key) surfaces as a MrpRunFailure from anywhere below, and ends the run here
         // as the service's error, in the caller's language.
         try {
+            // Demand aggregation (OFBIZ-13788), as the rule stands at the run's start. A value or a number of periods
+            // the engine cannot use stops the run here, before anything is wiped, so the previous plan stays; in a
+            // Facility Group run the member's failure fails the whole cycle.
+            MrpDemandBatches.Aggregation aggregation = MrpDemandBatches.aggregationOf(facilityId, activeRuleId, now,
+                    MrpRuleInForce.valueOf(delegator, activeRuleId, MrpRuleInForce.SETTING_DEMAND_AGGREGATION, null,
+                            now),
+                    MrpRuleInForce.qualifierOf(delegator, activeRuleId, MrpRuleInForce.SETTING_DEMAND_AGGREGATION, now));
             // 0. Regenerative, mode-scoped re-initialization: this run replaces the previous Constrained plan for
             // this facility and leaves any Unconstrained plan of record alone. Runs before anything is written so a
             // repeated run refreshes rather than accumulates. A member of a group run clears nothing: the previous
@@ -334,6 +342,30 @@ public final class MrpConstrainedService {
                     substitution.reserve(needs);
                 }
             }
+            // Whether this facility keeps its own minimum while it serves a residual, under the rule it plans under.
+            boolean keepsOwnMinimum = transferSettings.keepsMinimumStockUnder(activeRuleId);
+            // What the surplus transfers on this facility still have to draw, held back from every residual planned
+            // before them so a residual never nets stock a surplus has already claimed.
+            SurplusClaims surplusClaims = new SurplusClaims(demands);
+            // Whether a residual of a product joins this facility's own batch of its bucket: where its limits change
+            // nothing for the product here, decided once per product from what the run knows before it plans.
+            boolean searchesLanes = transferSearch != null;
+            Map<String, Boolean> residualJoinsOwn = new HashMap<>();
+            Predicate<String> residualJoins = productId -> residualJoinsOwn.computeIfAbsent(productId,
+                    product -> MrpDemandBatches.residualLimitsChangeNothing(
+                            searchesLanes && !network.candidates(facilityId, product).isEmpty(),
+                            keepsOwnMinimum ? minimumByProduct.getOrDefault(product, BigDecimal.ZERO) : BigDecimal.ZERO,
+                            surplusClaims.outstanding(product), material.available(product),
+                            planner.addsNothingOnHand(product)));
+            // The sorted demands grouped into batches, whatever their rank, each where its most urgent member was, so
+            // merging never delays the higher-ranked demand. Without aggregation every demand is a batch of one.
+            List<MrpDemandBatches.Batch> batches = MrpDemandBatches.group(demands,
+                    aggregation.merges() ? bucketsFor(delegator, facilityId, aggregation, now, demands, capacity) : null,
+                    ladder::rankOf, now, residualJoins);
+            if (aggregation.merges()) {
+                Debug.logInfo("executeConstrainedMrp: aggregated " + demands.size() + " demand(s) into "
+                        + batches.size() + " batch(es) for facility " + facilityId, MODULE);
+            }
             // Report what the run is planning against, per class. Which sales orders were recognised as shipping from
             // this facility is a common source of confusion when an order carries neither a ship-group facility nor an
             // inventory reservation here, so those are listed individually (verbose).
@@ -367,20 +399,21 @@ public final class MrpConstrainedService {
             // The pegging of every requirement this run proposes, written together once the facility is planned.
             List<GenericValue> pegging = new LinkedList<>();
             long planningSequenceNum = 0;
-            // Whether this facility keeps its own minimum while it serves a residual, under the rule it plans under.
-            boolean keepsOwnMinimum = transferSettings.keepsMinimumStockUnder(activeRuleId);
-            // What the surplus transfers on this facility still have to draw, held back from every residual planned
-            // before them so a residual never nets stock a surplus has already claimed.
-            SurplusClaims surplusClaims = new SurplusClaims(demands);
-            for (Demand demand : demands) {
+            for (MrpDemandBatches.Batch batch : batches) {
+                List<Demand> members = batch.members();
+                Demand demand = members.get(0);
                 // An undated demand keeps its missing date for the sort, where the planning rule decides its place
                 // in its class, and is planned against the run's own moment - as soon as possible. A transfer
-                // requirement is sorted by when the destination needs it but planned by when it must leave here.
-                Timestamp due = demand.getPlanningDate() != null ? demand.getPlanningDate()
-                        : demand.getRequiredByDate() != null ? demand.getRequiredByDate() : now;
-                // The demand side of the plan, signed negative like classic MRP's requirement events.
-                recordMrpEvent(locale, delegator, mrpId, demand.getProductId(), due, demand.getMrpEventTypeId(),
-                        demand.getQuantity().negate(), facilityId, demand.getEventName(), false, msgResult);
+                // requirement is sorted by when the destination needs it but planned by when it must leave here. A
+                // batch is planned as one demand, due when its earliest member is, Minimum Stock at the run's start.
+                Timestamp due = batch.date() != null ? batch.date() : now;
+                // The demand side of the plan, one event per member at its own date, signed negative like classic
+                // MRP's requirement events.
+                for (Demand member : members) {
+                    recordMrpEvent(locale, delegator, mrpId, member.getProductId(),
+                            MrpDemandBatches.plannedAt(member, now), member.getMrpEventTypeId(),
+                            member.getQuantity().negate(), facilityId, member.getEventName(), false, msgResult);
+                }
                 // A demand for a product this facility does not stock stays on record but is not planned: nothing is made
                 // or bought for it here, so no bill of materials is exploded and no machine time is booked for it.
                 if (!stocked.contains(demand.getProductId())) {
@@ -390,30 +423,36 @@ public final class MrpConstrainedService {
                 if (demand.isConsumingOnly()) {
                     // A surplus transfer - approved, or proposed earlier in this run - takes what is there: it was
                     // within the source's surplus when it was proposed, and whatever it cannot take is recorded on
-                    // its pegging, never bought or built here (design §6.2).
+                    // its pegging, never bought or built here (design §6.2). A batch of them, whatever their
+                    // destinations, draws once, and what it gets goes to its members in member order.
                     BigDecimal draw = material.availableWithFirmSupply(demand.getProductId()).max(BigDecimal.ZERO)
-                            .min(demand.getQuantity());
+                            .min(batch.quantity());
                     if (draw.signum() > 0) {
                         material.allocate(demand.getProductId(), draw);
                     }
-                    BigDecimal gap = demand.getQuantity().subtract(draw);
-                    surplusClaims.served(demand);
-                    // An approved transfer's pegging belongs to the plan of record: in a group run its gap is written
-                    // when the run publishes, so a run that fails leaves it as it was. Nothing planned reads it.
-                    if (UtilValidate.isNotEmpty(mrpBatchId) && !transferDrafts.contains(demand.getEventName())) {
-                        approvedTransferGaps.add(MrpDraftPlan.transferGap(facilityId, demand.getEventName(),
-                                demand.getProductId(), gap));
-                    } else {
-                        recordOutboundGap(delegator, facilityId, demand.getEventName(), demand.getProductId(), gap);
-                    }
-                    if (gap.signum() > 0) {
-                        msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpTransferOutboundShort",
-                                UtilMisc.toMap("requirementId", demand.getEventName(),
-                                        "productId", demand.getProductId(), "quantity", demand.getQuantity(),
-                                        "availableQuantity", draw), locale));
-                    }
-                    if (substitution != null) {
-                        substitution.release(substituteNeeds.get(demand));
+                    for (Demand member : members) {
+                        BigDecimal given = draw.min(member.getQuantity());
+                        draw = draw.subtract(given);
+                        BigDecimal gap = member.getQuantity().subtract(given);
+                        surplusClaims.served(member);
+                        // An approved transfer's pegging belongs to the plan of record: in a group run its gap is
+                        // written when the run publishes, so a run that fails leaves it as it was. Nothing planned
+                        // reads it.
+                        if (UtilValidate.isNotEmpty(mrpBatchId) && !transferDrafts.contains(member.getEventName())) {
+                            approvedTransferGaps.add(MrpDraftPlan.transferGap(facilityId, member.getEventName(),
+                                    member.getProductId(), gap));
+                        } else {
+                            recordOutboundGap(delegator, facilityId, member.getEventName(), member.getProductId(), gap);
+                        }
+                        if (gap.signum() > 0) {
+                            msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpTransferOutboundShort",
+                                    UtilMisc.toMap("requirementId", member.getEventName(),
+                                            "productId", member.getProductId(), "quantity", member.getQuantity(),
+                                            "availableQuantity", given), locale));
+                        }
+                        if (substitution != null) {
+                            substitution.release(substituteNeeds.get(member));
+                        }
                     }
                     continue;
                 }
@@ -422,11 +461,14 @@ public final class MrpConstrainedService {
                 timer.mark(PhaseTimer.PERSIST);
                 // A residual is served from what this facility can spare - above its floor while its own rule keeps
                 // it (design 7.22) - and this facility makes or buys the rest itself; it never searches its own lanes
-                // for the product of a residual it received, so a residual never becomes a chain. Holding the floor
-                // back for the length of this one demand is what lets the class-60 minimum find it still there.
+                // for the product of a residual it received, so a residual never becomes a chain. A batch of residuals
+                // - to any destinations - is planned as one residual. A residual shares a batch with this facility's
+                // own demands only where its limits change nothing for the product here, so that batch is planned as
+                // the own demands are. Holding the floor back for the length of this one batch is what lets the
+                // class-60 minimum find it still there.
+                boolean holdsResidual = members.stream().noneMatch(MrpConstrainedService::searchesOwnProduct);
                 MrpMaterialLedger.Allocation floorHeld = null;
-                if (Demand.PRIORITY_TRANSFER_REQ == demand.getPriorityClass() && !demand.isConsumingOnly()
-                        && keepsOwnMinimum) {
+                if (holdsResidual && keepsOwnMinimum) {
                     BigDecimal floor = minimumByProduct.getOrDefault(demand.getProductId(), BigDecimal.ZERO)
                             .min(material.available(demand.getProductId()).max(BigDecimal.ZERO));
                     if (floor.signum() > 0) {
@@ -437,11 +479,11 @@ public final class MrpConstrainedService {
                 // transfer by its need date still leaves the surplus's stock where it is, the same way it leaves
                 // the floor, so the surplus can draw it when its turn comes.
                 MrpMaterialLedger.Allocation surplusHeld = null;
-                if (Demand.PRIORITY_TRANSFER_REQ == demand.getPriorityClass() && !demand.isConsumingOnly()) {
+                if (holdsResidual) {
                     surplusHeld = surplusClaims.holdFor(material, demand.getProductId());
                 }
-                DemandPlan plan = planner.planDemand(demand.productId, demand.quantity, due,
-                        "SALES_ORDER_SHIP".equals(demand.getMrpEventTypeId()), searchesOwnProduct(demand));
+                DemandPlan plan = planner.planDemand(demand.getProductId(), batch.plannerMembers(now), due,
+                        batch.shipsToCustomer(), !holdsResidual);
                 if (surplusHeld != null) {
                     material.release(surplusHeld);
                 }
@@ -449,7 +491,9 @@ public final class MrpConstrainedService {
                     material.release(floorHeld);
                 }
                 if (substitution != null) {
-                    substitution.release(substituteNeeds.get(demand));
+                    for (Demand member : members) {
+                        substitution.release(substituteNeeds.get(member));
+                    }
                     recordSubstitutions(locale, delegator, mrpId, facilityId, planner.takeSubstitutionUses(),
                             msgResult);
                 }
@@ -457,31 +501,47 @@ public final class MrpConstrainedService {
                 // Report the outcome per demand, naming the node that bound it: with demands planned in priority
                 // order against shared ledgers, "why is this one short?" is answered by which node ran out.
                 if (Debug.verboseOn()) {
-                    Debug.logVerbose("executeConstrainedMrp: demand " + demand.getQuantity() + " of " + demand.getProductId()
+                    if (members.size() > 1) {
+                        Debug.logVerbose("executeConstrainedMrp: batch in bucket " + batch.bucket() + " due " + due
+                                + ": " + members.stream().map(Demand::getEventName).collect(Collectors.joining(", ")),
+                                MODULE);
+                    }
+                    Debug.logVerbose("executeConstrainedMrp: demand " + batch.quantity() + " of " + demand.getProductId()
                             + " due " + due + " -> feasible " + plan.getFeasibleQuantity()
                             + (plan.isShorted() ? ", short by " + plan.getUnmetQuantity() : "")
                             + (plan.isLate() ? ", late" : "")
                             + ", bound by " + plan.getBindingNodeLabel(), MODULE);
                 }
-                if (plan.isShorted()) {
-                    msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedShortDemand",
-                            UtilMisc.toMap("unmetQuantity", plan.getUnmetQuantity(),
-                                    "requestedQuantity", plan.getRequestedQuantity(),
-                                    "productId", demand.getProductId(),
-                                    "requiredByDate", due,
-                                    "bindingNode", boundBy(plan, locale)), locale));
+                // Each short member is reported on its own, with its own quantity and date, so the messages read as
+                // they would had it been planned alone.
+                List<BigDecimal> unmetByMember = MrpDemandBatches.unmetOfMembers(members, plan.getUnmetQuantity());
+                for (int i = 0; i < members.size(); i++) {
+                    Demand member = members.get(i);
+                    BigDecimal unmet = unmetByMember.get(i);
+                    if (unmet.signum() > 0) {
+                        msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedShortDemand",
+                                UtilMisc.toMap("unmetQuantity", unmet,
+                                        "requestedQuantity", member.getQuantity(),
+                                        "productId", member.getProductId(),
+                                        "requiredByDate", MrpDemandBatches.plannedAt(member, now),
+                                        "bindingNode", boundBy(plan, locale)), locale));
+                    }
+                    if (unmet.compareTo(member.getQuantity()) >= 0) {
+                        msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedDemandFullyUnmet",
+                                UtilMisc.toMap("quantity", member.getQuantity(),
+                                        "productId", member.getProductId()), locale));
+                    }
                 }
-                if (plan.getFeasibleQuantity().compareTo(BigDecimal.ZERO) <= 0) {
-                    msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedDemandFullyUnmet",
-                            UtilMisc.toMap("quantity", plan.getRequestedQuantity(),
-                                    "productId", demand.getProductId()), locale));
-                }
-                created += persist(locale, delegator, dispatcher, userLogin, facilityId, due, plan,
-                        UtilMisc.toList(demand), ++planningSequenceNum, pegging, mrpId, activeRuleId,
-                        runFacilityGroupId, now, stocked, msgResult, timer);
-                if (demand.isRedatedWhenPlanned()) {
-                    redateResidual(delegator, network, shippingLegs, facilityId, demand, readyToShip(plan, due),
-                            plan.getUnmetQuantity());
+                created += persist(locale, delegator, dispatcher, userLogin, facilityId, due, plan, members,
+                        ++planningSequenceNum, pegging, mrpId, activeRuleId, runFacilityGroupId, now, stocked, msgResult,
+                        timer);
+                // Each residual of a batch is re-dated for its own destination, from its own date and shortfall.
+                for (int i = 0; i < members.size(); i++) {
+                    Demand member = members.get(i);
+                    if (member.isRedatedWhenPlanned()) {
+                        redateResidual(delegator, network, shippingLegs, facilityId, member,
+                                readyToShip(plan, MrpDemandBatches.plannedAt(member, now)), unmetByMember.get(i));
+                    }
                 }
             }
             try {
@@ -1236,6 +1296,60 @@ public final class MrpConstrainedService {
      */
     static Timestamp horizonDate(Demand demand) {
         return demand.getPlanningDate() != null ? demand.getPlanningDate() : demand.getRequiredByDate();
+    }
+
+    /**
+     * The run's aggregation buckets. Day buckets count the working days of the facility's SHIPPING calendar in force
+     * on the run's date, else of the DEFAULT calendar, else plain days with a warning, each day read as the capacity
+     * ledger reads it, so a holiday does not work. Weeks start on the server's own first day of the week, never the
+     * user's, so a scheduled run and one started from the screen bucket the same data the same way.
+     *
+     * <p>Week buckets read no calendar at all, since a weekend or a holiday falls inside its week anyway, so a week
+     * run goes ahead even when the SHIPPING calendar cannot be read; only a day run fails on that.</p>
+     */
+    private static MrpBatchBuckets bucketsFor(Delegator delegator, String facilityId,
+            MrpDemandBatches.Aggregation aggregation, Timestamp now, List<Demand> demands, MrpCapacityContext capacity) {
+        if (aggregation.byWeek()) {
+            // Before any calendar is read, so an unreadable one cannot stop a week run.
+            return new MrpBatchBuckets(true, aggregation.periods(), now, null, null, Locale.getDefault());
+        }
+        GenericValue calendar;
+        try {
+            calendar = MrpDaysToShip.shippingCalendar(delegator, facilityId, now);
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "executeConstrainedMrp: could not read the SHIPPING calendar of " + facilityId, MODULE);
+            throw new MrpRunFailure("ManufacturingMrpAggregationCalendarNotReadable",
+                    UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()));
+        }
+        String calendarId = bucketCalendar(facilityId, capacity::hasWorkingWeek,
+                calendar == null ? null : calendar.getString("calendarId"), MrpDaysToShip.DEFAULT);
+        // Every demand due after the horizon has been taken out already, so the days are read to the horizon at most.
+        Timestamp lastDue = demands.stream().map(MrpConstrainedService::horizonDate).filter(Objects::nonNull)
+                .max(Comparator.naturalOrder()).orElse(now);
+        return new MrpBatchBuckets(false, aggregation.periods(), now, lastDue,
+                calendarId == null ? null : day -> capacity.worksOn(calendarId, day), Locale.getDefault());
+    }
+
+    /**
+     * The calendar day buckets are counted on: the first of the facility's SHIPPING calendar and the DEFAULT calendar
+     * that has a working week. A calendar without one counts the same as none, so the next is tried, and with neither
+     * the buckets are plain days from midnight with a warning, so a calendar set up without its week is reported in the
+     * log rather than silently read as working every day.
+     *
+     * @param facilityId the facility, for the warning
+     * @param hasWorkingWeek whether a calendar has a working week to read
+     * @param calendarIds the calendars in the order they are tried, an absent one as null
+     * @return the calendar to count working days on, or null for plain days
+     */
+    static String bucketCalendar(String facilityId, Predicate<String> hasWorkingWeek, String... calendarIds) {
+        for (String calendarId : calendarIds) {
+            if (calendarId != null && hasWorkingWeek.test(calendarId)) {
+                return calendarId;
+            }
+        }
+        Debug.logWarning("executeConstrainedMrp: " + facilityId + " has no SHIPPING or DEFAULT calendar with a working"
+                + " week, so its aggregation buckets are counted in plain days from midnight", MODULE);
+        return null;
     }
 
     /** The level that bound a short demand and why, in the planner's language. */

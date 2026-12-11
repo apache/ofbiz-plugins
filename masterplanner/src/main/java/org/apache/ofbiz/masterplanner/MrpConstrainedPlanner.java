@@ -259,20 +259,32 @@ public final class MrpConstrainedPlanner {
      */
     public DemandPlan planDemand(String productId, BigDecimal requestedQuantity, Timestamp dueDate,
             boolean shipsToCustomer) {
-        return planDemand(productId, requestedQuantity, dueDate, shipsToCustomer, true);
+        return planDemand(productId, List.of(new MrpDemandBatches.Member(requestedQuantity, dueDate, shipsToCustomer)),
+                dueDate, shipsToCustomer, true);
     }
 
     /**
-     * As {@link #planDemand(String, BigDecimal, Timestamp, boolean)}, choosing whether the product this one demand is
-     * for may be sourced from other facilities. A residual received from a destination is served from what this
-     * facility can spare and the rest made or bought here: its product is never searched on this facility's own
-     * lanes, so a residual is always exactly one hop and never becomes a chain. Off for this call's own product only;
-     * the components its plan explodes are searched like any other component ({@link #searchesLevel}).
+     * As {@link #planDemand(String, BigDecimal, Timestamp, boolean)}, for the members of one batch planned as one
+     * demand (OFBIZ-13788), choosing whether the product they are for may be sourced from other facilities. A residual
+     * received from a destination is served from what this facility can spare and the rest made or bought here: its
+     * product is never searched on this facility's own lanes, so a residual is always exactly one hop and never becomes
+     * a chain. Off for this call's own product only; the components its plan explodes are searched like any other
+     * component ({@link #searchesLevel}).
      *
+     * <p>The batch is sized and scheduled as one demand for its members' quantities together, due at
+     * {@code dueDate}, and each member gets its own peg at every level it has a share of. A demand planned on its own
+     * is a batch of one and is planned and pegged exactly as without aggregation.</p>
+     *
+     * @param members the batch's members in member order
+     * @param dueDate when the batch is due: its earliest member's own due moment
+     * @param shipsToCustomer whether a member is a sales order, so the batch must be ready to ship by that moment
      * @param searchOwnProduct false to plan this demand's own product without the transfer search
      */
-    public DemandPlan planDemand(String productId, BigDecimal requestedQuantity, Timestamp dueDate,
+    public DemandPlan planDemand(String productId, List<MrpDemandBatches.Member> members, Timestamp dueDate,
             boolean shipsToCustomer, boolean searchOwnProduct) {
+        // One member's own quantity is the requested quantity itself, so a demand planned alone plans as before.
+        BigDecimal requestedQuantity = members.stream().map(MrpDemandBatches.Member::quantity)
+                .reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
         Timestamp productionDueDate = shipsToCustomer ? beforeOutboundShippingLeg(productId, dueDate) : dueDate;
         // Production cannot start before every component it needs is on site, so a level that turns out to be
         // unmakeable is dated from this gate: the earliest it could have begun.
@@ -709,9 +721,15 @@ public final class MrpConstrainedPlanner {
             MrpConstraint.addOnce(levelConstraints.computeIfAbsent(productId, k -> new ArrayList<>()),
                     MrpConstraint.shipping(productId, outboundShippingCalendarId(productId, dueDate)));
         }
-        Primary primary = (shorted || late || heldByTransfer)
-                ? mainConstraint(supply, levelConstraints, nodesByProduct, runsByProduct) : null;
-        pegToDemand(productId, dueDate, late, levelConstraints, primary, supply);
+        if (members.size() == 1) {
+            Primary primary = (shorted || late || heldByTransfer)
+                    ? mainConstraint(supply, levelConstraints, nodesByProduct, runsByProduct) : null;
+            pegToDemand(productId, dueDate, late, levelConstraints, primary, supply);
+        } else {
+            pegToMembers(productId, members, dueDate, levelConstraints,
+                    constraintCandidates(supply, levelConstraints, nodesByProduct, runsByProduct), supply,
+                    nodesByProduct);
+        }
         Map<String, String> parentProductIds = new HashMap<>();
         for (PlanNode node : nodes) {
             if (node.parentProductId != null) {
@@ -749,6 +767,99 @@ public final class MrpConstrainedPlanner {
             so.pegShares.add(new PegShare(0, so.peggedQuantity != null ? so.peggedQuantity : so.requirementQuantity,
                     so.unmetQuantity, pegLate, idealRequiredByDate, constraints, primaryHere));
         }
+    }
+
+    /**
+     * Each member's peg at each level of a batch's plan (OFBIZ-13788), one per member with a share there, as
+     * {@link MrpDemandBatches#shares} splits the levels. At the demand's own product a member carries its own date -
+     * its due moment where the product is made here, its due moment less the days to ship where it is bought or
+     * moved in, as a demand planned alone does - and is late against its own need, its days to ship judged against
+     * its own ship date; below it every member carries the level's need date, which is the batch's, and is late with
+     * the level. A member records a level's constraints only where it is late or short there, and its main constraint
+     * is the highest-ranked one met where it is short, else where it is late; a member neither has none. A member late
+     * or short at the demand's own product also names its main constraint there, not as the primary one.
+     */
+    private void pegToMembers(String productId, List<MrpDemandBatches.Member> members, Timestamp dueDate,
+            Map<String, List<MrpConstraint>> levelConstraints, List<MrpConstraint.Candidate> candidates,
+            List<SupplyOrder> supply, Map<String, PlanNode> nodesByProduct) {
+        List<MrpDemandBatches.Level> levels = new ArrayList<>();
+        Timestamp ready = null;
+        for (SupplyOrder so : supply) {
+            PlanNode node = nodesByProduct.get(so.productId);
+            PlanNode parent = so.parentProductId == null ? null : nodesByProduct.get(so.parentProductId);
+            BigDecimal perParent = parent == null ? null : childPerParent(node, parent);
+            levels.add(new MrpDemandBatches.Level(so.productId, so.parentProductId, node.depth,
+                    perParent != null ? perParent : node.ratioPerFg, node.dependentDemand,
+                    so.peggedQuantity != null ? so.peggedQuantity : so.requirementQuantity, so.unmetQuantity,
+                    so.availableDate, so.late));
+            if (productId.equals(so.productId)) {
+                ready = so.availableDate;
+            }
+        }
+        List<BigDecimal> quantities = new ArrayList<>();
+        List<Timestamp> ownNeeds = new ArrayList<>();
+        for (MrpDemandBatches.Member member : members) {
+            quantities.add(member.quantity());
+            ownNeeds.add(member.shipsToCustomer() ? beforeOutboundShippingLeg(productId, member.due()) : member.due());
+        }
+        Map<String, List<MrpDemandBatches.Share>> shares = MrpDemandBatches.shares(levels, quantities, ownNeeds);
+        // The days to ship are each member's own, so the batch's judgement of them is set aside.
+        List<MrpConstraint> rootConstraints = new ArrayList<>(levelConstraints.getOrDefault(productId, List.of()));
+        rootConstraints.removeIf(constraint -> MrpConstraint.SHIPPING.equals(constraint.reasonEnumId()));
+        List<MrpConstraint.Candidate> batchCandidates = new ArrayList<>(candidates);
+        batchCandidates.removeIf(candidate -> MrpConstraint.SHIPPING.equals(candidate.constraint().reasonEnumId()));
+        for (int index = 0; index < members.size(); index++) {
+            int member = index;
+            MrpDemandBatches.Member own = members.get(member);
+            List<MrpConstraint> ownRoot = new ArrayList<>(rootConstraints);
+            List<MrpConstraint.Candidate> ownCandidates = new ArrayList<>(batchCandidates);
+            if (readyOnlyForShipDate(productId, own.due(), ownNeeds.get(member), supply)) {
+                MrpConstraint shipping = MrpConstraint.shipping(productId,
+                        outboundShippingCalendarId(productId, own.due()));
+                ownRoot.add(shipping);
+                ownCandidates.add(new MrpConstraint.Candidate(shipping, productId, 0, ownRoot.size() - 1, false,
+                        BigDecimal.valueOf(ready.getTime() - ownNeeds.get(member).getTime())));
+            }
+            Map<String, MrpDemandBatches.Share> mine = new HashMap<>();
+            shares.forEach((product, levelShares) -> levelShares.stream().filter(share -> share.member() == member)
+                    .findFirst().ifPresent(share -> mine.put(product, share)));
+            MrpConstraint.Candidate main = MrpConstraint.mainOf(ownCandidates.stream()
+                    .filter(candidate -> isShort(mine.get(candidate.levelProductId()))).collect(Collectors.toList()));
+            if (main == null) {
+                main = MrpConstraint.mainOf(ownCandidates.stream()
+                        .filter(candidate -> mine.containsKey(candidate.levelProductId())
+                                && mine.get(candidate.levelProductId()).late())
+                        .collect(Collectors.toList()));
+            }
+            for (SupplyOrder so : supply) {
+                MrpDemandBatches.Share share = mine.get(so.productId);
+                if (share == null) {
+                    continue;
+                }
+                boolean demandLevel = productId.equals(so.productId);
+                List<MrpConstraint> constraints = new ArrayList<>();
+                if (share.late() || isShort(share)) {
+                    constraints.addAll(demandLevel ? ownRoot : levelConstraints.getOrDefault(so.productId, List.of()));
+                }
+                MrpConstraint primaryHere = main != null && main.levelProductId().equals(so.productId)
+                        ? main.constraint() : null;
+                MrpConstraint.addOnce(constraints, primaryHere);
+                if (demandLevel && main != null) {
+                    MrpConstraint.addMainCause(constraints, main.constraint(), share.late(), share.unmet());
+                }
+                Timestamp ideal = so.neededByDate != null ? so.neededByDate : dueDate;
+                if (demandLevel) {
+                    ideal = so.manufactured || so.neededByDate == null ? own.due() : ownNeeds.get(member);
+                }
+                so.pegShares.add(new PegShare(member, share.quantity(), share.unmet(), share.late(), ideal,
+                        constraints, primaryHere));
+            }
+        }
+    }
+
+    /** Whether a member's share of a level is short there. */
+    private static boolean isShort(MrpDemandBatches.Share share) {
+        return share != null && share.unmet() != null && share.unmet().signum() > 0;
     }
 
     // ------------------------------------------------------------------
@@ -863,6 +974,15 @@ public final class MrpConstrainedPlanner {
      */
     private Primary mainConstraint(List<SupplyOrder> supply, Map<String, List<MrpConstraint>> levelConstraints,
             Map<String, PlanNode> nodesByProduct, Map<String, ManufacturedRun> runsByProduct) {
+        MrpConstraint.Candidate main = MrpConstraint.mainOf(constraintCandidates(supply, levelConstraints,
+                nodesByProduct, runsByProduct));
+        return main == null ? null : new Primary(main.levelProductId(), main.constraint());
+    }
+
+    /** Every constraint met at every level of a plan, each with its level and the units it cut or the time it cost. */
+    private List<MrpConstraint.Candidate> constraintCandidates(List<SupplyOrder> supply,
+            Map<String, List<MrpConstraint>> levelConstraints, Map<String, PlanNode> nodesByProduct,
+            Map<String, ManufacturedRun> runsByProduct) {
         List<MrpConstraint.Candidate> candidates = new ArrayList<>();
         for (SupplyOrder so : supply) {
             List<MrpConstraint> constraints = levelConstraints.getOrDefault(so.productId, List.of());
@@ -877,8 +997,7 @@ public final class MrpConstrainedPlanner {
                         position, cut, amount));
             }
         }
-        MrpConstraint.Candidate main = MrpConstraint.mainOf(candidates);
-        return main == null ? null : new Primary(main.levelProductId(), main.constraint());
+        return candidates;
     }
 
     /**
@@ -2259,6 +2378,15 @@ public final class MrpConstrainedPlanner {
                 : TechDataServices.getTechDataCalendar(tasks.get(0));
         return MrpDaysToShip.calendar(null, made, taskCalendar,
                 calendarId -> MrpDaysToShip.techDataCalendar(delegator, calendarId));
+    }
+
+    /**
+     * Whether planning never adds stock of the product on hand here (OFBIZ-13788): it is made here, by a routing with a
+     * task, so what a lot makes over the need lands as a receipt dated when the run finishes. A bought product's lot
+     * surplus is put on hand at once, and so is a made one's whose routing has no task to date it.
+     */
+    boolean addsNothingOnHand(String productId) {
+        return isMade(productId) && UtilValidate.isNotEmpty(cachedRoutingTasks(productId));
     }
 
     /** Whether the product is made here rather than bought, as its bill of materials says at the run date. */

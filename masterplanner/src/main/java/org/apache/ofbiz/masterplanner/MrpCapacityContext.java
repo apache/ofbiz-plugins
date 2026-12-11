@@ -1082,6 +1082,21 @@ public final class MrpCapacityContext {
         return new long[] {started < 0L ? from.getTime() : started, cursor + remaining};
     }
 
+    /**
+     * Whether a calendar gives a day any working time, read as the ledger reads it: its week, with an exception day
+     * ({@code TechDataCalendarExcDay}) such as a holiday over it. A calendar with no week to read, like no calendar at
+     * all, leaves every day working.
+     */
+    boolean worksOn(String calendarId, Timestamp day) {
+        long[] shift = (builder == null) ? null : builder.calendarShiftOn(calendarId, day.getTime());
+        return shift == null || shift[1] > 0L;
+    }
+
+    /** Whether a calendar has a working week to read, as the ledger reads it; false when there is nothing to read. */
+    boolean hasWorkingWeek(String calendarId) {
+        return builder != null && builder.calendarShiftOn(calendarId, runStartMillis) != null;
+    }
+
     /** A day of the calendar a step naming no machine is timed against, or null when there is none to read. */
     private long[] noMachineDay(long dayStartMillis) {
         return (builder == null) ? null

@@ -67,6 +67,8 @@ lanes).
   first, and only what cannot be covered that way is made or bought.
 - **Component substitution** (OFBIZ-13794): a component short at a facility can be covered from the spare stock of
   its substitutes before transfers, make or buy.
+- **Demand aggregation** (OFBIZ-13788): the demands of one product due in the same day(s) or week(s) are planned as
+  one batch, while each demand keeps its own peg.
 
 ## Tests
 

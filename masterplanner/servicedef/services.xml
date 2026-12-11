@@ -217,6 +217,9 @@ under the License.
         <attribute name="mrpRuleId" type="String" mode="IN" optional="false"/>
         <attribute name="settingEnumId" type="String" mode="IN" optional="false"/>
         <attribute name="settingValue" type="String" mode="IN" optional="false"/>
+        <!-- A value qualifying settingValue, for a setting that takes one: the number of periods of MRP_AGGR_DAY or
+             MRP_AGGR_WEEK aggregation. Empty means none. -->
+        <attribute name="qualifierValue" type="String" mode="IN" optional="true"/>
         <attribute name="sequenceNum" type="Long" mode="IN" optional="true"/>
         <!-- When the value takes effect; now when omitted, and never in the past. -->
         <attribute name="effectiveFromDate" type="Timestamp" mode="IN" optional="true"/>

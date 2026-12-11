@@ -60,6 +60,7 @@ under the License.
             <display-entity entity-name="MrpEventType" key-field-name="mrpEventTypeId" description="${eventTypeName} (${mrpEventTypeId})"/>
         </field>
         <field name="settingValue" title="${uiLabelMap.CommonValue}" use-when="!&quot;MRS_DMD_EVT_TYPE&quot;.equals(settingEnumId)"><display/></field>
+        <field name="qualifierValue" title="${uiLabelMap.ManufacturingMrpRuleQualifierValue}"><display/></field>
         <field name="sequenceNum" title="${uiLabelMap.CommonSequenceNum}"><text size="6"/></field>
         <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display type="date-time"/></field>
         <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><display type="date-time"/></field>
@@ -92,6 +93,7 @@ under the License.
             <display-entity entity-name="MrpEventType" key-field-name="mrpEventTypeId" description="${eventTypeName} (${mrpEventTypeId})"/>
         </field>
         <field name="settingValue" title="${uiLabelMap.CommonValue}" use-when="!&quot;MRS_DMD_EVT_TYPE&quot;.equals(settingEnumId)"><display/></field>
+        <field name="qualifierValue" title="${uiLabelMap.ManufacturingMrpRuleQualifierValue}"><display/></field>
         <field name="sequenceNum" title="${uiLabelMap.CommonSequenceNum}"><display/></field>
         <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display type="date-time"/></field>
         <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><display type="date-time"/></field>
@@ -239,6 +241,27 @@ under the License.
                 <option key="N" description="${uiLabelMap.ManufacturingMrpSubstituteWholeOnlyNo}"/>
             </drop-down>
         </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <!-- Demand aggregation (OFBIZ-13788). The form starts on what the engine does when the rule says nothing, so
+         saving it unchanged records the behaviour already in force; empty periods mean one. -->
+    <form name="SetMrpRuleDemandAggregation" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_DMD_AGGR_ENUM"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleDemandAggregationHelp}">
+            <drop-down no-current-selected-key="MRP_AGGR_NONE">
+                <entity-options entity-name="Enumeration" description="${description}" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" value="MRP_AGGR_PERIOD"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="qualifierValue" title="${uiLabelMap.ManufacturingMrpRuleDemandAggregationPeriods}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleDemandAggregationPeriodsHelp}"><text size="5"/></field>
         <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
                 tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
         <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>

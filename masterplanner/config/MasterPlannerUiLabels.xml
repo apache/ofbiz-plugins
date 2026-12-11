@@ -64,6 +64,21 @@
     <property key="ManufacturingMrpRuleSubstituteWholeOnlyHelp">
         <value xml:lang="en">Whether a short component's whole need is supplied by one substitute or not substituted at all, rather than by its own stock and several substitutes together. When the rule does not set it, substitutes are combined.</value>
     </property>
+    <property key="ManufacturingMrpRuleDemandAggregation">
+        <value xml:lang="en">Demand Aggregation</value>
+    </property>
+    <property key="ManufacturingMrpRuleDemandAggregationHelp">
+        <value xml:lang="en">Whether the demands of one product that fall due in the same working days or weeks, whatever their rank in the rule, are planned as one batch, with one requirement per level and a peg for each demand. The batch is planned where its highest-ranked demand would be, and a shortfall falls on its lowest-ranked demands first. When the rule does not set it, every demand is planned on its own.</value>
+    </property>
+    <property key="ManufacturingMrpRuleQualifierValue">
+        <value xml:lang="en">Qualifier</value>
+    </property>
+    <property key="ManufacturingMrpRuleDemandAggregationPeriods">
+        <value xml:lang="en">Periods</value>
+    </property>
+    <property key="ManufacturingMrpRuleDemandAggregationPeriodsHelp">
+        <value xml:lang="en">How many working days, or weeks, one batch may span: a whole number of 1 or more, allowed only with aggregation by day or by week. Empty means one.</value>
+    </property>
     <property key="ManufacturingMrpRuleTransferKeepsMinimum">
         <value xml:lang="en">Transfers Keep Minimum Stock</value>
     </property>
@@ -208,6 +223,12 @@
     <property key="ManufacturingMrpRuleFlagValueInvalid">
         <value xml:lang="en">${settingEnumId} takes Y or N, not ${settingValue}.</value>
     </property>
+    <property key="ManufacturingMrpRuleAggregationPeriodsInvalid">
+        <value xml:lang="en">${settingEnumId} takes as its periods a whole number of 1 or more, not ${qualifierValue}.</value>
+    </property>
+    <property key="ManufacturingMrpRuleQualifierNotTaken">
+        <value xml:lang="en">${settingEnumId} ${settingValue} takes no qualifier value, so ${qualifierValue} cannot be saved with it.</value>
+    </property>
     <property key="ManufacturingMrpRuleFromPick">
         <value xml:lang="en">${facilityId}: planned under planning rule ${mrpRuleId}, picked for this run.</value>
     </property>
@@ -315,6 +336,15 @@
     </property>
     <property key="ManufacturingMrpSubstitutesNotReadable">
         <value xml:lang="en">The run for facility ${facilityId} could not read the product substitutes, so its plan cannot be kept: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpAggregationValueUnknown">
+        <value xml:lang="en">${facilityId} not planned: rule ${mrpRuleId} has ${settingEnumId} ${settingValue} in force at ${runDate}, which the engine does not know.</value>
+    </property>
+    <property key="ManufacturingMrpAggregationPeriodsUnusable">
+        <value xml:lang="en">${facilityId} not planned: rule ${mrpRuleId} has MRS_DMD_AGGR_ENUM ${settingValue} with periods ${qualifierValue} in force at ${runDate}; periods must be a whole number of 1 or more, and only MRP_AGGR_DAY or MRP_AGGR_WEEK takes them.</value>
+    </property>
+    <property key="ManufacturingMrpAggregationCalendarNotReadable">
+        <value xml:lang="en">The run for facility ${facilityId} could not read its SHIPPING calendar for the aggregation buckets, so its plan cannot be kept: ${errorString}</value>
     </property>
     <property key="ManufacturingMrpTransferGapNotRecorded">
         <value xml:lang="en">The run for facility ${facilityId} could not record the shortfall on transfer requirement ${requirementId}, so its plan cannot be kept: ${errorString}</value>

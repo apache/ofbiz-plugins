@@ -75,6 +75,14 @@ public final class MrpRuleInForce {
      * substitutes together. Absent means N.
      */
     public static final String SETTING_SUBSTITUTE_WHOLE_ONLY = "MRS_SUBST_WHOLE_ONLY";
+    /**
+     * Whether the demands of one product due in the same bucket, whatever their rank, are planned as one batch, and
+     * whether a bucket is a working day or a calendar week (OFBIZ-13788): {@link #AGGREGATION_NONE},
+     * {@link #AGGREGATION_DAY} or {@link #AGGREGATION_WEEK}. Absent means none. With DAY or WEEK, the row's
+     * {@code qualifierValue} says how many working days, or calendar weeks, one bucket covers: a whole number of 1 or
+     * more, and empty means 1.
+     */
+    public static final String SETTING_DEMAND_AGGREGATION = "MRS_DMD_AGGR_ENUM";
 
     /** The remainder no source can cover is made or bought at the destination. */
     public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
@@ -83,6 +91,13 @@ public final class MrpRuleInForce {
      * components, else the last (decision 2026-10-09, item 11).
      */
     public static final String RESIDUAL_AT_SOURCE = "MRP_RESID_SOURCE";
+
+    /** One requirement per demand, as without the setting; a value of its own so a rule can switch it off from a date. */
+    public static final String AGGREGATION_NONE = "MRP_AGGR_NONE";
+    /** The demands due in the same N working days share a batch. */
+    public static final String AGGREGATION_DAY = "MRP_AGGR_DAY";
+    /** The demands due in the same N calendar weeks share a batch. */
+    public static final String AGGREGATION_WEEK = "MRP_AGGR_WEEK";
 
     /** Idle capacity may be taken by lower-priority work that completes entirely inside the window. */
     public static final String IDLE_CAPACITY_FULL = "MRP_CAPC_FULL";
@@ -104,7 +119,8 @@ public final class MrpRuleInForce {
         return Collections.unmodifiableSet(new LinkedHashSet<>(UtilMisc.toList(
                 SETTING_DEMAND_PRIORITY, SETTING_DATED_DEMAND_FIRST, SETTING_IDLE_CAPACITY_USE,
                 SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL,
-                SETTING_ALLOW_SUBSTITUTES, SETTING_SUBSTITUTE_KEEPS_MINIMUM, SETTING_SUBSTITUTE_WHOLE_ONLY)));
+                SETTING_ALLOW_SUBSTITUTES, SETTING_SUBSTITUTE_KEEPS_MINIMUM, SETTING_SUBSTITUTE_WHOLE_ONLY,
+                SETTING_DEMAND_AGGREGATION)));
     }
 
     /**
@@ -128,6 +144,19 @@ public final class MrpRuleInForce {
     /** Whether a run in this mode can use a planning rule: whether its engine reads any setting at all. */
     public static boolean modeTakesRules(String mrpModeEnumId) {
         return !settingsReadIn(mrpModeEnumId).isEmpty();
+    }
+
+    /**
+     * The number of periods an {@link #SETTING_DEMAND_AGGREGATION} qualifier asks for, or null when it is not a
+     * whole number of 1 or more. Such a value is refused, on save and when a run starts, never read as another number.
+     */
+    public static Integer aggregationPeriodsOf(String value) {
+        try {
+            int periods = Integer.parseInt(value);
+            return periods >= 1 ? periods : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**
@@ -388,16 +417,29 @@ public final class MrpRuleInForce {
      */
     public static String valueOf(Delegator delegator, String mrpRuleId, String settingEnumId,
             String whenAbsent, Timestamp asOf) {
+        return fieldInForce(delegator, mrpRuleId, settingEnumId, "settingValue", whenAbsent, asOf);
+    }
+
+    /**
+     * The {@code qualifierValue} of a setting as it stood at a moment, or null when the rule did not carry the setting
+     * then or its row has none. Read as {@link #valueOf} reads the value.
+     */
+    public static String qualifierOf(Delegator delegator, String mrpRuleId, String settingEnumId, Timestamp asOf) {
+        return fieldInForce(delegator, mrpRuleId, settingEnumId, "qualifierValue", null, asOf);
+    }
+
+    private static String fieldInForce(Delegator delegator, String mrpRuleId, String settingEnumId, String field,
+            String whenAbsent, Timestamp asOf) {
         if (UtilValidate.isEmpty(mrpRuleId)) {
             return whenAbsent;
         }
         try {
             GenericValue setting = EntityQuery.use(delegator).from("MrpRuleSetting")
                     .where("mrpRuleId", mrpRuleId, "settingEnumId", settingEnumId).filterByDate(asOf).queryFirst();
-            if (setting == null || UtilValidate.isEmpty(setting.getString("settingValue"))) {
+            if (setting == null || UtilValidate.isEmpty(setting.getString(field))) {
                 return whenAbsent;
             }
-            return setting.getString("settingValue");
+            return setting.getString(field);
         } catch (GenericEntityException e) {
             Debug.logError(e, "Constrained MRP: could not read " + settingEnumId + " from rule " + mrpRuleId
                     + "; falling back to " + whenAbsent, MODULE);

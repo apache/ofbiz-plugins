@@ -136,6 +136,15 @@ under the License.
     <MrpEventType mrpEventTypeId="PROP_SUBST_ISSUE" description="Substitute drawn in place of a short component" eventTypeName="Substitute Issue" mrpEventClassEnumId="MRP_EVTC_PROP_DEMAND"/>
     <MrpEventType mrpEventTypeId="PROP_SUBST_RECP" description="Short component covered by a substitute" eventTypeName="Substitute Receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
 
+    <!-- Demand aggregation (OFBIZ-13788): the rule setting and its values. NONE is a value of its own, so a planner
+         can switch a rule's aggregation off from a date. With DAY or WEEK, the row's qualifierValue is the number of
+         periods one bucket covers. -->
+    <Enumeration description="Plan the demands of one product due in the same bucket as one batch, whatever their rank (value is an MRP_AGGR_PERIOD id, absent means MRP_AGGR_NONE; with DAY or WEEK the qualifier is the number of periods, empty means 1)" enumCode="MRS_DMD_AGGR_ENUM" enumId="MRS_DMD_AGGR_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="100"/>
+    <EnumerationType description="MRP Demand Aggregation Period" enumTypeId="MRP_AGGR_PERIOD" hasTable="N"/>
+    <Enumeration description="No aggregation: one requirement per demand" enumCode="NONE" enumId="MRP_AGGR_NONE" enumTypeId="MRP_AGGR_PERIOD" sequenceId="10"/>
+    <Enumeration description="By working day" enumCode="DAY" enumId="MRP_AGGR_DAY" enumTypeId="MRP_AGGR_PERIOD" sequenceId="20"/>
+    <Enumeration description="By calendar week" enumCode="WEEK" enumId="MRP_AGGR_WEEK" enumTypeId="MRP_AGGR_PERIOD" sequenceId="30"/>
+
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>
 
