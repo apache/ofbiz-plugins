@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<entity-engine-xml>
+    <!-- The MRP plugin's seed data: its enumerations, MRP event types and requirement statuses, and the event
+         types of the release it classifies, stored over the shipped rows with the fields the plugin adds. -->
+
+    <!-- What an MRP event is: Demand and Supply are what a run reads, Proposed Demand and Proposed Supply what it
+         writes. Demand is the demand MRP plans, so it is what a planning rule can rank. -->
+    <EnumerationType description="MRP Event Class" enumTypeId="MRP_EVENT_CLASS" hasTable="N"/>
+    <Enumeration description="Demand" enumCode="DEMAND" enumId="MRP_EVTC_DEMAND" enumTypeId="MRP_EVENT_CLASS" sequenceId="10"/>
+    <Enumeration description="Supply" enumCode="SUPPLY" enumId="MRP_EVTC_SUPPLY" enumTypeId="MRP_EVENT_CLASS" sequenceId="20"/>
+    <Enumeration description="Proposed Demand" enumCode="PROP_DEMAND" enumId="MRP_EVTC_PROP_DEMAND" enumTypeId="MRP_EVENT_CLASS" sequenceId="30"/>
+    <Enumeration description="Proposed Supply" enumCode="PROP_SUPPLY" enumId="MRP_EVTC_PROP_SUPPLY" enumTypeId="MRP_EVENT_CLASS" sequenceId="40"/>
+    <Enumeration description="Other" enumCode="OTHER" enumId="MRP_EVTC_OTHER" enumTypeId="MRP_EVENT_CLASS" sequenceId="50"/>
+
+    <MrpEventType mrpEventTypeId="REQUIRED_MRP" description="Required planning because QOH is less than minimum quantity" eventTypeName="Minimum Stock" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="INITIAL_QOH" description="Initial QOH" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="MRP_REQUIREMENT" description="Mrp requirement" mrpEventClassEnumId="MRP_EVTC_PROP_DEMAND"/>
+    <MrpEventType mrpEventTypeId="MANUF_ORDER_RECP" description="Manufacturing Order receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="MANUF_ORDER_REQ" description="Manufacturing Order requirement" eventTypeName="Production Run" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="PROP_MANUF_O_RECP" description="Proposed Manufacturing Order receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="PUR_ORDER_RECP" description="Purchase Order receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="PROD_REQ_RECP" description="Product Requirement Receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="PROP_PUR_O_RECP" description="Proposed Purchase Order receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="SALES_ORDER_SHIP" description="Sales order shipment" eventTypeName="Sales Order" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="SALES_FORECAST" description="Sales Forecast" eventTypeName="Sales Forecast" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="ERROR" description="Error" mrpEventClassEnumId="MRP_EVTC_OTHER"/>
+    <MrpEventType mrpEventTypeId="PROP_TRANSFER_RECP" description="Proposed Transfer receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+
+    <TechDataCalendarWeek calendarWeekId="SHIPPING" description="8hours/days working weekdays, used for facility daysToShip calculation" mondayStartTime="08:30:00" mondayCapacity="2.88E7" tuesdayStartTime="08:30:00" tuesdayCapacity="2.88E7" wednesdayStartTime="08:30:00" wednesdayCapacity="2.88E7" thursdayStartTime="08:30:00" thursdayCapacity="2.88E7" fridayStartTime="08:30:00" fridayCapacity="2.88E7"/>
+    <TechDataCalendar calendarId="SHIPPING" description="Calendar used for facility daysToShip date calculation (working weekdays)" calendarWeekId="SHIPPING"/>
+
+    <!-- Both sides of an APPROVED internal (manufacturing) requirement, which the classic engine ignores: the
+         output it will deliver and the components it will consume, recorded by the constrained engine. -->
+    <MrpEventType mrpEventTypeId="INTERNAL_REQ_RECP" description="Approved Internal Requirement receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="INTERNAL_REQ_REQ" description="Approved Internal Requirement component requirement" eventTypeName="Approved Production Run Requirement" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+
+    <!-- MRP mode enumeration (Constrained = finite capacity, Unconstrained = infinite capacity) -->
+    <EnumerationType description="MRP Mode" enumTypeId="MRP_MODE" hasTable="N"/>
+    <Enumeration description="Constrained (Finite Capacity)" enumCode="CONSTRAINED" enumId="MRP_CONSTRAINED" enumTypeId="MRP_MODE" sequenceId="01"/>
+    <Enumeration description="Unconstrained (Infinite Capacity)" enumCode="UNCONSTRAINED" enumId="MRP_UNCONSTRAINED" enumTypeId="MRP_MODE" sequenceId="02"/>
+
+    <!-- What held a demand back at one level of its plan, recorded on the RequirementPeggingConstraint rows of its
+         RequirementPegging by a Constrained run: what limited the quantity when the demand is short, otherwise what
+         made it late. -->
+    <EnumerationType description="MRP Constraint" enumTypeId="MRP_CONSTRAINT" hasTable="N"/>
+    <Enumeration description="Capacity: the work center was booked too full to do the work before the need" enumCode="CAPACITY" enumId="MRP_CNST_CAPACITY" enumTypeId="MRP_CONSTRAINT" sequenceId="01"/>
+    <Enumeration description="Calendar: no working time at all before the need" enumCode="CALENDAR" enumId="MRP_CNST_CALENDAR" enumTypeId="MRP_CONSTRAINT" sequenceId="02"/>
+    <Enumeration description="Material: a component could not be had within the planning horizon" enumCode="MATERIAL" enumId="MRP_CNST_MATERIAL" enumTypeId="MRP_CONSTRAINT" sequenceId="03"/>
+    <Enumeration description="Lead time: the supplier's lead time brings a component in after it is needed" enumCode="LEAD_TIME" enumId="MRP_CNST_LEAD_TIME" enumTypeId="MRP_CONSTRAINT" sequenceId="04"/>
+    <Enumeration description="Production lead time: there is no time to make the level before the need, though no work center was booked or closed" enumCode="PROD_LEAD_TIME" enumId="MRP_CNST_MFG_LT" enumTypeId="MRP_CONSTRAINT" sequenceId="07"/>
+    <Enumeration description="Shipping: the days to ship leave too little time to be ready by the ship date" enumCode="SHIPPING" enumId="MRP_CNST_SHIPPING" enumTypeId="MRP_CONSTRAINT" sequenceId="05"/>
+
+    <!-- Reference data for MRP planning rules. A setting nothing reads is not seeded, and no rule is seeded, so
+         loading it changes no plan anywhere. -->
+
+    <!-- Planning-rule setting keys. Names ending _ENUM take an Enumeration id, _EVT_TYPE an MrpEventType id, and
+         the others a scalar. Every id is prefixed because enumId alone is Enumeration's primary key, so the whole
+         system shares one namespace. -->
+    <EnumerationType description="MRP Rule Setting" enumTypeId="MRP_RULE_SETTING" hasTable="N"/>
+    <!-- The demand types are the MrpEventTypes of class Demand (MRP_EVTC_DEMAND): the type a demand is recorded as
+         on its MrpEvent and its RequirementPegging, named for the planner by eventTypeName. -->
+    <Enumeration description="Demand type priority (value is an MrpEventType id of class Demand; sequenceNum carries the rank)" enumCode="MRS_DMD_EVT_TYPE" enumId="MRS_DMD_EVT_TYPE" enumTypeId="MRP_RULE_SETTING" sequenceId="10"/>
+    <!-- Absent means Y, the engine's default: undated demands sort last inside their class. -->
+    <Enumeration description="Within a priority class, dated demand is served ahead of undated (Y/N, absent means Y)" enumCode="MRS_DATED_DMD_FIRST" enumId="MRS_DATED_DMD_FIRST" enumTypeId="MRP_RULE_SETTING" sequenceId="20"/>
+    <Enumeration description="Use of idle capacity by lower-priority demand (value is an MRP_IDLE_CAPC_USE id)" enumCode="MRS_IDL_CAP_USE_ENUM" enumId="MRS_IDL_CAP_USE_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="30"/>
+
+    <!-- Values for MRS_IDL_CAP_USE_ENUM, which decides who gets a vacant slot in front of an order waiting for its
+         parts. FULL, what an absent setting means: a lower-priority job may take the window only if it completes
+         entirely inside it. NONE keeps strict demand priority at the cost of idle time. PARTIAL needs placement
+         the engine does not have: it is seeded to make the option visible and is refused on save. -->
+    <EnumerationType description="MRP Idle Capacity Use" enumTypeId="MRP_IDLE_CAPC_USE" hasTable="N"/>
+    <Enumeration description="Fill idle capacity only with work that completes entirely within it" enumCode="FULL" enumId="MRP_CAPC_FULL" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="10"/>
+    <Enumeration description="Split the demand holding the priority claim into the window (not yet supported)" enumCode="PARTIAL" enumId="MRP_CAPC_PARTIAL" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="20"/>
+    <Enumeration description="Idle capacity may not be used by lower-priority demand" enumCode="NONE" enumId="MRP_CAPC_NONE" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="30"/>
+
+    <!-- Transfer's own reference data. PROP_TRANSFER_RECP and the TRANSFER_REQUIREMENT requirement type ship with the
+         release; the MRP event classes ship with OFBIZ-13462, and the first three rule settings and the idle-capacity
+         values with OFBIZ-13628. Only what transfer adds is here. -->
+
+    <!-- The lane types. FacilityAssocType's types facility and product lanes, beside the stock BACKUP_WAREHOUSE,
+         which MRP does not read; FacilityGroupAssocType's is new and types the group lanes. Seed, not demo: any
+         network needs them. -->
+    <FacilityAssocType facilityAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facilities"/>
+    <FacilityGroupAssocType facilityGroupAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facility groups"/>
+
+    <!-- The kinds of resource row of a routing task (WorkEffortFixedAssetAssoc): one that may replace the resource it
+         hangs off, and one needed together with it. -->
+    <FixedAssetAssocType fixedAssetAssocTypeId="FA_ASSOC_ALTERNATE" description="Alternate"/>
+    <FixedAssetAssocType fixedAssetAssocTypeId="FA_ASSOC_SIMULT" description="Simultaneous"/>
+
+    <!-- Committed documents from an earlier cycle, and stock already moving: the same distinction as
+         PROP_PUR_O_RECP against PROD_REQ_RECP. The two outbound types are the two transfer demand types a planning
+         rule can rank, between approved production run requirements and minimum stock: in-flight Inventory Transfers
+         are deducted up front, and transfer requirements on the source are planned, ordered by need date. -->
+    <MrpEventType mrpEventTypeId="TRANSFER_REQ_RECP" description="Approved Transfer Requirement receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="TRANSFER_REQ_REQ" description="Approved Transfer Requirement demand at the supplying facility" eventTypeName="Transfer Requirement" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="INV_XFER_RECP" description="Inventory Transfer in flight - scheduled receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="INV_XFER_REQ" description="Inventory Transfer in flight - outbound demand" eventTypeName="Inventory Transfer Out" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+
+    <!-- What held a demand back when a transfer could not cover it, recorded like the five MRP_CONSTRAINT values
+         OFBIZ-13462 seeds. Only where the facility has lanes for the product: with none, it
+         makes or buys the product, and what limits that is the constraint. -->
+    <Enumeration description="Transfer: the sources could not spare the stock, or the transit made it late" enumCode="TRANSFER" enumId="MRP_CNST_TRANSFER" enumTypeId="MRP_CONSTRAINT" sequenceId="06"/>
+
+    <Enumeration description="Generate inter-facility transfer requirements (Y/N, absent means N)" enumCode="MRS_GEN_XFER_REQ" enumId="MRS_GEN_XFER_REQ" enumTypeId="MRP_RULE_SETTING" sequenceId="40"/>
+    <Enumeration description="A transfer keeps the source's minimum stock (Y/N, absent means Y)" enumCode="MRS_XFER_KEEP_MINSTK" enumId="MRS_XFER_KEEP_MINSTK" enumTypeId="MRP_RULE_SETTING" sequenceId="50"/>
+    <Enumeration description="Where the remainder the lanes cannot cover is planned (value is an MRP_XFER_RESIDUAL id)" enumCode="MRS_XFER_RESID_ENUM" enumId="MRS_XFER_RESID_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="70"/>
+
+    <!-- Values for MRS_XFER_RESID_ENUM. DEST is what the engine did before the setting existed, and what absent means. -->
+    <EnumerationType description="MRP Transfer Residual" enumTypeId="MRP_XFER_RESIDUAL" hasTable="N"/>
+    <Enumeration description="Make or buy the remainder at the destination" enumCode="MRP_RESID_DEST" enumId="MRP_RESID_DEST" enumTypeId="MRP_XFER_RESIDUAL" sequenceId="10"/>
+    <Enumeration description="Send the remainder, whole, to a source on the destination's lanes, which plans it: the first that can make it from its spare components, else the last" enumCode="MRP_RESID_SOURCE" enumId="MRP_RESID_SOURCE" enumTypeId="MRP_XFER_RESIDUAL" sequenceId="20"/>
+
+    <!-- Component substitution's own reference data (OFBIZ-13794). The substitutes themselves are ProductAssoc rows of
+         the existing type PRODUCT_SUBSTITUTE: productId the component, productIdTo the substitute, quantity how many
+         substitute units replace one component unit (empty means one). -->
+    <Enumeration description="Cover a component short at the facility from its substitutes' spare stock (Y/N, absent means N)" enumCode="MRS_ALLOW_PROD_SUBST" enumId="MRS_ALLOW_PROD_SUBST" enumTypeId="MRP_RULE_SETTING" sequenceId="80"/>
+    <Enumeration description="A substitution keeps the substitute's minimum stock (Y/N, absent means Y)" enumCode="MRS_SUBST_KEEP_MIN" enumId="MRS_SUBST_KEEP_MIN" enumTypeId="MRP_RULE_SETTING" sequenceId="90"/>
+    <Enumeration description="A short level is supplied wholly by one substitute or not substituted (Y/N, absent means N)" enumCode="MRS_SUBST_WHOLE_ONLY" enumId="MRS_SUBST_WHOLE_ONLY" enumTypeId="MRP_RULE_SETTING" sequenceId="95"/>
+    <!-- What a substitution draws from the substitute and what it covers of the component, so the trail of both
+         products adds up on the MRP Log. Proposed, not Demand: a planning rule never ranks them. -->
+    <MrpEventType mrpEventTypeId="PROP_SUBST_ISSUE" description="Substitute drawn in place of a short component" eventTypeName="Substitute Issue" mrpEventClassEnumId="MRP_EVTC_PROP_DEMAND"/>
+    <MrpEventType mrpEventTypeId="PROP_SUBST_RECP" description="Short component covered by a substitute" eventTypeName="Substitute Receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+
+    <!-- Demand aggregation (OFBIZ-13788): the rule setting and its values. NONE is a value of its own, so a planner
+         can switch a rule's aggregation off from a date. With DAY or WEEK, the row's qualifierValue is the number of
+         periods one bucket covers. -->
+    <Enumeration description="Plan the demands of one product due in the same bucket as one batch, whatever their rank (value is an MRP_AGGR_PERIOD id, absent means MRP_AGGR_NONE; with DAY or WEEK the qualifier is the number of periods, empty means 1)" enumCode="MRS_DMD_AGGR_ENUM" enumId="MRS_DMD_AGGR_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="100"/>
+    <EnumerationType description="MRP Demand Aggregation Period" enumTypeId="MRP_AGGR_PERIOD" hasTable="N"/>
+    <Enumeration description="No aggregation: one requirement per demand" enumCode="NONE" enumId="MRP_AGGR_NONE" enumTypeId="MRP_AGGR_PERIOD" sequenceId="10"/>
+    <Enumeration description="By working day" enumCode="DAY" enumId="MRP_AGGR_DAY" enumTypeId="MRP_AGGR_PERIOD" sequenceId="20"/>
+    <Enumeration description="By calendar week" enumCode="WEEK" enumId="MRP_AGGR_WEEK" enumTypeId="MRP_AGGR_PERIOD" sequenceId="30"/>
+
+    <!-- Requirement aggregation (OFBIZ-13832): the rule setting, with the values of MRP_AGGR_PERIOD above, read on its
+         own beside MRS_DMD_AGGR_ENUM. With DAY or WEEK, the row's qualifierValue is the number of periods. -->
+    <Enumeration description="Merge the proposed purchase and transfer requirements of one product in the same bucket of their required-by date into one (value is an MRP_AGGR_PERIOD id, absent means MRP_AGGR_NONE; with DAY or WEEK the qualifier is the number of periods, empty means 1)" enumCode="MRS_REQ_AGGR_ENUM" enumId="MRS_REQ_AGGR_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="110"/>
+
+    <!-- Planning time fences: the rule setting, and the reason a peg gives when a fence held its demand back. The fences
+         themselves are SupplierProduct.planFreezeFence, Facility.planFreezeFence and FacilityAssoc.planFreezeFence. -->
+    <Enumeration description="Planning time fence: no new supply was proposed inside the fence of the supplier, the making facility or the lane shipped on" enumCode="TIME_FENCE" enumId="MRP_CNST_TIME_FENCE" enumTypeId="MRP_CONSTRAINT" sequenceId="08"/>
+    <Enumeration description="Honour the planning time fences set on SupplierProduct, Facility and FacilityAssoc (Y/N, absent means N)" enumCode="MRS_HONOR_PLAN_FENCE" enumId="MRS_HONOR_PLAN_FENCE" enumTypeId="MRP_RULE_SETTING" sequenceId="120"/>
+    <Enumeration description="Use the alternate resources of routing tasks (Y/N, absent means N)" enumCode="MRS_USE_ALT_RES" enumId="MRS_USE_ALT_RES" enumTypeId="MRP_RULE_SETTING" sequenceId="130"/>
+
+
+    <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>
+    <StatusItem description="Simulated" sequenceId="00" statusCode="SIMULATED" statusId="REQ_SIMULATED" statusTypeId="REQUIREMENT_STATUS"/>
+
+    <!-- REQ_DRAFT has no valid change: only the facility group run of the MRP plugin that wrote a draft proposes it,
+         once every member is planned, so neither a planner nor a service can approve or propose a draft by hand. -->
+    <!-- REQ_SIMULATED: a requirement of a simulated MRP run (Scenario Planning). It is never proposed: a planner
+         approves or rejects it, one by one or the whole simulation at once. -->
+    <StatusValidChange statusId="REQ_SIMULATED" statusIdTo="REQ_APPROVED" transitionName="Accept Requirement"/>
+    <StatusValidChange statusId="REQ_SIMULATED" statusIdTo="REQ_REJECTED" transitionName="Reject Requirement"/>
+
+    <FacilityCalendarType facilityCalendarTypeId="SHIPPING" description="Shipping/handling working calendar"/>
+
+</entity-engine-xml>

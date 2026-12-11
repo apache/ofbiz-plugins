@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<entity-engine-xml>
+    <!-- Alternate and simultaneous resources on the manufacturing demo's deck routing. The transfer press AMC applies
+         the deck transfer with die 1 mounted; an older, slower press can do the same work with die 2, and die 2 can
+         stand in for die 1 on AMC. A run under the rule MP_DEMO_ALT_RES uses them; a run under any other rule keeps
+         the deck on AMC, with die 1 held beside it.
+         It needs the manufacturing demo data of plugins/manufacturing-demo (MFG_PLANT, AMC, CAL_AMC and the routing
+         task MANUF10171), so it is on a reader of its own and loaded after that data, as a second step:
+           ./gradlew "ofbiz -l readers=seed,seed-initial,manufacturingDemo"
+           ./gradlew "ofbiz -l readers=mrpResourceDemo" -->
+    <FixedAsset fixedAssetId="MP_DEMO_AMC2" fixedAssetTypeId="GROUP_EQUIPMENT" fixedAssetName="Older transfer press"
+            locatedAtFacilityId="MFG_PLANT" calendarId="CAL_AMC"/>
+    <FixedAsset fixedAssetId="MP_DEMO_DIE1" fixedAssetTypeId="EQUIPMENT" fixedAssetName="Deck transfer die 1"
+            locatedAtFacilityId="MFG_PLANT" calendarId="CAL_AMC"/>
+    <FixedAsset fixedAssetId="MP_DEMO_DIE2" fixedAssetTypeId="EQUIPMENT" fixedAssetName="Deck transfer die 2"
+            locatedAtFacilityId="MFG_PLANT" calendarId="CAL_AMC"/>
+
+    <!-- The older press, ranked first after AMC, takes 400 s a deck where AMC takes 300 s; same setup. -->
+    <WorkEffortFixedAssetAssoc workEffortId="MANUF10171" fixedAssetId="AMC" fixedAssetIdTo="MP_DEMO_AMC2"
+            fixedAssetAssocTypeId="FA_ASSOC_ALTERNATE" fromDate="2024-01-01 00:00:00" sequenceNum="1"
+            estimatedMilliSeconds="400000"/>
+    <!-- AMC needs die 1 mounted, or die 2 in its place. -->
+    <WorkEffortFixedAssetAssoc workEffortId="MANUF10171" fixedAssetId="AMC" fixedAssetIdTo="MP_DEMO_DIE1"
+            fixedAssetAssocTypeId="FA_ASSOC_SIMULT" fromDate="2024-01-01 00:00:00"/>
+    <WorkEffortFixedAssetAssoc workEffortId="MANUF10171" fixedAssetId="MP_DEMO_DIE1" fixedAssetIdTo="MP_DEMO_DIE2"
+            fixedAssetAssocTypeId="FA_ASSOC_ALTERNATE" fromDate="2024-01-01 00:00:00" sequenceNum="1"/>
+    <!-- The older press takes die 2 only. -->
+    <WorkEffortFixedAssetAssoc workEffortId="MANUF10171" fixedAssetId="MP_DEMO_AMC2" fixedAssetIdTo="MP_DEMO_DIE2"
+            fixedAssetAssocTypeId="FA_ASSOC_SIMULT" fromDate="2024-01-01 00:00:00"/>
+
+    <!-- A rule that lets the plant use them; picked on Run MRP, or made the plant's default on Facility Planning. -->
+    <MrpRule mrpRuleId="MP_DEMO_ALT_RES" ruleName="Plant with alternate resources"
+            description="Uses the alternate resources of routing tasks"/>
+    <MrpRuleSetting mrpRuleId="MP_DEMO_ALT_RES" mrpRuleSettingSeqId="01" settingEnumId="MRS_USE_ALT_RES"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+</entity-engine-xml>
