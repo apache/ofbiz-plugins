@@ -35,6 +35,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.Set;
 
 import org.apache.ofbiz.base.util.UtilMisc;
 import org.apache.ofbiz.base.util.UtilValidate;
@@ -100,8 +101,8 @@ public class MrpDemandPriorityTests {
 
         assertTrue(ladder.plans(Demand.PRIORITY_SALES_ORDER));
         assertFalse(ladder.plans(Demand.PRIORITY_FORECAST), "a class the ladder leaves out is not planned");
-        assertEquals(UtilMisc.toList("MANUF_ORDER_REQ", "INTERNAL_REQ_REQ", "REQUIRED_MRP",
-                "SALES_FORECAST"), ladder.getUnplannedDemandTypes());
+        assertEquals(UtilMisc.toList("MANUF_ORDER_REQ", "INTERNAL_REQ_REQ", "INV_XFER_REQ",
+                "TRANSFER_REQ_REQ", "REQUIRED_MRP", "SALES_FORECAST"), ladder.getUnplannedDemandTypes());
     }
 
     /** Without a ladder - no rule, or a rule with only other settings - every class is planned. */
@@ -137,6 +138,8 @@ public class MrpDemandPriorityTests {
         Map<String, Integer> expected = new LinkedHashMap<>();
         expected.put("MANUF_ORDER_REQ", 1);
         expected.put("INTERNAL_REQ_REQ", 0);
+        expected.put("INV_XFER_REQ", 0);
+        expected.put("TRANSFER_REQ_REQ", 0);
         expected.put("REQUIRED_MRP", 2);
         assertEquals(new ArrayList<>(expected.entrySet()), new ArrayList<>(removed.entrySet()),
                 "each type left out, in the engine's order, with what it left unplanned");
@@ -324,5 +327,162 @@ public class MrpDemandPriorityTests {
     /** No ladder: every class is planned at its own constant, which is what no rule means. */
     private static Map<Integer, Integer> emptyRanks() {
         return UtilMisc.toMap();
+    }
+
+    /** Both transfer classes are types the engine plans, so a ladder may rank them (design §5.10). */
+    @Test
+    public void transferDemandIsAKnownType() {
+        assertTrue(MrpDemandPriority.knownDemandTypes().contains("INV_XFER_REQ"));
+        assertTrue(MrpDemandPriority.knownDemandTypes().contains("TRANSFER_REQ_REQ"));
+        assertEquals(7, MrpDemandPriority.knownDemandTypes().size(), "seven demand classes");
+    }
+
+    /** The five-row ladder written before transfers existed, in the engine's default order. */
+    private static Map<String, Long> ladderWithoutTransfers() {
+        Map<String, Long> ladder = new LinkedHashMap<>();
+        ladder.put("SALES_ORDER_SHIP", 10L);
+        ladder.put("MANUF_ORDER_REQ", 20L);
+        ladder.put("INTERNAL_REQ_REQ", 30L);
+        ladder.put("REQUIRED_MRP", 50L);
+        ladder.put("SALES_FORECAST", 60L);
+        return ladder;
+    }
+
+    /**
+     * Decision 9 (2026-10-10): a ladder that does not name transfer requirements does not plan them. Every transfer
+     * requirement on the facility as a source - a surplus transfer that only draws stock and a residual alike - is
+     * taken out before planning and counted, like demand of any other type the ladder leaves out; nothing places it
+     * at a default position among the ranked types any more.
+     */
+    @Test
+    public void transferRequirementsALadderDoesNotNameAreNotPlanned() {
+        MrpDemandPriority ladder = new MrpDemandPriority(MrpDemandPriority.rankLadder(ladderWithoutTransfers()), true);
+        List<Demand> demands = new ArrayList<>(UtilMisc.toList(
+                demand("SO", Demand.PRIORITY_SALES_ORDER, DUE),
+                Demand.transferRequirement("SURPLUS", BigDecimal.ONE, DUE, DUE, "REQ_SURPLUS", "STORE", true, false),
+                Demand.transferRequirement("RESIDUAL", BigDecimal.ONE, DUE, DUE, "REQ_RESIDUAL", "STORE", false, true),
+                demand("MIN", Demand.PRIORITY_SAFETY_STOCK, null)));
+
+        assertFalse(ladder.plans(Demand.PRIORITY_TRANSFER_REQ));
+        Map<String, Integer> removed = ladder.removeUnplanned(demands);
+
+        assertEquals(Integer.valueOf(2),
+                removed.get("TRANSFER_REQ_REQ"),
+                "both transfer requirements are left unplanned and counted");
+        assertEquals(UtilMisc.toList("SO", "MIN"), productIds(demands));
+    }
+
+    /** A ladder that names transfer requirements plans them at the place it gives them, like any ranked type. */
+    @Test
+    public void transferRequirementsALadderNamesArePlannedWhereItRanksThem() {
+        Map<String, Long> ranked = ladderWithoutTransfers();
+        ranked.put("TRANSFER_REQ_REQ", 5L);
+        MrpDemandPriority ladder = new MrpDemandPriority(MrpDemandPriority.rankLadder(ranked), true);
+        List<Demand> demands = new ArrayList<>(UtilMisc.toList(
+                demand("SO", Demand.PRIORITY_SALES_ORDER, DUE),
+                demand("XREQ", Demand.PRIORITY_TRANSFER_REQ, DUE)));
+
+        assertTrue(ladder.plans(Demand.PRIORITY_TRANSFER_REQ));
+        assertFalse(ladder.removeUnplanned(demands).containsKey("TRANSFER_REQ_REQ"));
+        assertEquals(2, demands.size());
+        demands.sort(MrpConstrainedService.byPriority(ladder));
+        assertEquals(UtilMisc.toList("XREQ", "SO"), productIds(demands));
+    }
+
+    private static List<String> productIds(List<Demand> demands) {
+        return demands.stream().map(Demand::getProductId).collect(Collectors.toList());
+    }
+
+    /**
+     * The classes in their default order: in-flight transfers (40) and transfer requirements
+     * (50) sit between approved production run requirements and minimum stock, which moved to 60, forecast to 70.
+     */
+    @Test
+    public void transferRanksBetweenInternalRequirementsAndMinimumStock() {
+        assertEquals(UtilMisc.toList(10, 20, 30, 40, 50, 60, 70), UtilMisc.toList(Demand.PRIORITY_SALES_ORDER,
+                Demand.PRIORITY_PRODUCTION_RUN, Demand.PRIORITY_INTERNAL_REQUIREMENT, Demand.PRIORITY_TRANSFER_OUT,
+                Demand.PRIORITY_TRANSFER_REQ, Demand.PRIORITY_SAFETY_STOCK, Demand.PRIORITY_FORECAST));
+    }
+
+    /** With no rule, transfer requirements are served after in-flight transfers and before minimum stock. */
+    @Test
+    public void transferRequirementsSitBetweenInFlightTransfersAndMinimumStockByDefault() {
+        List<Demand> demands = new ArrayList<>(UtilMisc.toList(
+                demand("MIN", Demand.PRIORITY_SAFETY_STOCK, DUE),
+                demand("XREQ", Demand.PRIORITY_TRANSFER_REQ, DUE),
+                demand("XFER", Demand.PRIORITY_TRANSFER_OUT, DUE)));
+        demands.sort(MrpConstrainedService.byPriority(null));
+        assertEquals(UtilMisc.toList("XFER", "XREQ", "MIN"), productIds(demands));
+    }
+
+    private static Demand transfer(String productId, Timestamp shipBy, Set<String> originTypes) {
+        return Demand.transferRequirement(productId, BigDecimal.ONE, shipBy, shipBy, "REQ_" + productId, "STORE",
+                true, false, originTypes);
+    }
+
+    /**
+     * Ruling 17: at the source a store's order ranks as a sales order, after this facility's own earlier order, and a
+     * store's replenishment as minimum stock, level with this facility's own and ordered by date.
+     */
+    @Test
+    public void aTransferRanksAsTheDemandItServesAtItsDestination() {
+        MrpDemandPriority ladder = new MrpDemandPriority(UtilMisc.toMap(Demand.PRIORITY_SALES_ORDER, 1,
+                Demand.PRIORITY_TRANSFER_REQ, 2, Demand.PRIORITY_SAFETY_STOCK, 3), true);
+        Timestamp later = new Timestamp(DUE.getTime() + 86_400_000L);
+        List<Demand> demands = new ArrayList<>(UtilMisc.toList(
+                transfer("XFER_MIN", DUE, Set.of("REQUIRED_MRP")),
+                demand("OWN_MIN", Demand.PRIORITY_SAFETY_STOCK, later),
+                transfer("XFER_SO", later, Set.of("SALES_ORDER_SHIP")),
+                demand("OWN_SO", Demand.PRIORITY_SALES_ORDER, DUE),
+                transfer("XFER_HAND", later, Set.of())));
+
+        assertTrue(ladder.rankTransfersByOrigin(demands).isEmpty());
+        demands.sort(MrpConstrainedService.byPriority(ladder));
+
+        assertEquals(List.of("OWN_SO", "XFER_SO", "XFER_HAND", "XFER_MIN", "OWN_MIN"),
+                demands.stream().map(Demand::getProductId).collect(Collectors.toList()));
+        assertEquals(Demand.PRIORITY_TRANSFER_REQ, demands.get(1).getPriorityClass());
+    }
+
+    /** A transfer serving a type the source's ladder leaves out is not planned there, and is handed back to report. */
+    @Test
+    public void aTransferServingATypeTheLadderLeavesOutIsTakenOut() {
+        MrpDemandPriority ladder = new MrpDemandPriority(UtilMisc.toMap(Demand.PRIORITY_SALES_ORDER, 1,
+                Demand.PRIORITY_TRANSFER_REQ, 2), true);
+        Demand replenishment = transfer("XFER_MIN", DUE, Set.of("REQUIRED_MRP"));
+        List<Demand> demands = new ArrayList<>(UtilMisc.toList(replenishment,
+                transfer("XFER_SO", DUE, Set.of("SALES_ORDER_SHIP"))));
+
+        List<Demand> removed = ladder.rankTransfersByOrigin(demands);
+
+        assertEquals(List.of(replenishment), removed);
+        assertEquals(List.of("XFER_SO"), demands.stream().map(Demand::getProductId).collect(Collectors.toList()));
+    }
+
+    /** A transfer serving several types ranks as the one the source's ladder serves first. */
+    @Test
+    public void aTransferServingSeveralTypesRanksAsTheMostUrgentOnTheLadder() {
+        MrpDemandPriority ladder = new MrpDemandPriority(UtilMisc.toMap(Demand.PRIORITY_FORECAST, 1,
+                Demand.PRIORITY_SALES_ORDER, 2, Demand.PRIORITY_TRANSFER_REQ, 3), true);
+        List<Demand> demands = new ArrayList<>(UtilMisc.toList(
+                transfer("XFER", DUE, Set.of("SALES_ORDER_SHIP", "SALES_FORECAST"))));
+
+        ladder.rankTransfersByOrigin(demands);
+
+        assertEquals(Demand.PRIORITY_FORECAST, demands.get(0).getRankClass());
+    }
+
+    /** Without a ladder a transfer ranks as its most urgent origin in the engine's order; one made by hand, as itself. */
+    @Test
+    public void withoutALadderATransferRanksAsItsOriginInTheEngineOrder() {
+        MrpDemandPriority ladder = new MrpDemandPriority(emptyRanks(), true);
+        List<Demand> demands = new ArrayList<>(UtilMisc.toList(
+                transfer("XFER", DUE, Set.of("REQUIRED_MRP", "SALES_ORDER_SHIP")),
+                transfer("XFER_HAND", DUE, Set.of())));
+
+        assertTrue(ladder.rankTransfersByOrigin(demands).isEmpty());
+
+        assertEquals(Demand.PRIORITY_SALES_ORDER, demands.get(0).getRankClass());
+        assertEquals(Demand.PRIORITY_TRANSFER_REQ, demands.get(1).getRankClass());
     }
 }

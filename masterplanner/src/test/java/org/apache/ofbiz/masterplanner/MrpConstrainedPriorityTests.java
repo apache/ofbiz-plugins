@@ -25,6 +25,7 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import org.apache.ofbiz.masterplanner.MrpConstrainedService.Demand;
 import org.junit.jupiter.api.Test;
@@ -107,5 +108,22 @@ public class MrpConstrainedPriorityTests {
     @Test
     public void safetyStockDemandDefaultsToItsOwnClass() {
         assertEquals(Demand.PRIORITY_SAFETY_STOCK, demand("P", 5).getPriorityClass());
+    }
+
+    /**
+     * Inside a rank a transfer requirement is dated by when it must leave the source, not by when its destination
+     * needs it: on a longer lane it leaves earlier, so it goes first.
+     */
+    @Test
+    public void aTransferIsOrderedByWhenItMustLeave() {
+        Demand farStore = Demand.transferRequirement("P-FAR", BigDecimal.TEN, new Timestamp(BASE + 10 * DAY),
+                new Timestamp(BASE + 2 * DAY), "REQ_FAR", "FAR", true, false, Set.of());
+        Demand nearStore = Demand.transferRequirement("P-NEAR", BigDecimal.TEN, new Timestamp(BASE + 5 * DAY),
+                new Timestamp(BASE + 4 * DAY), "REQ_NEAR", "NEAR", true, false, Set.of());
+        List<Demand> demands = new ArrayList<>(Arrays.asList(nearStore, farStore));
+
+        demands.sort(MrpConstrainedService.byPriority(null));
+
+        assertEquals("P-FAR", demands.get(0).getProductId());
     }
 }

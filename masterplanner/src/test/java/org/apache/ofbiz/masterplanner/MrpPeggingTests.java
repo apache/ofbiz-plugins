@@ -74,7 +74,7 @@ public class MrpPeggingTests {
     private static DemandPlan plan(SupplyOrder... levels) {
         return new DemandPlan("FG", BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ZERO, false, false,
                 new Binding(null, null), new LinkedList<>(List.of(levels)), new LinkedList<>(),
-                UtilMisc.toMap("SUB", "FG", "RAW", "SUB"));
+                UtilMisc.toMap("SUB", "FG", "RAW", "SUB"), null);
     }
 
     private static Map<String, String> requirements(String... productAndRequirement) {
@@ -314,5 +314,69 @@ public class MrpPeggingTests {
         assertEquals(List.of("00001", "00002", "00003"),
                 sub.stream().map(c -> c.get("constraintSeqId")).collect(Collectors.toList()));
         assertEquals(1, primaries(rows).size());
+    }
+
+    private static Map<String, Object> peg(String requirementId, String mrpEventTypeId, String fromRequirementId) {
+        Map<String, Object> row = new HashMap<>();
+        row.put("requirementId", requirementId);
+        row.put("mrpEventTypeId", mrpEventTypeId);
+        row.put("fromRequirementId", fromRequirementId);
+        return row;
+    }
+
+    /** A transfer pegged to a store's order serves a sales order there; one pegged to its replenishment, minimum stock. */
+    @Test
+    public void aTransferRequirementServesTheDemandTypesOfItsPegging() {
+        Map<String, Set<String>> origins = MrpPegging.originTypesByRequirement(List.of(
+                peg("R1", "SALES_ORDER_SHIP", null), peg("R2", "REQUIRED_MRP", null)), more -> {
+                    throw new AssertionError("nothing further to read: " + more);
+                });
+        assertEquals(Set.of("SALES_ORDER_SHIP"), origins.get("R1"));
+        assertEquals(Set.of("REQUIRED_MRP"), origins.get("R2"));
+    }
+
+    /** A residual passed on from a store to a DC and on to the plant is followed back, one read per hop. */
+    @Test
+    public void aChainOfTransfersIsFollowedToTheDemandItServes() {
+        Map<String, List<Map<String, Object>>> further = Map.of(
+                "DC1", List.of(peg("DC1", "TRANSFER_REQ_REQ", "ST1")),
+                "ST1", List.of(peg("ST1", "SALES_ORDER_SHIP", null)));
+        List<Set<String>> reads = new LinkedList<>();
+        Map<String, Set<String>> origins = MrpPegging.originTypesByRequirement(
+                List.of(peg("PL1", "TRANSFER_REQ_REQ", "DC1")), ids -> {
+                    reads.add(Set.copyOf(ids));
+                    return ids.stream().flatMap(id -> further.getOrDefault(id, List.of()).stream())
+                            .collect(Collectors.toList());
+                });
+        assertEquals(Set.of("SALES_ORDER_SHIP"), origins.get("PL1"));
+        assertEquals(List.of(Set.of("DC1"), Set.of("ST1")), reads);
+    }
+
+    /** A chain that comes back to a requirement already seen ends there, with no origin from it. */
+    @Test
+    public void aLoopInTheChainEndsTheWalkWithNoOrigin() {
+        Map<String, List<Map<String, Object>>> further = Map.of(
+                "DC1", List.of(peg("DC1", "TRANSFER_REQ_REQ", "PL1")));
+        Map<String, Set<String>> origins = MrpPegging.originTypesByRequirement(
+                List.of(peg("PL1", "TRANSFER_REQ_REQ", "DC1")), ids -> ids.stream()
+                        .flatMap(id -> further.getOrDefault(id, List.of()).stream()).collect(Collectors.toList()));
+        assertNull(origins.get("PL1"));
+    }
+
+    /** An aggregated transfer serving an order and a replenishment serves both types. */
+    @Test
+    public void anAggregatedTransferServesEveryTypeItIsPeggedTo() {
+        Map<String, Set<String>> origins = MrpPegging.originTypesByRequirement(List.of(
+                peg("R3", "REQUIRED_MRP", null), peg("R3", "SALES_ORDER_SHIP", null), peg("R3", "SALES_ORDER_SHIP",
+                        null)), more -> List.of());
+        assertEquals(Set.of("REQUIRED_MRP", "SALES_ORDER_SHIP"), origins.get("R3"));
+    }
+
+    /** A transfer row naming no requirement it was passed on from, and a transfer with no pegging, have no origin. */
+    @Test
+    public void aTransferWithNothingToFollowHasNoOrigin() {
+        Map<String, Set<String>> origins = MrpPegging.originTypesByRequirement(
+                List.of(peg("R4", "TRANSFER_REQ_REQ", null)), more -> List.of());
+        assertTrue(origins.isEmpty());
     }
 }

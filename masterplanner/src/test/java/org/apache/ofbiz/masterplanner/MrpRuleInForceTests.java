@@ -19,8 +19,11 @@
 package org.apache.ofbiz.masterplanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Set;
 
 import org.apache.ofbiz.base.util.UtilMisc;
 import org.junit.jupiter.api.Test;
@@ -37,10 +40,28 @@ public class MrpRuleInForceTests {
     /** The facility group a run is for, in the group-run cases. */
     private static final String RUN_GROUP = "RUN_GROUP";
 
-    /** The constrained engine reads the three live settings, and a rule may carry only those. */
+    /** The constrained engine reads every setting it knows, and a rule may carry only those. */
     @Test
-    public void constrainedRunsReadTheThreeLiveSettings() {
+    public void constrainedRunsReadEverySettingTheEngineKnows() {
         assertEquals(MrpRuleInForce.knownSettings(), MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED));
+    }
+
+    /** Transfer's three settings are read by the Constrained mode, so a rule carrying them can be saved. */
+    @Test
+    public void constrainedRunsReadTheTransferSettings() {
+        Set<String> read = MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED);
+        assertTrue(read.contains(MrpRuleInForce.SETTING_GENERATE_TRANSFERS));
+        assertTrue(read.contains(MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM));
+        assertTrue(read.contains(MrpRuleInForce.SETTING_TRANSFER_RESIDUAL));
+        assertEquals("MRS_GEN_XFER_REQ", MrpRuleInForce.SETTING_GENERATE_TRANSFERS);
+        assertEquals("MRS_XFER_KEEP_MINSTK", MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM);
+        assertEquals("MRS_XFER_RESID_ENUM", MrpRuleInForce.SETTING_TRANSFER_RESIDUAL);
+    }
+
+    /** The withdrawn MRS_XFER_BEFORE_BUY is not read, and not seeded, so a rule cannot carry it (TCASE-65). */
+    @Test
+    public void theWithdrawnBeforeBuySettingIsNotRead() {
+        assertFalse(MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED).contains("MRS_XFER_BEFORE_BUY"));
     }
 
     /** The classic engine reads no setting today, so an unconstrained run takes no rule. */
