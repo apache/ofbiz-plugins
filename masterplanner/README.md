@@ -1,0 +1,76 @@
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+# Master Planner (masterplanner)
+
+This plugin adds an Order-by-Order, Constrained MRP to Apache OFBiz, next to its own copy of the classic
+Unconstrained run. Each demand is planned in priority order, down its whole Bill of Materials, against the machine
+time and material still left, before the next demand gets its turn. Every proposed Requirement is pegged to the
+demands it serves, with the date the demand needed it, the date the plan can achieve, and whether it is Late or
+Short.
+
+Stock MRP stays as shipped: the plugin has services, screens and labels of its own under its own names, and reads and
+writes the stock entities, adding fields of its own to some of them.
+
+## Before you install it
+
+Nothing outside the plugin needs changing. It brings its own data model, which the entity engine adds to
+the database at start-up:
+
+- `entitydef/entitymodel.xml`: its own entities, and the fields, relations and indexes it adds to stock
+  entities with `extend-entity`, under their own names.
+- `data/MasterPlannerSeedData.xml`: its seed data; `data/MasterPlannerDemoData.xml`, its demo data.
+
+What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
+facility's default MRP mode, default planning rule); Facility Group Planning (a group's default planning rule and
+level); Facility Associations and Facility Group Associations (the transfer lanes); Product Planning (a product's
+lanes).
+
+## Install
+
+1. Put this directory in `plugins/masterplanner`.
+2. Load the seed data: `./gradlew "ofbiz --load-data readers=seed"`.
+3. Optionally load the demo data: `./gradlew "ofbiz --load-data readers=demo"`. The transfer network demo needs the
+   manufacturing demo data first, and then `./gradlew "ofbiz --load-data readers=mrpTransferDemo"`.
+4. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
+   Planner as its first module, under two tabs: Planning Setup (its settings for facilities, facility groups and
+   products) and Master Planning (running MRP and its results); later planning modules join it there. It uses the
+   `MANUFACTURING` permissions.
+
+## What it does
+
+- **Constrained MRP** (OFBIZ-13462): books machine time against the working calendars and material against what is
+  on hand and on order, and records the achievable date next to the date each demand needed. Run it from Run MRP,
+  per facility, with the facility's default mode set on Facility Planning.
+- **Requirement Pegging** (OFBIZ-13787): every Requirement of both runs is pegged to the demands it serves, with the
+  main constraint that made a demand Late or Short. The Unconstrained plan itself is the classic one.
+- **Planning rules** (OFBIZ-13628): a named set of settings, e.g., the demand priority ladder and the use of idle
+  capacity, decides how a run plans, without any code change.
+- **Facility Group runs** (OFBIZ-13630): a whole network of facilities is planned in one run, level by level.
+- **Transfer planning** (OFBIZ-13666): a shortfall at a store or DC is covered from its configured source facilities
+  first, and only what cannot be covered that way is made or bought.
+- **Component substitution** (OFBIZ-13794): a component short at a facility can be covered from the spare stock of
+  its substitutes before transfers, make or buy.
+- **Demand aggregation** (OFBIZ-13788): the demands of one product due in the same day(s) or week(s) are planned as
+  one batch, while each demand keeps its own peg.
+
+## Tests
+
+Unit tests: `./gradlew test`. Integration suites: `./gradlew "ofbiz --test component=masterplanner"`, on a database loaded
+with the seed and demo data.

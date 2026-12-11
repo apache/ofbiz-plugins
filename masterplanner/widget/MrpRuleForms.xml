@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Form" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Form http://ofbiz.apache.org/dtds/widget-form.xsd">
+
+    <!-- Planning rule maintenance. sequenceNum is editable on the settings grid: it orders the demand ladder. -->
+    <grid name="ListMrpRules" list-name="mrpRules" paginate-target="FindMrpRule"
+            odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar">
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleId}" widget-style="buttontext">
+            <hyperlink description="${mrpRuleId}" target="EditMrpRule">
+                <parameter param-name="mrpRuleId"/>
+            </hyperlink>
+        </field>
+        <field name="ruleName" title="${uiLabelMap.CommonName}"><display/></field>
+        <field name="description" title="${uiLabelMap.CommonDescription}"><display/></field>
+    </grid>
+
+    <form name="AddMrpRule" type="single" target="createMrpRule">
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleId}"><text size="20" maxlength="20"/></field>
+        <field name="ruleName" title="${uiLabelMap.CommonName}"><text size="40"/></field>
+        <field name="description" title="${uiLabelMap.CommonDescription}"><text size="60"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonCreate}"><submit/></field>
+    </form>
+
+    <form name="EditMrpRule" type="single" target="updateMrpRule" default-map-name="mrpRule">
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleId}"><display/></field>
+        <field name="ruleName" title="${uiLabelMap.CommonName}"><text size="40"/></field>
+        <field name="description" title="${uiLabelMap.CommonDescription}"><text size="60"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit/></field>
+    </form>
+
+    <grid name="ListMrpRuleSettings" list-name="ruleSettings" target="updateMrpRuleSetting"
+            odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar">
+        <field name="mrpRuleId"><hidden/></field>
+        <field name="mrpRuleSettingSeqId"><hidden/></field>
+        <field name="settingEnumId" title="${uiLabelMap.ManufacturingMrpRuleSetting}">
+            <display-entity entity-name="Enumeration" description="${description}" key-field-name="enumId"/>
+        </field>
+        <!-- Two fields share the Value column: a ladder row shows its demand type by name. A list header gives every
+             titled field a cell, so the first one has no title, and exactly one of the two applies to each row. -->
+        <field name="settingValue" title="" use-when="&quot;MRS_DMD_EVT_TYPE&quot;.equals(settingEnumId)">
+            <display-entity entity-name="MrpEventType" key-field-name="mrpEventTypeId" description="${eventTypeName} (${mrpEventTypeId})"/>
+        </field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}" use-when="!&quot;MRS_DMD_EVT_TYPE&quot;.equals(settingEnumId)"><display/></field>
+        <field name="qualifierValue" title="${uiLabelMap.ManufacturingMrpRuleQualifierValue}"><display/></field>
+        <field name="sequenceNum" title="${uiLabelMap.CommonSequenceNum}"><text size="6"/></field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display type="date-time"/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><display type="date-time"/></field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit/></field>
+        <!-- Expire keeps the row as history, which is required once a plan on record was made under the rule. Delete
+             removes it, and is refused unless nothing can have read it. -->
+        <field name="expireLink" title="${uiLabelMap.CommonExpire}" widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonExpire}" target="expireMrpRuleSetting">
+                <parameter param-name="mrpRuleId"/>
+                <parameter param-name="mrpRuleSettingSeqId"/>
+            </hyperlink>
+        </field>
+        <field name="deleteLink" title="${uiLabelMap.CommonDelete}" widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonDelete}" target="deleteMrpRuleSetting">
+                <parameter param-name="mrpRuleId"/>
+                <parameter param-name="mrpRuleSettingSeqId"/>
+            </hyperlink>
+        </field>
+    </grid>
+
+    <grid name="ListMrpRuleSettingHistory" list-name="settingHistory"
+            odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table">
+        <field name="settingEnumId" title="${uiLabelMap.ManufacturingMrpRuleSetting}">
+            <display-entity entity-name="Enumeration" description="${description}" key-field-name="enumId"/>
+        </field>
+        <!-- As in ListMrpRuleSettings: one Value column, filled by whichever of the two fields applies to the row. -->
+        <field name="settingValue" title="" use-when="&quot;MRS_DMD_EVT_TYPE&quot;.equals(settingEnumId)">
+            <display-entity entity-name="MrpEventType" key-field-name="mrpEventTypeId" description="${eventTypeName} (${mrpEventTypeId})"/>
+        </field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}" use-when="!&quot;MRS_DMD_EVT_TYPE&quot;.equals(settingEnumId)"><display/></field>
+        <field name="qualifierValue" title="${uiLabelMap.ManufacturingMrpRuleQualifierValue}"><display/></field>
+        <field name="sequenceNum" title="${uiLabelMap.CommonSequenceNum}"><display/></field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display type="date-time"/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><display type="date-time"/></field>
+    </grid>
+
+    <!-- One add form per setting, each offering its vocabulary as a drop-down, so a planner picks from what the
+         engine honours instead of typing an enumeration id. -->
+    <form name="AddMrpRuleLadderEntry" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_DMD_EVT_TYPE"/></field>
+        <!-- A demand type is an MRP event type of class Demand, offered by the name a planner knows it by. -->
+        <field name="settingValue" title="${uiLabelMap.ManufacturingMrpDemandType}">
+            <drop-down>
+                <entity-options entity-name="MrpEventType" description="${eventTypeName}" key-field-name="mrpEventTypeId">
+                    <entity-constraint name="mrpEventClassEnumId" value="MRP_EVTC_DEMAND"/>
+                    <entity-order-by field-name="eventTypeName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="sequenceNum" title="${uiLabelMap.CommonSequenceNum}" required-field="true"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleLadderSequenceHelp}"><text size="6"/></field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonAdd}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleDatedDemandFirst" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_DATED_DMD_FIRST"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}">
+            <drop-down no-current-selected-key="Y">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpDatedFirstYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpDatedFirstNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleIdleCapacity" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_IDL_CAP_USE_ENUM"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}">
+            <drop-down no-current-selected-key="MRP_CAPC_FULL">
+                <entity-options entity-name="Enumeration" description="${description}" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" value="MRP_IDLE_CAPC_USE"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <!-- The transfer settings (OFBIZ-7356). Each drop-down starts on what the engine does when the rule says nothing,
+         so saving without a change records the behaviour already in force. -->
+    <form name="SetMrpRuleGenerateTransfers" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_GEN_XFER_REQ"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleGenerateTransfersHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpGenerateTransfersYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpGenerateTransfersNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleTransferResidual" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_XFER_RESID_ENUM"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleTransferResidualHelp}">
+            <drop-down no-current-selected-key="MRP_RESID_DEST">
+                <entity-options entity-name="Enumeration" description="${description}" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" value="MRP_XFER_RESIDUAL"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleTransferKeepsMinimum" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_XFER_KEEP_MINSTK"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleTransferKeepsMinimumHelp}">
+            <drop-down no-current-selected-key="Y">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpTransferKeepsMinimumYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpTransferKeepsMinimumNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <!-- The component substitution settings (OFBIZ-13794), each starting on what the engine does when the rule says
+         nothing, as the transfer settings do. -->
+    <form name="SetMrpRuleAllowSubstitutes" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_ALLOW_PROD_SUBST"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleAllowSubstitutesHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpAllowSubstitutesYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpAllowSubstitutesNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleSubstituteKeepsMinimum" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_SUBST_KEEP_MIN"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleSubstituteKeepsMinimumHelp}">
+            <drop-down no-current-selected-key="Y">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpSubstituteKeepsMinimumYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpSubstituteKeepsMinimumNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="SetMrpRuleSubstituteWholeOnly" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_SUBST_WHOLE_ONLY"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleSubstituteWholeOnlyHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpSubstituteWholeOnlyYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpSubstituteWholeOnlyNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <!-- Demand aggregation (OFBIZ-13788). The form starts on what the engine does when the rule says nothing, so
+         saving it unchanged records the behaviour already in force; empty periods mean one. -->
+    <form name="SetMrpRuleDemandAggregation" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_DMD_AGGR_ENUM"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleDemandAggregationHelp}">
+            <drop-down no-current-selected-key="MRP_AGGR_NONE">
+                <entity-options entity-name="Enumeration" description="${description}" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" value="MRP_AGGR_PERIOD"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="qualifierValue" title="${uiLabelMap.ManufacturingMrpRuleDemandAggregationPeriods}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleDemandAggregationPeriodsHelp}"><text size="5"/></field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
+    <form name="CloneMrpRule" type="single" target="cloneMrpRule">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="newMrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleNewId}"><text size="20" maxlength="20"/></field>
+        <field name="submitButton" title="${uiLabelMap.ManufacturingMrpRuleClone}"><submit/></field>
+    </form>
+</forms>
