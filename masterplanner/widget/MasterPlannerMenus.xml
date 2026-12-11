@@ -46,11 +46,29 @@ under the License.
         <menu-item name="FindFacilityGroupAssoc" title="${uiLabelMap.ProductFacilityGroupAssociations}">
             <link target="FindFacilityGroupAssoc"/>
         </menu-item>
+        <menu-item name="EditProductFacilities" title="${uiLabelMap.MrpProductFacilities}">
+            <link target="EditProductFacilities"/>
+        </menu-item>
         <menu-item name="EditProductFacilityAssocs" title="${uiLabelMap.MrpProductPlanning}">
             <link target="EditProductFacilityAssocs"/>
         </menu-item>
-        <menu-item name="FindWorkEffortFixedAssetAssoc" title="${uiLabelMap.ManufacturingMrpRoutingTaskFixedAsset}">
-            <link target="FindWorkEffortFixedAssetAssoc"/>
+        <menu-item name="EditProductSuppliers" title="${uiLabelMap.MrpSupplierProducts}">
+            <link target="EditProductSuppliers"/>
+        </menu-item>
+        <menu-item name="FindBom" title="${uiLabelMap.ManufacturingBillOfMaterials}">
+            <link target="FindBom"/>
+        </menu-item>
+        <menu-item name="FindRouting" title="${uiLabelMap.ManufacturingRoutings}">
+            <link target="FindRouting"/>
+        </menu-item>
+        <menu-item name="FindRoutingTask" title="${uiLabelMap.ManufacturingRoutingTasks}">
+            <link target="FindRoutingTask"/>
+        </menu-item>
+        <menu-item name="FindFixedAsset" title="${uiLabelMap.ManufacturingMrpFixedAssets}">
+            <link target="FindFixedAsset"/>
+        </menu-item>
+        <menu-item name="FindCalendar" title="${uiLabelMap.ManufacturingCalendars}">
+            <link target="FindCalendar"/>
         </menu-item>
     </menu>
 
@@ -71,6 +89,117 @@ under the License.
         </menu-item>
         <menu-item name="FindRequirements" title="${uiLabelMap.OrderRequirements}">
             <link target="FindRequirements"/>
+        </menu-item>
+    </menu>
+    <!-- Manufacturing's routing, routing task and calendar tab bars, copied as they are except the routing task's
+         Fixed Assets tab, which nothing reads, plus the routing task's alternate and simultaneous resources. They select on subTabButtonItem, since tabButtonItem selects the
+         Planning Setup tab bar above them. -->
+    <menu name="RoutingTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="editRouting" title="${uiLabelMap.ManufacturingEditRouting}">
+            <link target="EditRouting">
+                <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="routingTaskAssoc" title="${uiLabelMap.ManufacturingEditRoutingTaskAssoc}">
+            <link target="EditRoutingTaskAssoc">
+                <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="routingProductLink" title="${uiLabelMap.ManufacturingEditRoutingProductLink}">
+            <link target="EditRoutingProductLink">
+                <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <menu name="RoutingTaskTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="editRoutingTask" title="${uiLabelMap.ManufacturingEditRoutingTask}">
+            <link target="EditRoutingTask">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="editRoutingTaskCosts" title="${uiLabelMap.ManufacturingRoutingTaskCosts}">
+            <link target="EditRoutingTaskCosts">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="listRoutingTaskProducts" title="${uiLabelMap.ManufacturingListProducts}">
+            <link target="ListRoutingTaskProducts">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="editRoutingTaskParties" title="${uiLabelMap.WorkEffortParties}">
+            <link target="EditRoutingTaskParties">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="editRoutingTaskSkills" title="${uiLabelMap.WorkEffortSkills}">
+            <link target="EditRoutingTaskSkills">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="FindWorkEffortFixedAssetAssoc" title="${uiLabelMap.ManufacturingMrpRoutingTaskFixedAsset}">
+            <link target="FindWorkEffortFixedAssetAssoc">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <menu name="CalendarTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="Calendar" title="${uiLabelMap.ManufacturingCalendars}">
+            <link target="FindCalendar"/>
+        </menu-item>
+        <menu-item name="CalendarWeek" title="${uiLabelMap.ManufacturingCalendarWeeks}">
+            <link target="ListCalendarWeek"/>
+        </menu-item>
+
+        <menu-item name="calendar" title="${uiLabelMap.CommonEdit}">
+            <condition>
+                <not><if-empty field="techDataCalendar"/></not>
+            </condition>
+            <link target="EditCalendar">
+                <parameter param-name="calendarId" from-field="techDataCalendar.calendarId"/>
+            </link>
+        </menu-item>
+        <menu-item name="calendarExceptionDay" title="${uiLabelMap.ManufacturingCalendarExceptionDate}">
+            <condition>
+                <not><if-empty field="techDataCalendar"/></not>
+            </condition>
+            <link target="EditCalendarExceptionDay">
+                <parameter param-name="calendarId" from-field="techDataCalendar.calendarId"/>
+            </link>
+        </menu-item>
+        <menu-item name="calendarExceptionWeek" title="${uiLabelMap.ManufacturingCalendarExceptionWeek}">
+            <condition>
+                <not><if-empty field="techDataCalendar"/></not>
+            </condition>
+            <link target="EditCalendarExceptionWeek">
+                <parameter param-name="calendarId" from-field="techDataCalendar.calendarId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <!-- Manufacturing's bill of materials tab bar, copied as it is. It selects on subTabButtonItem, since tabButtonItem
+         selects the Planning Setup tab bar above it. -->
+    <menu name="BomTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="findBom" title="${uiLabelMap.CommonFind}">
+            <link target="FindBom"/>
+        </menu-item>
+        <menu-item name="bomSimulation" title="${uiLabelMap.ManufacturingBomSimulation}">
+            <link target="BomSimulation"/>
+        </menu-item>
+        <menu-item name="EditProductBom" title="${uiLabelMap.ManufacturingEditProductBom}">
+            <link target="EditProductBom"/>
+        </menu-item>
+    </menu>
+    <!-- A fixed asset's tab bar. -->
+    <menu name="FixedAssetTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml" selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="EditFixedAsset" title="${uiLabelMap.CommonEdit}">
+            <link target="EditFixedAsset"><parameter param-name="fixedAssetId" from-field="fixedAsset.fixedAssetId"/></link>
+        </menu-item>
+        <menu-item name="ListFixedAssetMembers" title="${uiLabelMap.ManufacturingMrpFixedAssetMembers}">
+            <link target="ListFixedAssetMembers"><parameter param-name="fixedAssetId" from-field="fixedAsset.fixedAssetId"/></link>
         </menu-item>
     </menu>
 </menus>

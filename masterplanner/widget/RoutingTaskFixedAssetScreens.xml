@@ -21,12 +21,13 @@ under the License.
 <screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
     <!-- The alternate and simultaneous resources of routing tasks: what a Constrained run may book a task on besides
-         its own machine, and what it needs together with it. -->
+         its own machine, and what it needs together with it. A tab of the routing task, under its title and tab bar. -->
     <screen name="FindWorkEffortFixedAssetAssoc">
         <section>
             <actions>
                 <set field="titleProperty" value="ManufacturingMrpRoutingTaskFixedAsset"/>
-                <set field="tabButtonItem" value="FindWorkEffortFixedAssetAssoc"/>
+                <set field="tabButtonItem" value="FindRoutingTask"/>
+                <set field="subTabButtonItem" value="FindWorkEffortFixedAssetAssoc"/>
                 <set field="viewIndex" from-field="parameters.VIEW_INDEX" type="Integer" default-value="0"/>
                 <set field="viewSizeDefaultValue" value="${groovy: modelTheme.getDefaultViewSize()}" type="Integer"/>
                 <set field="viewSize" from-field="parameters.VIEW_SIZE" type="Integer" default-value="${viewSizeDefaultValue}"/>
@@ -35,7 +36,7 @@ under the License.
                 </entity-one>
             </actions>
             <widgets>
-                <decorator-screen name="CommonPlanningSetupDecorator" location="${parameters.mainDecoratorLocation}">
+                <decorator-screen name="CommonRoutingTaskDecorator" location="component://masterplanner/widget/RoutingScreens.xml">
                     <decorator-section name="body">
                         <section>
                             <condition>

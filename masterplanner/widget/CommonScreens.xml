@@ -82,7 +82,37 @@ under the License.
         </section>
     </screen>
 
-    <!-- The Planning Setup tab, with its own tab bar: settings for facilities, facility groups and products. -->
+    <!-- The decorator of the routing, routing task and calendar screens copied from Manufacturing: their pages sit under
+         Planning Setup, behind Manufacturing's own view permission, with the labels Manufacturing loads for them. -->
+    <screen name="CommonManufacturingDecorator">
+        <section>
+            <actions>
+                <property-map resource="WorkEffortUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="PartyUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="AccountingUiLabels" map-name="uiLabelMap" global="true"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonPlanningSetupDecorator">
+                    <decorator-section name="body">
+                        <section>
+                            <condition>
+                                <if-has-permission permission="MANUFACTURING" action="_VIEW"/>
+                            </condition>
+                            <widgets>
+                                <decorator-section-include name="body"/>
+                            </widgets>
+                            <fail-widgets>
+                                <label style="h3">${uiLabelMap.ManufacturingViewPermissionError}</label>
+                            </fail-widgets>
+                        </section>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+    <!-- The Planning Setup tab, with its own tab bar: settings for facilities, facility groups, products and the
+         resources a Constrained run plans against. -->
     <screen name="CommonPlanningSetupDecorator">
         <section>
             <actions>

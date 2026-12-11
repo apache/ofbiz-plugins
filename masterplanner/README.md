@@ -41,7 +41,11 @@ the database at start-up:
 What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
 facility's default MRP mode, default planning rule, production time fence); Facility Group Planning (a group's
 default planning rule and level); Facility Associations and Facility Group Associations (the transfer lanes, with the
-transfer time fence); Product Planning (a product's lanes).
+transfer time fence); Product Facility (Catalog's own screen, where a product's minimum stock, reorder quantity and
+days to ship at a facility are set); Product Facility Association (a product's lanes); Supplier Product (Catalog's
+own supplier screen, with the lead time and the purchasing time fence also in its list). Bill of Materials, Routings,
+Routing Tasks and Calendars are Manufacturing's own screens, copied as they are; a routing task gains a tab for its
+alternate and simultaneous resources. Fixed Assets has Accounting's own create and edit form.
 
 ## Install
 
