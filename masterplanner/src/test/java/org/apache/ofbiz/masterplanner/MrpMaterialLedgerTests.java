@@ -21,6 +21,7 @@ package org.apache.ofbiz.masterplanner;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 
 import org.apache.ofbiz.masterplanner.MrpMaterialLedger.Allocation;
 import org.junit.jupiter.api.BeforeEach;
@@ -123,5 +124,17 @@ public final class MrpMaterialLedgerTests {
         ledger.credit("RAW-A", new BigDecimal("-5"));
         ledger.credit("RAW-A", null);
         assertTrue(eq(ledger.available("RAW-A"), "100"));
+    }
+
+    @Test
+    public void availableByCountsOnlyTheReceiptsLandingByTheMoment() {
+        Timestamp monday = Timestamp.valueOf("2026-03-02 08:00:00");
+        ledger.scheduleReceipt("RAW-A", new BigDecimal("50"), monday);
+        ledger.scheduleReceipt("RAW-A", new BigDecimal("30"), Timestamp.valueOf("2026-03-05 08:00:00"));
+        assertTrue(eq(ledger.availableBy("RAW-A", Timestamp.valueOf("2026-03-01 08:00:00")), "100"));
+        assertTrue(eq(ledger.availableBy("RAW-A", monday), "150"), "a receipt landing at the moment counts");
+        assertTrue(eq(ledger.availableBy("RAW-A", Timestamp.valueOf("2026-03-06 08:00:00")), "180"));
+        assertTrue(eq(ledger.availableBy("RAW-A", null), "180"));
+        assertTrue(eq(ledger.availableBy("RAW-UNKNOWN", monday), "0"), "an untracked product has nothing");
     }
 }
