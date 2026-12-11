@@ -182,6 +182,36 @@ under the License.
         <response name="success" type="view" value="FindFacilityAssoc"/>
         <response name="error" type="view" value="FindFacilityAssoc"/>
     </request-map>
+    <request-map uri="FindWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="createWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="createWorkEffortFixedAssetAssoc"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+        <response name="error" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="updateWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="updateWorkEffortFixedAssetAssoc"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+        <response name="error" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="deleteWorkEffortFixedAssetAssoc">
+        <security https="true" auth="true"/>
+        <event type="service" path="" invoke="deleteWorkEffortFixedAssetAssoc"/>
+        <response name="success" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+        <response name="error" type="view" value="FindWorkEffortFixedAssetAssoc"/>
+    </request-map>
+    <request-map uri="LookupRoutingTask">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="LookupRoutingTask"/>
+    </request-map>
+    <request-map uri="LookupFixedAsset">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="LookupFixedAsset"/>
+    </request-map>
     <request-map uri="FindFacilityGroupAssoc">
         <security https="true" auth="true"/>
         <response name="success" type="view" value="FindFacilityGroupAssoc"/>
@@ -247,6 +277,9 @@ under the License.
     <view-map name="EditFacilityPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityPlanning"/>
     <view-map name="EditFacilityGroupPlanning" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#EditFacilityGroupPlanning"/>
     <view-map name="FindFacilityAssoc" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#FindFacilityAssoc"/>
+    <view-map name="FindWorkEffortFixedAssetAssoc" type="screen" page="component://masterplanner/widget/RoutingTaskFixedAssetScreens.xml#FindWorkEffortFixedAssetAssoc"/>
+    <view-map name="LookupRoutingTask" type="screen" page="component://manufacturing/widget/manufacturing/LookupScreens.xml#LookupRoutingTask"/>
+    <view-map name="LookupFixedAsset" type="screen" page="component://accounting/widget/LookupScreens.xml#LookupFixedAsset"/>
     <view-map name="FindFacilityGroupAssoc" type="screen" page="component://masterplanner/widget/FacilityPlanningScreens.xml#FindFacilityGroupAssoc"/>
     <view-map name="EditProductFacilityAssocs" type="screen" page="component://masterplanner/widget/ProductPlanningScreens.xml#EditProductFacilityAssocs"/>
     <view-map name="LookupFacility" type="screen" page="component://product/widget/facility/LookupScreens.xml#LookupFacility"/>

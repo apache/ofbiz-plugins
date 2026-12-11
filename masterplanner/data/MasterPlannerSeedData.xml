@@ -102,6 +102,11 @@ under the License.
     <FacilityAssocType facilityAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facilities"/>
     <FacilityGroupAssocType facilityGroupAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facility groups"/>
 
+    <!-- The kinds of resource row of a routing task (WorkEffortFixedAssetAssoc): one that may replace the resource it
+         hangs off, and one needed together with it. -->
+    <FixedAssetAssocType fixedAssetAssocTypeId="FA_ASSOC_ALTERNATE" description="Alternate"/>
+    <FixedAssetAssocType fixedAssetAssocTypeId="FA_ASSOC_SIMULT" description="Simultaneous"/>
+
     <!-- Committed documents from an earlier cycle, and stock already moving: the same distinction as
          PROP_PUR_O_RECP against PROD_REQ_RECP. The two outbound types are the two transfer demand types a planning
          rule can rank, between approved production run requirements and minimum stock: in-flight Inventory Transfers
@@ -153,6 +158,7 @@ under the License.
          themselves are SupplierProduct.planFreezeFence, Facility.planFreezeFence and FacilityAssoc.planFreezeFence. -->
     <Enumeration description="Planning time fence: no new supply was proposed inside the fence of the supplier, the making facility or the lane shipped on" enumCode="TIME_FENCE" enumId="MRP_CNST_TIME_FENCE" enumTypeId="MRP_CONSTRAINT" sequenceId="08"/>
     <Enumeration description="Honour the planning time fences set on SupplierProduct, Facility and FacilityAssoc (Y/N, absent means N)" enumCode="MRS_HONOR_PLAN_FENCE" enumId="MRS_HONOR_PLAN_FENCE" enumTypeId="MRP_RULE_SETTING" sequenceId="120"/>
+    <Enumeration description="Use the alternate resources of routing tasks (Y/N, absent means N)" enumCode="MRS_USE_ALT_RES" enumId="MRS_USE_ALT_RES" enumTypeId="MRP_RULE_SETTING" sequenceId="130"/>
 
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>

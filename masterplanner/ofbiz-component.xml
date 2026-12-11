@@ -47,8 +47,12 @@ under the License.
          reader of its own so that a standard loadAll never loads it, and is loaded explicitly once that data is in,
          as a second step: readers=mrpTransferDemo -->
     <entity-resource type="data" reader-name="mrpTransferDemo" loader="main" location="data/MrpTransferDemoData.xml"/>
+    <!-- The alternate and simultaneous resources demo builds on the manufacturing demo's deck routing the same way, and
+         is loaded the same way, as a second step: readers=mrpResourceDemo -->
+    <entity-resource type="data" reader-name="mrpResourceDemo" loader="main" location="data/MrpResourceDemoData.xml"/>
 
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
+    <service-resource type="eca" loader="main" location="servicedef/secas.xml"/>
 
     <test-suite loader="main" location="testdef/mrpfinitecapacitytests.xml"/>
     <test-suite loader="main" location="testdef/mrpruletests.xml"/>

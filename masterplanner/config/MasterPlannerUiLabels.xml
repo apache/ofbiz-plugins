@@ -19,11 +19,20 @@
     under the License.
 -->
 <resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="ManufacturingMrpAddRoutingTaskFixedAsset">
+        <value xml:lang="en">Add Routing Task Fixed Asset</value>
+    </property>
     <property key="ManufacturingMrpAllowSubstitutesNo">
         <value xml:lang="en">No: a short component is never covered by a substitute</value>
     </property>
     <property key="ManufacturingMrpAllowSubstitutesYes">
         <value xml:lang="en">Yes: cover a short component from its substitutes' spare stock at this facility</value>
+    </property>
+    <property key="ManufacturingMrpFixedAssetIdFrom">
+        <value xml:lang="en">Of Resource</value>
+    </property>
+    <property key="ManufacturingMrpFixedAssetIdTo">
+        <value xml:lang="en">Alternate or Simultaneous Resource</value>
     </property>
     <property key="ManufacturingMrpHonorPlanFenceNo">
         <value xml:lang="en">No: propose new supply wherever material and machine time allow</value>
@@ -43,8 +52,53 @@
     <property key="ManufacturingMrpIsShort">
         <value xml:lang="en">Short</value>
     </property>
+    <property key="ManufacturingMrpPlannedResource">
+        <value xml:lang="en">Resource</value>
+    </property>
+    <property key="ManufacturingMrpPlannedResourcePrimary">
+        <value xml:lang="en">Primary</value>
+    </property>
+    <property key="ManufacturingMrpPlannedResourceRole">
+        <value xml:lang="en">Planned As</value>
+    </property>
+    <property key="ManufacturingMrpPlannedResources">
+        <value xml:lang="en">Planned Resources</value>
+    </property>
     <property key="ManufacturingMrpRequirementNotCreated">
         <value xml:lang="en">Could not create the requirement for ${productId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpResourceIsPrimary">
+        <value xml:lang="en">${fixedAssetIdTo} is the primary resource of routing task ${workEffortId}, or a member of its group.</value>
+    </property>
+    <property key="ManufacturingMrpResourceLoop">
+        <value xml:lang="en">${fixedAssetIdTo} already leads back to ${fixedAssetId} on routing task ${workEffortId}.</value>
+    </property>
+    <property key="ManufacturingMrpResourceNegativeTime">
+        <value xml:lang="en">A setup or run time cannot be negative.</value>
+    </property>
+    <property key="ManufacturingMrpResourceNoPrimary">
+        <value xml:lang="en">Routing task ${workEffortId} has no fixed asset, so it has no resource to add an alternate or a simultaneous resource to.</value>
+    </property>
+    <property key="ManufacturingMrpResourceNotOfTask">
+        <value xml:lang="en">${fixedAssetId} is neither the primary resource of routing task ${workEffortId} nor a resource another of its rows reaches.</value>
+    </property>
+    <property key="ManufacturingMrpResourceNotRoutingTask">
+        <value xml:lang="en">${workEffortId} is not a routing task.</value>
+    </property>
+    <property key="ManufacturingMrpResourceSameAsFrom">
+        <value xml:lang="en">A resource cannot be its own alternate or simultaneous resource.</value>
+    </property>
+    <property key="ManufacturingMrpResourceSequenceNumTooltip">
+        <value xml:lang="en">Alternate only: its rank, the resource it replaces counting as 0. Empty or 0 is equal to it, then 1, 2 and so on.</value>
+    </property>
+    <property key="ManufacturingMrpResourceTimeTooltip">
+        <value xml:lang="en">Alternate only: empty means the routing task's own time.</value>
+    </property>
+    <property key="ManufacturingMrpRoutingTaskFixedAsset">
+        <value xml:lang="en">Routing Task Fixed Asset</value>
+    </property>
+    <property key="ManufacturingMrpRoutingTaskPrimaryResource">
+        <value xml:lang="en">Primary Resource</value>
     </property>
     <property key="ManufacturingMrpRuleAllowSubstitutes">
         <value xml:lang="en">Use Substitute Components</value>
@@ -111,6 +165,12 @@
     </property>
     <property key="ManufacturingMrpRuleTransferResidualHelp">
         <value xml:lang="en">Where the quantity the sources cannot cover from stock is planned. Read from the destination's rule; when the rule does not set it, the destination makes or buys it.</value>
+    </property>
+    <property key="ManufacturingMrpRuleUseAltRes">
+        <value xml:lang="en">Use Alternate Resources</value>
+    </property>
+    <property key="ManufacturingMrpRuleUseAltResHelp">
+        <value xml:lang="en">When Yes, a routing task whose primary resource cannot make the date runs on its first alternate resource that can. The resources a task needs together with its machine are held either way.</value>
     </property>
     <property key="ManufacturingMrpSourceFacility">
         <value xml:lang="en">Source Facility</value>
@@ -633,6 +693,12 @@
     </property>
     <property key="ManufacturingMrpPlanningSequence">
         <value xml:lang="en">Planning Sequence</value>
+    </property>
+    <property key="ManufacturingMrpUseAltResNo">
+        <value xml:lang="en">No: routing tasks run on their primary resource only</value>
+    </property>
+    <property key="ManufacturingMrpUseAltResYes">
+        <value xml:lang="en">Yes: a routing task may run on an alternate resource when its primary cannot make the date</value>
     </property>
     <property key="MrpMasterPlanning">
         <value xml:lang="en">Master Planning</value>

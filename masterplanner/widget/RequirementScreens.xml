@@ -67,6 +67,11 @@ under the License.
                     <field-map field-name="requirementId" from-field="requirementId"/>
                     <order-by field-name="peggingSeqId"/>
                 </entity-and>
+                <entity-and entity-name="RequirementFixedAsset" list="requirementFixedAssets">
+                    <field-map field-name="requirementId" from-field="requirementId"/>
+                    <order-by field-name="workEffortId"/>
+                    <order-by field-name="estimatedStartDate"/>
+                </entity-and>
                 <entity-and entity-name="RequirementPeggingConstraint" list="requirementPeggingConstraints">
                     <field-map field-name="requirementId" from-field="requirementId"/>
                     <order-by field-name="peggingSeqId"/>
@@ -96,6 +101,15 @@ under the License.
                                 </screenlet>
                                 <screenlet title="${uiLabelMap.ManufacturingMrpPeggingConstraints}">
                                     <include-form name="ListRequirementPeggingConstraints" location="component://masterplanner/widget/RequirementForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                        </section>
+                        <!-- Only a production requirement a Constrained run planned has these. -->
+                        <section>
+                            <condition><not><if-empty field="requirementFixedAssets"/></not></condition>
+                            <widgets>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpPlannedResources}">
+                                    <include-form name="ListRequirementFixedAssets" location="component://masterplanner/widget/RoutingTaskFixedAssetForms.xml"/>
                                 </screenlet>
                             </widgets>
                         </section>

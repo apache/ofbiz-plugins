@@ -89,6 +89,12 @@ public final class MrpConstrainedPlanner {
     private final MrpMaterialLedger materialLedger;
     private final MrpCapacityContext capacityContext;
     private final Timestamp referenceDate;
+    /** The Planning Rule setting MRS_USE_ALT_RES: whether routing tasks may run on their alternate resources. */
+    private boolean useAlternateResources;
+    /** The moment a routing task's resource rows must be in force at. */
+    private Timestamp resourcesAsOf = UtilDateTime.nowTimestamp();
+    /** Each routing task's options, by its workEffortId, read once a run. */
+    private final Map<String, List<MrpTaskResources.Option>> optionsByTask = new HashMap<>();
 
     // ProductPlan freeze layer: invariant structure resolved once per run and reused across demands, so
     // repeated per-demand explosions are arithmetic — never re-driving BOMTree / getProductRouting. Only
@@ -243,14 +249,67 @@ public final class MrpConstrainedPlanner {
      *
      * @return when the order finishes, or null when it books no trackable machine time (no routing, no machine)
      */
-    public Timestamp bookApprovedProductionRunRequirement(String productId, BigDecimal quantity,
-            Timestamp requiredByDate) {
+    public Timestamp bookApprovedProductionRunRequirement(String requirementId, String productId,
+            BigDecimal quantity, Timestamp requiredByDate) {
         List<GenericValue> tasks = cachedRoutingTasks(productId);
         if (UtilValidate.isEmpty(tasks) || quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
         }
-        OrderSchedule schedule = capacityContext.scheduleOrder(buildTaskLoads(tasks, quantity), requiredByDate);
+        List<TaskLoad> loads = buildTaskLoads(tasks, quantity);
+        Map<String, List<MrpTaskResources.Booking>> recorded = MrpRequirementResources.recorded(delegator,
+                requirementId);
+        if (!recorded.isEmpty()) {
+            loads = pinnedTo(recorded, tasks, loads, quantity);
+        }
+        OrderSchedule schedule = capacityContext.scheduleOrder(loads, requiredByDate);
         return schedule.getCompletionDate();
+    }
+
+    /**
+     * An approved requirement's loads, each task the run recorded held to what it was planned on: an alternate
+     * machine at its own time, the primary (or its group) as the routing names it, and every resource recorded
+     * beside it, with no alternate of its own. A planner approving a requirement approves where it runs.
+     *
+     * @param tasks the routing tasks, in the order of {@code loads}
+     */
+    private List<TaskLoad> pinnedTo(Map<String, List<MrpTaskResources.Booking>> recorded, List<GenericValue> tasks,
+            List<TaskLoad> loads, BigDecimal quantity) {
+        List<TaskLoad> pinned = new ArrayList<>();
+        for (int i = 0; i < loads.size(); i++) {
+            TaskLoad load = loads.get(i);
+            GenericValue task = tasks.get(i);
+            List<MrpTaskResources.Booking> rows = recorded.get(load.getWorkEffortId());
+            if (rows == null || load.getFixedAssetId() == null) {
+                pinned.add(load);
+                continue;
+            }
+            List<MrpTaskResources.Companion> companions = new ArrayList<>();
+            String alternateId = null;
+            for (MrpTaskResources.Booking b : rows) {
+                if (MrpTaskResources.SIMULTANEOUS.equals(b.assocTypeId())) {
+                    companions.add(new MrpTaskResources.Companion(b.fixedAssetId(), List.of()));
+                } else if (MrpTaskResources.ALTERNATE.equals(b.assocTypeId()) && alternateId == null) {
+                    alternateId = b.fixedAssetId();
+                }
+            }
+            MrpTaskResources.Option option = new MrpTaskResources.Option(load.getFixedAssetId(), null, 0L, null, null,
+                    companions);
+            if (alternateId != null) {
+                // The alternate's own times, as its row stands now; the task's when the row is gone.
+                MrpTaskResources.Option row = null;
+                for (MrpTaskResources.Option candidate : MrpTaskResources.optionsOf(delegator, task, resourcesAsOf,
+                        true)) {
+                    if (!candidate.isPrimary() && alternateId.equals(candidate.fixedAssetId())) {
+                        row = candidate;
+                    }
+                }
+                option = new MrpTaskResources.Option(alternateId, MrpTaskResources.ALTERNATE, 0L,
+                        row == null ? null : row.setupMillis(), row == null ? null : row.perUnitMillis(), companions);
+            }
+            TaskLoad onIt = loadOn(task, option, quantity, load);
+            pinned.add(onIt.withAlternatives(List.of(new TaskLoad.Alternative(option, onIt))));
+        }
+        return pinned;
     }
 
     /**
@@ -682,6 +741,7 @@ public final class MrpConstrainedPlanner {
             BigDecimal unmade = orderQuantity.subtract(run.quantity).max(BigDecimal.ZERO);
             SupplyOrder made = SupplyOrder.manufactured(run.node.productId, run.quantity,
                     run.effectiveStart, runLate);
+            made.resourceBookings = run.schedule.getResourceBookings();
             // When the requirement is finished: the whole order quantity walked through the working calendar,
             // whether or not that runs past the fence, so the date means the same for a partly-short level as for
             // a wholly-short one. How much can actually be made is what the pegging's unmet quantity and flags say.
@@ -1583,13 +1643,15 @@ public final class MrpConstrainedPlanner {
             }
             List<Object[]> steps = new ArrayList<>();
             for (GenericValue task : node.taskWorkEfforts) {
-                String fixedAssetId = task.getString("fixedAssetId");
-                if (fixedAssetId == null) {
+                // A task with alternates is sized on the one able to make the most, as the order can run there.
+                MrpTaskResources.Option option = bestForSizing(task, capacityContext.getRunStartDate(), false);
+                if (option == null) {
                     continue;
                 }
-                capacityContext.ensureAsset(fixedAssetId);
-                long setup = longOrDefault(task.getBigDecimal("estimatedSetupMillis"), 0L);
-                long perUnit = longOrDefault(task.getBigDecimal("estimatedMilliSeconds"), 0L);
+                String fixedAssetId = option.fixedAssetId();
+                long[] times = timesOn(task, option);
+                long setup = times[0];
+                long perUnit = times[1];
                 if (!ledger.isTracked(fixedAssetId) || (setup <= 0L && perUnit <= 0L)) {
                     continue;
                 }
@@ -1903,19 +1965,18 @@ public final class MrpConstrainedPlanner {
             return unitsByAsset;
         }
         for (GenericValue task : tasks) {
-            String fixedAssetId = task.getString("fixedAssetId");
-            if (fixedAssetId == null) {
+            // A task with alternates is sized on the one able to make the most, as the order can run there.
+            MrpTaskResources.Option option = bestForSizing(task, notBefore, ifFree);
+            if (option == null) {
                 continue;
             }
-            capacityContext.ensureAsset(fixedAssetId);
-            if (!capacityContext.getLedger().isTracked(fixedAssetId)) {
-                continue;
-            }
-            long setup = longOrDefault(task.getBigDecimal("estimatedSetupMillis"), 0L);
+            String fixedAssetId = option.fixedAssetId();
+            long[] times = timesOn(task, option);
+            long setup = times[0];
             // No phantom floor: a step with neither setup nor run time is instantaneous (it consumes no capacity),
             // so it must not cap the quantity. A 1 ms/unit default would throttle such a step's product to the
             // machine's millisecond count instead of leaving it unbounded.
-            long perUnit = longOrDefault(task.getBigDecimal("estimatedMilliSeconds"), 0L);
+            long perUnit = times[1];
             if (setup <= 0L && perUnit <= 0L) {
                 continue;
             }
@@ -1966,6 +2027,84 @@ public final class MrpConstrainedPlanner {
         return tasks;
     }
 
+    /**
+     * Whether routing tasks may run on their alternate resources in this run: the Planning Rule setting
+     * MRS_USE_ALT_RES. Simultaneous resources are honoured either way.
+     *
+     * @param on the setting's value
+     * @param asOf the moment the resource rows must be in force at
+     */
+    public void useAlternateResources(boolean on, Timestamp asOf) {
+        this.useAlternateResources = on;
+        this.resourcesAsOf = asOf;
+        optionsByTask.clear();
+    }
+
+    /** A routing task's options, best first: empty when it names no machine. */
+    private List<MrpTaskResources.Option> optionsFor(GenericValue task) {
+        return optionsByTask.computeIfAbsent(task.getString("workEffortId"),
+                id -> MrpTaskResources.optionsOf(delegator, task, resourcesAsOf, useAlternateResources));
+    }
+
+    /** {setup, per unit} of a task on an option: the option's own where set, otherwise the task's. */
+    private static long[] timesOn(GenericValue task, MrpTaskResources.Option option) {
+        long setup = option.setupMillis() != null ? option.setupMillis()
+                : longOrDefault(task.getBigDecimal("estimatedSetupMillis"), 0L);
+        long perUnit = option.perUnitMillis() != null ? option.perUnitMillis()
+                : longOrDefault(task.getBigDecimal("estimatedMilliSeconds"), 0L);
+        return new long[] {setup, perUnit};
+    }
+
+    /**
+     * A task's load on an option's machine. The primary's is the task's own; an alternate with no time of its own
+     * takes the task's total; one with its own times is setup plus quantity times its rate.
+     */
+    private static TaskLoad loadOn(GenericValue task, MrpTaskResources.Option option, BigDecimal quantity,
+            TaskLoad primary) {
+        if (option.isPrimary()) {
+            return primary;
+        }
+        String workEffortId = task.getString("workEffortId");
+        if (option.setupMillis() == null && option.perUnitMillis() == null) {
+            return primary.getPerUnitMillis() > 0L
+                    ? new TaskLoad(workEffortId, option.fixedAssetId(), primary.getSetupMillis(),
+                            primary.getPerUnitMillis(), quantity, primary.getTotalTimeMillis())
+                    : new TaskLoad(workEffortId, option.fixedAssetId(), primary.getTotalTimeMillis());
+        }
+        long[] times = timesOn(task, option);
+        long total = times[0] + quantity.multiply(BigDecimal.valueOf(times[1])).setScale(0, RoundingMode.CEILING)
+                .longValue();
+        return times[1] > 0L
+                ? new TaskLoad(workEffortId, option.fixedAssetId(), times[0], times[1], quantity, total)
+                : new TaskLoad(workEffortId, option.fixedAssetId(), total);
+    }
+
+    /**
+     * The option of a task that can make the most units from {@code notBefore} to the horizon's end: what sizing
+     * counts on, since the order will run on whichever one has the room.
+     *
+     * @return null when none of the task's machines is tracked
+     */
+    private MrpTaskResources.Option bestForSizing(GenericValue task, Timestamp notBefore, boolean ifFree) {
+        MrpTaskResources.Option best = null;
+        long bestUnits = -1L;
+        for (MrpTaskResources.Option option : optionsFor(task)) {
+            capacityContext.ensureAsset(option.fixedAssetId());
+            if (!capacityContext.getLedger().isTracked(option.fixedAssetId())) {
+                continue;
+            }
+            long[] times = timesOn(task, option);
+            long usable = ifFree ? capacityContext.windowGrossFrom(option.fixedAssetId(), notBefore)
+                    : capacityContext.windowUsableFrom(option.fixedAssetId(), notBefore);
+            long units = MrpCapacityScheduler.maxUnitsSchedulable(usable, times[0], times[1]);
+            if (units > bestUnits) {
+                best = option;
+                bestUnits = units;
+            }
+        }
+        return best;
+    }
+
     private List<TaskLoad> buildTaskLoads(List<GenericValue> tasks, BigDecimal quantity) {
         List<TaskLoad> loads = new LinkedList<>();
         if (tasks == null) {
@@ -1984,14 +2123,24 @@ public final class MrpConstrainedPlanner {
             // A custom estimate service can return any total it likes, so such a total cannot be split back
             // into a setup and a rate - and a piece of the task could not be costed. Those steps, and any
             // step with no per-unit rate on file, stay one indivisible block.
+            TaskLoad load;
             if (perUnit <= 0L || task.get("estimateCalcMethod") != null) {
-                loads.add(new TaskLoad(task.getString("workEffortId"), task.getString("fixedAssetId"),
-                        totalTime));
+                load = new TaskLoad(task.getString("workEffortId"), task.getString("fixedAssetId"), totalTime);
             } else {
-                loads.add(new TaskLoad(task.getString("workEffortId"), task.getString("fixedAssetId"),
+                load = new TaskLoad(task.getString("workEffortId"), task.getString("fixedAssetId"),
                         longOrDefault(task.getBigDecimal("estimatedSetupMillis"), 0L), perUnit, quantity,
-                        totalTime));
+                        totalTime);
             }
+            // A task with an alternate or a simultaneous resource carries every way it may run, best first.
+            List<MrpTaskResources.Option> options = optionsFor(task);
+            if (options.size() > 1 || (options.size() == 1 && !options.get(0).companions().isEmpty())) {
+                List<TaskLoad.Alternative> alternatives = new ArrayList<>();
+                for (MrpTaskResources.Option option : options) {
+                    alternatives.add(new TaskLoad.Alternative(option, loadOn(task, option, quantity, load)));
+                }
+                load = load.withAlternatives(alternatives);
+            }
+            loads.add(load);
         }
         return loads;
     }
@@ -2696,6 +2845,8 @@ public final class MrpConstrainedPlanner {
         /** The product one bill of materials level up, whose production consumes this one; null at the demand's. */
         private String parentProductId;
         private final List<PegShare> pegShares = new LinkedList<>();
+        /** What each routing task of a manufactured order was booked on, by the task's workEffortId. */
+        private Map<String, List<MrpTaskResources.Booking>> resourceBookings = Map.of();
         private boolean transfer;
         private boolean residual;
         private String facilityIdFrom;
@@ -2839,6 +2990,14 @@ public final class MrpConstrainedPlanner {
          */
         public List<PegShare> getPegShares() {
             return pegShares;
+        }
+
+        /**
+         * What each routing task of a manufactured order was booked on, by the task's workEffortId: its machine,
+         * then each resource held beside it. Empty for a purchase, a transfer, or an order booking no machine time.
+         */
+        public Map<String, List<MrpTaskResources.Booking>> getResourceBookings() {
+            return resourceBookings;
         }
     }
 

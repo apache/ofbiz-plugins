@@ -355,4 +355,33 @@ under the License.
         <permission-service service-name="facilityGenericPermission" main-action="DELETE"/>
         <auto-attributes include="pk" mode="IN"/>
     </service>
+
+    <!-- The alternate and simultaneous resources of a routing task (WorkEffortFixedAssetAssoc) -->
+    <service name="createWorkEffortFixedAssetAssoc" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRequirementResources" invoke="createWorkEffortFixedAssetAssoc">
+        <description>Add an alternate or a simultaneous resource to a routing task, hanging off its primary resource or off a resource another of its rows reaches</description>
+        <permission-service service-name="manufacturingPermissionService" main-action="CREATE"/>
+        <auto-attributes entity-name="WorkEffortFixedAssetAssoc" include="pk" mode="IN"/>
+        <auto-attributes entity-name="WorkEffortFixedAssetAssoc" include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateWorkEffortFixedAssetAssoc" default-entity-name="WorkEffortFixedAssetAssoc" engine="entity-auto" invoke="update" auth="true">
+        <description>Change the rank, the times or the thru date of a routing task's resource row</description>
+        <permission-service service-name="manufacturingPermissionService" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteWorkEffortFixedAssetAssoc" default-entity-name="WorkEffortFixedAssetAssoc" engine="entity-auto" invoke="delete" auth="true">
+        <description>Remove a routing task's resource row</description>
+        <permission-service service-name="manufacturingPermissionService" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN"/>
+    </service>
+
+    <!-- Carrying what a Constrained run planned onto the Production Run made from the requirement -->
+    <service name="assignPlannedFixedAssets" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRequirementResources" invoke="assignPlannedFixedAssets">
+        <description>Assign the resources a Constrained MRP run planned a requirement's routing tasks on to the Production Run made from it, moving a task planned on an alternate to that alternate</description>
+        <attribute name="requirementId" type="String" mode="IN" optional="false"/>
+        <attribute name="productionRunId" type="String" mode="IN" optional="true"/>
+    </service>
 </services>

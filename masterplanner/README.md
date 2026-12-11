@@ -48,7 +48,8 @@ transfer time fence); Product Planning (a product's lanes).
 1. Put this directory in `plugins/masterplanner`.
 2. Load the seed data: `./gradlew "ofbiz --load-data readers=seed"`.
 3. Optionally load the demo data: `./gradlew "ofbiz --load-data readers=demo"`. The transfer network demo needs the
-   manufacturing demo data first, and then `./gradlew "ofbiz --load-data readers=mrpTransferDemo"`.
+   manufacturing demo data first, and then `./gradlew "ofbiz --load-data readers=mrpTransferDemo"`. The alternate
+   and simultaneous resources demo needs it too, and then `./gradlew "ofbiz --load-data readers=mrpResourceDemo"`.
 4. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
    Planner as its first module, under two tabs: Planning Setup (its settings for facilities, facility groups and
    products) and Master Planning (running MRP and its results); later planning modules join it there. It uses the

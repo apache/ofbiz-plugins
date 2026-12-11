@@ -430,6 +430,28 @@ public final class MrpCapacityLedger {
     }
 
     /**
+     * Whether a range of one day's working window lies inside the window and is booked by nothing on this key.
+     *
+     * <p>A resource held alongside a machine (a simultaneous resource) must be free for exactly the hours the
+     * machine works, not merely have that much time left somewhere in the day.</p>
+     *
+     * @param fromOffset work-offset the range starts at (inclusive)
+     * @param toOffset work-offset it ends at (exclusive)
+     * @return false for an untracked key, an empty range or one running past the day's gross capacity
+     */
+    public boolean isFreeRange(String assetKey, int dayOffset, long fromOffset, long toOffset) {
+        if (fromOffset < 0L || toOffset <= fromOffset || toOffset > gross(assetKey, dayOffset)) {
+            return false;
+        }
+        for (long[] r : obstacles(assetKey, dayOffset)) {
+            if (r[0] < toOffset && r[1] > fromOffset) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * The latest moment strictly below {@code endOffset} at which a run of free time ends — that is, the top
      * of the next free region down. Used to try successively earlier finishes when the latest one cannot take
      * a whole job.
@@ -513,6 +535,11 @@ public final class MrpCapacityLedger {
         /** Working time already booked that day before this allocation starts. */
         public long getStartOffsetMillis() {
             return startOffsetMillis;
+        }
+
+        /** Working time this allocation books. */
+        public long getMillis() {
+            return millis;
         }
 
         /** Working time booked that day by the end of this allocation. */
