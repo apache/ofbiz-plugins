@@ -797,4 +797,193 @@ public final class MrpCapacityContextTests {
                         new BigDecimal("4.00"), 35 * MINUTE).isDivisible(),
                 "a whole quantity written with a trailing zero is still whole");
     }
+
+    /** A ledger over {@link #HORIZON} days with every key given working every day from {@link #SHIFT_OPENS}. */
+    private static MrpCapacityLedger everyDay(Timestamp runStart, long gross, String... keys) {
+        MrpCapacityLedger ledger = new MrpCapacityLedger(runStart.getTime(), HORIZON);
+        for (String key : keys) {
+            long[] grossByDay = new long[HORIZON];
+            long[] shift = new long[HORIZON];
+            java.util.Arrays.fill(grossByDay, gross);
+            java.util.Arrays.fill(shift, SHIFT_OPENS);
+            ledger.registerAsset(key, grossByDay, shift);
+        }
+        return ledger;
+    }
+
+    /** Presses P1 (whose day holds {@code primaryGross}) and P2, and die DIE1, all working every day. */
+    private static MrpCapacityContext presses(Timestamp runStart, long primaryGross) {
+        MrpCapacityLedger ledger = everyDay(runStart, EIGHT_HOURS, "P2", "DIE1");
+        long[] small = new long[HORIZON];
+        long[] shift = new long[HORIZON];
+        java.util.Arrays.fill(small, primaryGross);
+        java.util.Arrays.fill(shift, SHIFT_OPENS);
+        ledger.registerAsset("P1", small, shift);
+        return new MrpCapacityContext(ledger, null, runStart, HORIZON);
+    }
+
+    /** Task T1 on P1 with P2 as its alternate, each at the time given; DIE1 needed beside P1 when asked. */
+    private static MrpCapacityContext.TaskLoad press(long onP1, long onP2, boolean withDie) {
+        java.util.List<MrpTaskResources.Companion> die = withDie
+                ? java.util.List.of(new MrpTaskResources.Companion("DIE1", java.util.List.of()))
+                : java.util.List.of();
+        MrpCapacityContext.TaskLoad primary = new MrpCapacityContext.TaskLoad("T1", "P1", onP1);
+        MrpCapacityContext.TaskLoad alternate = new MrpCapacityContext.TaskLoad("T1", "P2", onP2);
+        return primary.withAlternatives(java.util.List.of(
+                new MrpCapacityContext.TaskLoad.Alternative(
+                        new MrpTaskResources.Option("P1", null, 0L, null, null, die), primary),
+                new MrpCapacityContext.TaskLoad.Alternative(
+                        new MrpTaskResources.Option("P2", MrpTaskResources.ALTERNATE, 1L, null, null,
+                                java.util.List.of()), alternate)));
+    }
+
+    /** The primary is used wherever it makes the date, building ahead if need be. */
+    @Test
+    public void primaryKeptWhenItMakesTheDate() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = presses(monday, 2L * HALF_HOUR);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(press(2L * HALF_HOUR,
+                2L * HALF_HOUR, false)), midnight(2026, Calendar.DECEMBER, 11));
+        assertFalse(s.isLate());
+        assertEquals("P1", s.getResourceBookings().get("T1").get(0).fixedAssetId());
+        assertEquals(null, s.getResourceBookings().get("T1").get(0).assocTypeId());
+    }
+
+    /** The primary cannot make the date: the whole task moves to the alternate, at the alternate's own time. */
+    @Test
+    public void alternateTakesWhatThePrimaryCannotMakeInTime() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = presses(monday, 2L * HALF_HOUR);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(press(4L * EIGHT_HOURS,
+                5L * HALF_HOUR, false)), midnight(2026, Calendar.DECEMBER, 9));
+        assertFalse(s.isLate());
+        MrpTaskResources.Booking b = s.getResourceBookings().get("T1").get(0);
+        assertEquals("P2", b.fixedAssetId());
+        assertEquals(MrpTaskResources.ALTERNATE, b.assocTypeId());
+        assertEquals(5L * HALF_HOUR, b.millis());
+        assertEquals(1, s.getResourceBookings().get("T1").size());
+    }
+
+    /** No option makes the date: the one finishing earliest is kept, here the alternate. */
+    @Test
+    public void noOptionOnTimeTakesTheEarliestFinish() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = presses(monday, 2L * HALF_HOUR);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(press(12L * HALF_HOUR,
+                EIGHT_HOURS + 4L * HALF_HOUR, false)), new Timestamp(monday.getTime() + 24L * HALF_HOUR));
+        assertTrue(s.isLate());
+        assertEquals("P2", s.getResourceBookings().get("T1").get(0).fixedAssetId());
+    }
+
+    /** A simultaneous resource is booked for the machine's window and recorded after it. */
+    @Test
+    public void companionIsBookedAndRecorded() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = presses(monday, EIGHT_HOURS);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(press(2L * HALF_HOUR,
+                2L * HALF_HOUR, true)), midnight(2026, Calendar.DECEMBER, 11));
+        java.util.List<MrpTaskResources.Booking> bookings = s.getResourceBookings().get("T1");
+        assertEquals(2, bookings.size());
+        assertEquals("P1", bookings.get(0).fixedAssetId());
+        assertEquals("DIE1", bookings.get(1).fixedAssetId());
+        assertEquals(MrpTaskResources.SIMULTANEOUS, bookings.get(1).assocTypeId());
+        assertEquals(bookings.get(0).start(), bookings.get(1).start());
+        assertEquals(bookings.get(0).end(), bookings.get(1).end());
+    }
+
+    /** The die busy where the press would finish: the press finishes earlier, when the die is free. */
+    @Test
+    public void busyCompanionMovesTheWorkEarlier() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = presses(monday, EIGHT_HOURS);
+        MrpCapacityContext.OrderSchedule first = ctx.scheduleOrder(java.util.List.of(press(2L * HALF_HOUR,
+                2L * HALF_HOUR, true)), midnight(2026, Calendar.DECEMBER, 11));
+        MrpCapacityContext.TaskLoad onlyDie = new MrpCapacityContext.TaskLoad("T2", "P2", 2L * HALF_HOUR);
+        onlyDie = onlyDie.withAlternatives(java.util.List.of(new MrpCapacityContext.TaskLoad.Alternative(
+                new MrpTaskResources.Option("P2", null, 0L, null, null,
+                        java.util.List.of(new MrpTaskResources.Companion("DIE1", java.util.List.of()))), onlyDie)));
+        MrpCapacityContext.OrderSchedule second = ctx.scheduleOrder(java.util.List.of(onlyDie),
+                midnight(2026, Calendar.DECEMBER, 11));
+        assertFalse(second.isLate());
+        Timestamp firstStart = first.getResourceBookings().get("T1").get(1).start();
+        Timestamp secondEnd = second.getResourceBookings().get("T2").get(1).end();
+        assertFalse(secondEnd.after(firstStart));
+    }
+
+    /** A step with no choice records its machine too, so every manufactured requirement has its rows. */
+    @Test
+    public void plainTaskRecordsItsMachine() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = contextFrom(monday, Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
+                Calendar.THURSDAY, Calendar.FRIDAY);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(
+                new MrpCapacityContext.TaskLoad("T1", ASSET, HALF_HOUR)), midnight(2026, Calendar.DECEMBER, 11));
+        assertEquals(ASSET, s.getResourceBookings().get("T1").get(0).fixedAssetId());
+        assertEquals(null, s.getResourceBookings().get("T1").get(0).assocTypeId());
+    }
+
+    /** Releasing an order hands back what it held beside its machines. */
+    @Test
+    public void releaseHandsBackTheCompanion() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = presses(monday, EIGHT_HOURS);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(press(2L * HALF_HOUR,
+                2L * HALF_HOUR, true)), midnight(2026, Calendar.DECEMBER, 11));
+        ctx.release(s);
+        for (int day = 0; day < HORIZON; day++) {
+            assertEquals(0L, ctx.getLedger().consumed("DIE1", day));
+        }
+    }
+
+    /** A simultaneous resource is held for exactly the machine's clock hours, on its own ledger. */
+    @Test
+    public void companionIsHeldForTheMachinesHours() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityLedger ledger = everyDay(monday, EIGHT_HOURS, ASSET, "DIE1");
+        MrpCapacityContext ctx = new MrpCapacityContext(ledger, null, monday, HORIZON);
+        MrpCapacityLedger.Allocation machine = ledger.debitRange(ASSET, 1, HALF_HOUR, 3L * HALF_HOUR);
+        java.util.List<MrpCapacityLedger.Allocation> held = ctx.holdAlongside("DIE1", java.util.List.of(machine));
+        assertNotNull(held);
+        assertEquals(1, held.size());
+        assertEquals(HALF_HOUR, held.get(0).getStartOffsetMillis());
+        assertEquals(2L * HALF_HOUR, held.get(0).getMillis());
+        assertFalse(ledger.isFreeRange("DIE1", 1, HALF_HOUR, 3L * HALF_HOUR));
+    }
+
+    /** A resource whose day opens later is held for the same clock hours, at its own offsets. */
+    @Test
+    public void companionOpeningLaterIsHeldAtItsOwnOffsets() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityLedger ledger = everyDay(monday, EIGHT_HOURS, ASSET);
+        long[] gross = new long[HORIZON];
+        long[] lateShift = new long[HORIZON];
+        java.util.Arrays.fill(gross, EIGHT_HOURS);
+        java.util.Arrays.fill(lateShift, SHIFT_OPENS + 2L * HALF_HOUR);
+        ledger.registerAsset("DIE1", gross, lateShift);
+        MrpCapacityContext ctx = new MrpCapacityContext(ledger, null, monday, HORIZON);
+        MrpCapacityLedger.Allocation machine = ledger.debitRange(ASSET, 1, 4L * HALF_HOUR, 6L * HALF_HOUR);
+        java.util.List<MrpCapacityLedger.Allocation> held = ctx.holdAlongside("DIE1", java.util.List.of(machine));
+        assertNotNull(held);
+        assertEquals(2L * HALF_HOUR, held.get(0).getStartOffsetMillis());
+    }
+
+    /** A resource busy for part of the hours, or not yet working then, is not held, and nothing stays booked. */
+    @Test
+    public void busyCompanionIsNotHeld() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityLedger ledger = everyDay(monday, EIGHT_HOURS, ASSET);
+        long[] gross = new long[HORIZON];
+        long[] lateShift = new long[HORIZON];
+        java.util.Arrays.fill(gross, EIGHT_HOURS);
+        java.util.Arrays.fill(lateShift, SHIFT_OPENS + 4L * HALF_HOUR);
+        ledger.registerAsset("DIE1", gross, lateShift);
+        MrpCapacityContext ctx = new MrpCapacityContext(ledger, null, monday, HORIZON);
+        MrpCapacityLedger.Allocation early = ledger.debitRange(ASSET, 1, 0L, 2L * HALF_HOUR);
+        assertEquals(null, ctx.holdAlongside("DIE1", java.util.List.of(early)));
+        ledger.debitRange("DIE1", 2, 0L, HALF_HOUR);
+        MrpCapacityLedger.Allocation first = ledger.debitRange(ASSET, 1, 6L * HALF_HOUR, 8L * HALF_HOUR);
+        MrpCapacityLedger.Allocation clash = ledger.debitRange(ASSET, 2, 4L * HALF_HOUR, 6L * HALF_HOUR);
+        assertEquals(null, ctx.holdAlongside("DIE1", java.util.List.of(first, clash)));
+        assertTrue(ledger.isFreeRange("DIE1", 1, 0L, EIGHT_HOURS));
+    }
 }
