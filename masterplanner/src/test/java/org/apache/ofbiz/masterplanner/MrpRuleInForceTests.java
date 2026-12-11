@@ -288,6 +288,32 @@ public class MrpRuleInForceTests {
                 "another group's default is no default of this run");
     }
 
+    /**
+     * The demand aggregation setting is read by the Constrained engine and by no other (OFBIZ-13788), so a rule used in
+     * another mode cannot carry it, and it fits an id field.
+     */
+    @Test
+    public void theAggregationSettingIsReadInTheConstrainedModeOnly() {
+        String setting = MrpRuleInForce.SETTING_DEMAND_AGGREGATION;
+        assertTrue(MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED).contains(setting));
+        assertFalse(MrpRuleInForce.settingsReadIn(MrpServices.MODE_UNCONSTRAINED).contains(setting));
+        assertTrue(setting.length() <= 20);
+    }
+
+    /**
+     * The aggregation's number of periods, its qualifier, is a whole number of 1 or more; anything else is refused,
+     * never read as 1.
+     */
+    @Test
+    public void aggregationPeriodsAreAWholeNumberOfOneOrMore() {
+        assertEquals(Integer.valueOf(1), MrpRuleInForce.aggregationPeriodsOf("1"));
+        assertEquals(Integer.valueOf(2), MrpRuleInForce.aggregationPeriodsOf("2"));
+        for (String refused : List.of("0", "1.5", "-2", "x", "")) {
+            assertNull(MrpRuleInForce.aggregationPeriodsOf(refused), refused);
+        }
+        assertNull(MrpRuleInForce.aggregationPeriodsOf(null));
+    }
+
     private static MrpRuleInForce.SettledRule settle(String mode, String picked, String facilityDefault)
             throws Exception {
         return MrpRuleInForce.settle(mode, "FAC", null, picked, null, new Defaults(facilityDefault, null));
