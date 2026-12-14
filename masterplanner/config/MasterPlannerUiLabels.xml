@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements.  See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership.  The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+-->
+<resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="ManufacturingMrpIsLate">
+        <value xml:lang="en">Late</value>
+    </property>
+    <property key="ManufacturingMrpIsShort">
+        <value xml:lang="en">Short</value>
+    </property>
+    <property key="ManufacturingMrpRequirementNotCreated">
+        <value xml:lang="en">Could not create the requirement for ${productId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedDemandBeyondHorizon">
+        <value xml:lang="en">${count} demand(s) due after the planning horizon (${horizonEnd}) were left out of this run, the earliest due ${earliestDue}. A later run plans them, or lengthen the horizon to plan them now.</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedDemandFullyUnmet">
+        <value xml:lang="en">Demand fully unmet by capacity or material: ${quantity} of ${productId}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedEventRecordError">
+        <value xml:lang="en">Could not record the ${mrpEventTypeId} event for ${productId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedFacilityRequired">
+        <value xml:lang="en">A facility is required to run constrained MRP.</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedNoSalesDemand">
+        <value xml:lang="en">No sales-order demand found for ${facilityId}: approved order items must either have the ship group's facility set to this facility, or hold an inventory reservation against stock in it.</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedProductFacilityError">
+        <value xml:lang="en">Error reading the products stocked at facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedReInitError">
+        <value xml:lang="en">Error re-initializing the constrained plan for facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedShortDemand">
+        <value xml:lang="en">Short ${unmetQuantity} of ${requestedQuantity} for ${productId} due ${requiredByDate}; limited by ${bindingNode}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedBoundByCapacity">
+        <value xml:lang="en">${productId} (capacity)</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedBoundByMaterial">
+        <value xml:lang="en">${productId} (material)</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedBoundByDemand">
+        <value xml:lang="en">${productId} (demand)</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedFailed">
+        <value xml:lang="en">Constrained MRP failed: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedRequirementDescription">
+        <value xml:lang="en">Constrained MRP</value>
+    </property>
+    <property key="ManufacturingMrpIdealRequiredByDate">
+        <value xml:lang="en">Ideal Required By Date</value>
+    </property>
+    <property key="ManufacturingMrpPlanningHorizonDays">
+        <value xml:lang="en">Planning Horizon (Days)</value>
+    </property>
+    <property key="ManufacturingMrpPlanningHorizonDaysTooltip">
+        <value xml:lang="en">Constrained runs only: how far ahead capacity may be used. Empty = 180 days.</value>
+    </property>
+    <property key="ManufacturingMrpMode">
+        <value xml:lang="en">MRP Mode</value>
+    </property>
+    <property key="ManufacturingMrpUnmetQuantity">
+        <value xml:lang="en">Unmet Qty</value>
+    </property>
+    <property key="ManufacturingMrpConstrainedPeggingNotRecorded">
+        <value xml:lang="en">Constrained MRP could not record the pegging of the requirements for facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpPeggingNotRecorded">
+        <value xml:lang="en">MRP could not record the pegging of the requirements for facility ${facilityId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpConstraintIsPrimary">
+        <value xml:lang="en">Main Constraint</value>
+    </property>
+    <property key="ManufacturingMrpConstraintReason">
+        <value xml:lang="en">Constraint</value>
+    </property>
+    <property key="ManufacturingMrpConstraintWorkCenter">
+        <value xml:lang="en">Work Center</value>
+    </property>
+    <property key="ManufacturingMrpDemandType">
+        <value xml:lang="en">Demand Type</value>
+    </property>
+    <property key="ManufacturingMrpFromRequirement">
+        <value xml:lang="en">From Requirement</value>
+    </property>
+    <property key="ManufacturingMrpParentRequirement">
+        <value xml:lang="en">Parent Requirement</value>
+    </property>
+    <property key="ManufacturingMrpPegging">
+        <value xml:lang="en">Pegging</value>
+    </property>
+    <property key="ManufacturingMrpPeggingConstraints">
+        <value xml:lang="en">Pegging Constraints</value>
+    </property>
+    <property key="ManufacturingMrpPlanningSequence">
+        <value xml:lang="en">Planning Sequence</value>
+    </property>
+    <property key="MrpMasterPlanning">
+        <value xml:lang="en">Master Planning</value>
+    </property>
+    <property key="MrpPlanningSetup">
+        <value xml:lang="en">Planning Setup</value>
+    </property>
+    <property key="MrpApplication">
+        <value xml:lang="en">Supply Chain Planner</value>
+    </property>
+    <!-- Facility, facility group and product planning screens. -->
+    <property key="MrpFacilityPlanning">
+        <value xml:lang="en">Facility Planning</value>
+    </property>
+    <property key="ProductFacilityDefaultMrpMode">
+        <value xml:lang="en">Default MRP Mode</value>
+    </property>
+    <property key="ProductFacilityDefaultMrpModeHelp">
+        <value xml:lang="en">The mode an MRP run of this facility plans in when none is picked for the run. Empty: Unconstrained, as MRP plans today.</value>
+    </property>
+</resource>
