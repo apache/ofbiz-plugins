@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/services.xsd">
+    <description>MRP plugin services</description>
+    <vendor>OFBiz</vendor>
+    <version>1.0</version>
+
+    <service name="runMrp" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpServices" invoke="executeMrp" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Performs a run of Mrp</description>
+        <permission-service service-name="manufacturingPermissionService" main-action="CREATE"/>
+        <!-- Plan every member of this group, one after another, each with its own mrpId and header. Exclusive with
+             facilityId. -->
+        <attribute name="facilityGroupId" type="String" mode="IN" optional="true"/>
+        <attribute name="facilityId" type="String" mode="IN" optional="true"/>
+        <attribute name="mrpName" type="String" mode="IN" optional="true"/>
+        <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <!-- Finite-capacity planning: MRP_CONSTRAINED or MRP_UNCONSTRAINED.
+             When omitted, resolved from Facility.defaultMrpModeEnumId (null defaults to MRP_UNCONSTRAINED = current behavior). -->
+        <attribute name="mrpMode" type="String" mode="IN" optional="true"/>
+        <!-- Planning horizon in days; bounds the finite scheduler and its termination guards. Defaults to 180 when omitted. -->
+        <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
+        <!-- The planning rule picked for this run; any rule may be picked for any facility. When omitted the
+             facility's default rule (Facility.defaultMrpRuleId) applies, and with none the engine's own order.
+             Refused when the rule does not exist, or when the mode takes no rules. For a facility-group run the
+             rule for the whole run is groupMrpRuleId and a member's is in memberRuleIds. -->
+        <attribute name="mrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- For a facility-group run: the rule every member plans under unless one is picked for it in
+             memberRuleIds, overriding each member's default rule for this run. Members planned in a mode that reads
+             no rule do not use it. executeMrpForFacilityGroup passes it on to each member. -->
+        <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the Facility Group the run is for,
+             recorded on every requirement the member proposes. It cannot be facilityGroupId, which would start a
+             cycle of its own. -->
+        <attribute name="runFacilityGroupId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member it runs, always with runFacilityGroupId: the member's
+             plan is a draft of this batch (requirements REQ_DRAFT, header open) until the group run publishes it,
+             and neither engine clears anything - the previous plan stays the plan of record until then, and the
+             members planned before this one are on file. A group run returns it too, joining its members' headers. -->
+        <attribute name="mrpBatchId" type="String" mode="INOUT" optional="true"/>
+        <!-- The run this plan was written under; a group run writes one per member, on each member's header. -->
+        <attribute name="mrpId" type="String" mode="OUT" optional="true"/>
+        <!-- For a facility-group run: the rule each named member plans under, keyed by facilityId. A member left
+             out uses the rule picked for the whole run, else its default. From a form, fields named
+             memberRule_<facilityId> arrive as this map; from a job, the text {FAC_A=RULE_1, FAC_B=RULE_2} converts
+             to it (a comma and a space between entries). -->
+        <attribute name="memberRuleIds" type="Map" mode="IN" optional="true" string-map-prefix="memberRule_"/>
+        <!-- For a facility-group run: the members, in the order they were planned. -->
+        <attribute name="facilitiesPlanned" type="List" mode="OUT" optional="true"/>
+        <!-- For a Constrained single-facility run: milliseconds per phase of the engine (prepare, seed, collect, plan,
+             persist, requirements, total). Reported only. -->
+        <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
+        <!-- For a facility-group run: per member, its run in milliseconds and the engine's phases. Reported only. -->
+        <attribute name="memberTimings" type="Map" mode="OUT" optional="true"/>
+        <attribute name="msgResult" type="List" mode="OUT" optional="false"/>
+    </service>
+    <service name="createMrpRequirement" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpRequirementServices" invoke="createMrpRequirement" auth="true">
+        <description>Creates a requirement an MRP run proposes, with its first status written in line in the caller's
+            transaction, and assigns a purchase requirement to its supplier. Stock createRequirement writes the first
+            status after its transaction, by an async ECA, which a regenerative run can overtake.</description>
+        <implements service="requirementInterface"/>
+        <attribute name="requirementTypeId" type="String" mode="IN" optional="false"/>
+        <attribute name="requirementId" type="String" mode="OUT" optional="false"/>
+    </service>
+    <service name="executeConstrainedMrp" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpConstrainedService" invoke="executeConstrainedMrp" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Order-based, priority-sequenced constrained (finite material + capacity) MRP run</description>
+        <attribute name="facilityId" type="String" mode="IN" optional="false"/>
+        <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
+        <!-- The rule picked for this run, as executeMrp was given it. Settled here, before anything is wiped,
+             because this service can be called directly; settling is idempotent, so it agrees with executeMrp. -->
+        <attribute name="mrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member: the rule picked for the whole group run. -->
+        <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <!-- Set by executeMrpForFacilityGroup on each member, never by a caller: the Facility Group the run is for,
+             recorded on every requirement the member proposes. It cannot be facilityGroupId, which would start a
+             cycle of its own. -->
+        <attribute name="runFacilityGroupId" type="String" mode="IN" optional="true"/>
+        <!-- Set with runFacilityGroupId: the batch of the group run, whose draft the member's plan is. -->
+        <attribute name="mrpBatchId" type="String" mode="IN" optional="true"/>
+        <attribute name="mrpName" type="String" mode="IN" optional="true"/>
+        <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
+        <attribute name="requirementsCreated" type="Long" mode="OUT" optional="true"/>
+        <attribute name="mrpId" type="String" mode="OUT" optional="true"/>
+        <!-- Milliseconds per phase: prepare (set-up before any stock is read), seed (stock and supply), collect (demand), plan,
+             persist (events and reporting), requirements (creating requirements), and total. Reported only; nothing
+             planned depends on it. -->
+        <attribute name="timingMillis" type="Map" mode="OUT" optional="true"/>
+    </service>
+    <service name="executeMrpForFacilityGroup" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpFacilityGroupRun" invoke="executeMrpForFacilityGroup"
+            auth="true" transaction-timeout="7200" max-retry="0">
+        <description>Plan every member of a facility group, one after another, each exactly as it would be alone under
+            its own mrpId and in a transaction of its own, as a draft beside the previous plans; once every member is
+            planned the drafts replace the previous plans, and a failure anywhere removes the drafts and keeps every
+            previous plan</description>
+        <attribute name="facilityGroupId" type="String" mode="IN" optional="false"/>
+        <!-- Empty: each member plans in its own default mode. Given: every member plans in this mode. -->
+        <attribute name="mrpMode" type="String" mode="IN" optional="true"/>
+        <!-- The rule every member plans under unless one is picked for it in memberRuleIds; refused when mrpMode is
+             given and reads no rule. -->
+        <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
+        <attribute name="memberRuleIds" type="Map" mode="IN" optional="true"/>
+        <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
+        <attribute name="mrpName" type="String" mode="IN" optional="true"/>
+        <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <attribute name="mrpBatchId" type="String" mode="OUT" optional="true"/>
+        <attribute name="facilitiesPlanned" type="List" mode="OUT" optional="true"/>
+        <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
+        <!-- Per member, keyed by facilityId: its whole run in milliseconds ("member") and, for a Constrained member,
+             the engine's phases. Reported only. -->
+        <attribute name="memberTimings" type="Map" mode="OUT" optional="true"/>
+    </service>
+    <service name="publishMrpGroupRun" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpDraftPlan" invoke="publishMrpGroupRun" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Make the draft plan of a facility group run whose members are all planned the plan of record: the
+            members' previous plans are removed, their draft requirements become proposed and their run headers are
+            closed, in one transaction. Run by executeMrpForFacilityGroup only.</description>
+        <attribute name="mrpBatchId" type="String" mode="IN" optional="false"/>
+        <!-- The members, in the order the run planned them. -->
+        <attribute name="facilityIds" type="List" mode="IN" optional="false"/>
+        <!-- What removing the previous plans has to say, as the group run reports it. -->
+        <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
+    </service>
+    <service name="removeUnfinishedMrpPlans" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpDraftPlan" invoke="removeUnfinishedMrpPlans" auth="true"
+            transaction-timeout="7200" max-retry="0">
+        <description>Remove what a facility group run that did not finish wrote for these facilities - its draft
+            requirements and the events and headers of its member runs - leaving every plan of record as it is. Run by
+            executeMrpForFacilityGroup, before planning and after a member fails.</description>
+        <attribute name="facilityIds" type="List" mode="IN" optional="false"/>
+        <!-- Further member runs to remove, whatever their header says. -->
+        <attribute name="mrpIds" type="List" mode="IN" optional="true"/>
+    </service>
+    <service name="initUnconstrainedMrpEvents" engine="java"
+            location="org.apache.ofbiz.masterplanner.MrpServices" invoke="initMrpEvents" auth="true">
+        <description>Initialize data for the MRP</description>
+        <attribute name="mrpId" type="String" mode="IN" optional="false"/>
+        <attribute name="facilityId" type="String" mode="IN" optional="false"/>
+        <attribute name="manufacturingFacilityId" type="String" mode="IN" optional="false"/>
+        <attribute name="reInitialize" type="Boolean" mode="IN" optional="false"/>
+        <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
+        <!-- The demands written into each merged event, kept by name for executeMrp to peg its requirements to. -->
+        <attribute name="demandLedger" type="Object" mode="OUT" optional="true"/>
+    </service>
+
+    <!-- ================================================================================================
+         MRP planning rules. A rule is a named set of planning settings. A Constrained run uses the rule picked
+         for it, else its facility's default rule; with neither it plans in the engine's own order.
+
+         The settings services validate rather than using entity-auto, because settingValue is a generic
+         value column: referential integrity has to come from the service or a value the engine cannot
+         honour would be stored happily and then quietly do nothing. They also keep settings dated: a change
+         ends the value in force and starts a new one, and a setting is deleted only while no plan can have read
+         it, so a plan can always be read against the settings it was made under.
+         ================================================================================================ -->
+    <service name="createMrpRule" default-entity-name="MrpRule" engine="entity-auto" invoke="create" auth="true">
+        <description>Create an MRP planning rule</description>
+        <auto-attributes include="pk" mode="INOUT" optional="false"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="updateMrpRule" default-entity-name="MrpRule" engine="entity-auto" invoke="update" auth="true">
+        <description>Update an MRP planning rule</description>
+        <auto-attributes include="pk" mode="IN" optional="false"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+
+    <service name="createMrpRuleSetting" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRuleServices" invoke="createMrpRuleSetting">
+        <description>Add one setting to an MRP planning rule, refusing a value the engine cannot honour</description>
+        <attribute name="mrpRuleId" type="String" mode="IN" optional="false"/>
+        <attribute name="settingEnumId" type="String" mode="IN" optional="false"/>
+        <attribute name="settingValue" type="String" mode="IN" optional="false"/>
+        <attribute name="sequenceNum" type="Long" mode="IN" optional="true"/>
+        <!-- When the value takes effect; now when omitted, and never in the past. -->
+        <attribute name="effectiveFromDate" type="Timestamp" mode="IN" optional="true"/>
+        <attribute name="mrpRuleSettingSeqId" type="String" mode="OUT" optional="true"/>
+    </service>
+    <service name="updateMrpRuleSetting" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRuleServices" invoke="updateMrpRuleSetting">
+        <description>Change one setting of an MRP planning rule from a moment, ending the value in force and starting the
+            new one, with the same checks as creating it</description>
+        <attribute name="mrpRuleId" type="String" mode="IN" optional="false"/>
+        <attribute name="mrpRuleSettingSeqId" type="String" mode="INOUT" optional="false"/>
+        <attribute name="settingValue" type="String" mode="IN" optional="true"/>
+        <attribute name="sequenceNum" type="Long" mode="IN" optional="true"/>
+        <!-- When the change takes effect; now when omitted, and never in the past. Several rows changed with the
+             same moment switch over together. -->
+        <attribute name="effectiveFromDate" type="Timestamp" mode="IN" optional="true"/>
+    </service>
+    <service name="expireMrpRuleSetting" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRuleServices" invoke="expireMrpRuleSetting">
+        <description>Stop one setting of an MRP planning rule applying from a moment, keeping it as history</description>
+        <attribute name="mrpRuleId" type="String" mode="IN" optional="false"/>
+        <attribute name="mrpRuleSettingSeqId" type="String" mode="IN" optional="false"/>
+        <attribute name="effectiveFromDate" type="Timestamp" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteMrpRuleSetting" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRuleServices" invoke="deleteMrpRuleSetting">
+        <description>Delete one setting of an MRP planning rule, allowed only while no plan on record was made under the
+            rule or the setting has not yet taken effect; otherwise it can only be expired</description>
+        <attribute name="mrpRuleId" type="String" mode="IN" optional="false"/>
+        <attribute name="mrpRuleSettingSeqId" type="String" mode="IN" optional="false"/>
+    </service>
+
+    <service name="cloneMrpRule" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRuleServices" invoke="cloneMrpRule">
+        <description>Copy a planning rule and its current settings under a new id, to make a variant of it</description>
+        <attribute name="mrpRuleId" type="String" mode="IN" optional="false"/>
+        <attribute name="newMrpRuleId" type="String" mode="IN" optional="false"/>
+    </service>
+
+    <!-- The transfer lanes (OFBIZ-13666): a lane runs from its source (facilityId, facilityGroupId) to its destination
+         (facilityIdTo, facilityGroupIdTo). Stock has no services for these entities. -->
+    <service name="createProductFacilityAssoc" default-entity-name="ProductFacilityAssoc" engine="entity-auto" invoke="create" auth="true">
+        <description>Create a product facility association by which one facility (facilityIdTo) may be replenished with a product from another (facilityId)</description>
+        <permission-service service-name="checkProductFacilityRelatedPermission" main-action="CREATE"/>
+        <auto-attributes include="pk" mode="IN" optional="false"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateProductFacilityAssoc" default-entity-name="ProductFacilityAssoc" engine="entity-auto" invoke="update" auth="true">
+        <description>Update a product facility association between two facilities</description>
+        <permission-service service-name="checkProductFacilityRelatedPermission" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN" optional="false"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteProductFacilityAssoc" default-entity-name="ProductFacilityAssoc" engine="entity-auto" invoke="delete" auth="true">
+        <description>Delete a product facility association between two facilities</description>
+        <permission-service service-name="checkProductFacilityRelatedPermission" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN" optional="false"/>
+    </service>
+    <service name="createFacilityGroupAssoc" default-entity-name="FacilityGroupAssoc" engine="entity-auto" invoke="create" auth="true">
+        <description>Create a facility group association by which the members of one facility group (facilityGroupIdTo) may be replenished from the members of another (facilityGroupId)</description>
+        <permission-service service-name="facilityGenericPermission" main-action="CREATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateFacilityGroupAssoc" default-entity-name="FacilityGroupAssoc" engine="entity-auto" invoke="update" auth="true">
+        <description>Update a facility group association between two facility groups</description>
+        <permission-service service-name="facilityGenericPermission" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteFacilityGroupAssoc" default-entity-name="FacilityGroupAssoc" engine="entity-auto" invoke="delete" auth="true">
+        <description>Delete a facility group association between two facility groups</description>
+        <permission-service service-name="facilityGenericPermission" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN"/>
+    </service>
+    <service name="createFacilityAssoc" default-entity-name="FacilityAssoc" engine="entity-auto" invoke="create" auth="true">
+        <description>Create a facility association by which one facility (facilityIdTo) may be replenished from another (facilityId), with its transit time</description>
+        <permission-service service-name="facilityGenericPermission" main-action="CREATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateFacilityAssoc" default-entity-name="FacilityAssoc" engine="entity-auto" invoke="update" auth="true">
+        <description>Update a facility association between two facilities</description>
+        <permission-service service-name="facilityGenericPermission" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteFacilityAssoc" default-entity-name="FacilityAssoc" engine="entity-auto" invoke="delete" auth="true">
+        <description>Delete a facility association between two facilities</description>
+        <permission-service service-name="facilityGenericPermission" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN"/>
+    </service>
+</services>
