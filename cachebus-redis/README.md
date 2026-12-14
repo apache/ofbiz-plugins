@@ -56,8 +56,8 @@ before.
               distributed-cache-clear-class-name="org.apache.ofbiz.entity.cache.EntityCacheInvalidator">
    ```
 
-   JMS stays the default unless a delegator selects `EntityCacheInvalidator`; it is deprecated and will be removed after
-   26.11.
+   `EntityCacheInvalidator` is the default `distributed-cache-clear-class-name`, so
+   `distributed-cache-clear-enabled="true"` alone selects it.
 
 3. Start the servers. Each one logs `cachebus-redis: cache invalidation bus installed, channel ...` and, once connected,
    `Redis cache invalidation bus connected to channel ...`. Check them on the status page described below.
