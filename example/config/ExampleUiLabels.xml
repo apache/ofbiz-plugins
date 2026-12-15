@@ -22,6 +22,7 @@
     <property key="ContentFopFonts">
         <value xml:lang="en">FOP fonts in a PDF</value>
         <value xml:lang="fr">Polices FOP dans un PDF</value>
+        <value xml:lang="ko">PDF의 FOP 글꼴</value>
         <value xml:lang="zh">PDF中的FOP字体</value>
     </property>
     <property key="ExampleAjaxExamples">
@@ -29,6 +30,7 @@
         <value xml:lang="fr">Exemples Ajax</value>
         <value xml:lang="it">Esempi Ajax</value>
         <value xml:lang="ja">AJAXサンプル</value>
+        <value xml:lang="ko">Ajax 예제</value>
         <value xml:lang="zh">Ajax样例</value>
         <value xml:lang="zh-TW">Ajax範例</value>
     </property>
@@ -37,11 +39,13 @@
         <value xml:lang="fr">Pour utiliser cette démonstration Ajax, vous devez avoir activé Javascript </value>
         <value xml:lang="it">Per usare questa dimostrazione Ajax, tu devi avere JavaScript abilitato sul tuo browser.</value>
         <value xml:lang="ja">このAJAXデモを使用するには、ブラウザのJavaScriptを有効にする必要があります。</value>
+        <value xml:lang="ko">이 Ajax 데모를 사용하려면 브라우저에서 JavaScript를 활성화해야 합니다.</value>
         <value xml:lang="zh">要使用这个Ajax演示，你必须让你的浏览器启用JavaScript。</value>
         <value xml:lang="zh-TW">要使用這個Ajax演示,你必須讓你的瀏覽器啟用JavaScript.</value>
     </property>
     <property key="ExampleReactExamples">
         <value xml:lang="en">React Examples</value>
+        <value xml:lang="ko">React 예제</value>
     </property>
   <!-- Example component properties -->
     <property key="ExampleApplication">
@@ -49,6 +53,7 @@
         <value xml:lang="fr">Application exemple</value>
         <value xml:lang="it">Applicazione Esempi</value>
         <value xml:lang="ja">サンプルアプリケーション</value>
+        <value xml:lang="ko">예제 애플리케이션</value>
         <value xml:lang="ro">Aplicatie Exemple</value>
         <value xml:lang="ru">Приложение Пример</value>
         <value xml:lang="th">ตัวอย่างโปรแกรมคอมพิวเตอร์</value>
@@ -57,11 +62,13 @@
     </property>
     <property key="ExampleAsOfDate">
         <value xml:lang="en">As of date</value>
+        <value xml:lang="ko">기준일자</value>
     </property>
     <property key="ExampleAutocompleteDropdown">
         <value xml:lang="en">Autocomplete Dropdown</value>
         <value xml:lang="fr">Liste déroulante à auto complétion</value>
         <value xml:lang="ja">ドロップダウン・オートコンプリート</value>
+        <value xml:lang="ko">자동완성 드롭다운</value>
         <value xml:lang="zh">自动填充的下拉框</value>
         <value xml:lang="zh-TW">自動填滿的下拉清單</value>
     </property>
@@ -69,18 +76,21 @@
         <value xml:lang="en">COUNTRY type based example, use Geo.Geoid and Geo.GeoName Entity.fields for completion</value>
         <value xml:lang="fr">Exemple sur le type COUNTRY et utilisant Geo.Geoid et Geo.GeoName comme Entité.champs pour la complétion</value>
         <value xml:lang="ja">国種類に基づくサンプル。位置ID、位置名称のエンティティ項目を使用して完了します</value>
+        <value xml:lang="ko">COUNTRY 유형 기반 예제, 완성을 위해 Geo.Geoid 및 Geo.GeoName 엔티티 필드를 사용</value>
         <value xml:lang="zh">基于国家类型的样例，使用Geo.Geoid和Geo.GeoName等Entity.fields来填充</value>
         <value xml:lang="zh-TW">基於國家類型的範例,使用Geo.Geoid和Geo.GeoName等Entity.fields來完成</value>
     </property>
     <property key="ExampleBarChart">
         <value xml:lang="en">Bar Chart</value>
         <value xml:lang="fr">Histogramme</value>
+        <value xml:lang="ko">막대 차트</value>
         <value xml:lang="zh">柱图</value>
     </property>
     <property key="ExampleBaseNodeVersion">
         <value xml:lang="de">Verion des Content Knoten</value>
         <value xml:lang="en">Version of the base content node</value>
         <value xml:lang="ja">基本コンテンツノードのバージョン</value>
+        <value xml:lang="ko">기본 콘텐츠 노드 버전</value>
         <value xml:lang="zh">基础内容节点的版本</value>
         <value xml:lang="zh-TW">基礎內容節點的版本</value>
     </property>
@@ -88,12 +98,14 @@
         <value xml:lang="en">Calendar field (only test purp.)</value>
         <value xml:lang="fr">Calendrier (only test)</value>
         <value xml:lang="ja">カレンダ項目 (テスト目的のみ)</value>
+        <value xml:lang="ko">일정 필드(테스트용)</value>
         <value xml:lang="zh">日历数据项（仅用于测试）</value>
         <value xml:lang="zh-TW">日曆資料項目(僅用於測試)</value>
     </property>
     <property key="ExampleChart">
         <value xml:lang="en">Chart examples</value>
         <value xml:lang="fr">Graphes</value>
+        <value xml:lang="ko">차트 예제</value>
         <value xml:lang="zh">绘图样例</value>
     </property>
     <property key="ExampleCompanyName">
@@ -101,6 +113,7 @@
         <value xml:lang="fr">OFBiz : Exemple</value>
         <value xml:lang="it">OFBiz: Esempi</value>
         <value xml:lang="ja">OFBiz: サンプル</value>
+        <value xml:lang="ko">OFBiz: 예제</value>
         <value xml:lang="ro">OFBiz: Exemple</value>
         <value xml:lang="ru">OFBiz: Пример</value>
         <value xml:lang="th">OFBiz: ตัวอย่าง</value>
@@ -115,6 +128,7 @@
         <value xml:lang="fr">Un module de la famille Apache OFBiz, logiciel libre de gestion d'entreprise.</value>
         <value xml:lang="it">Un modulo della famiglia di software open source Apache OFBiz</value>
         <value xml:lang="ja">Part of the Apache OFBiz Family of Open Source Software</value>
+        <value xml:lang="ko">Apache OFBiz 오픈 소스 소프트웨어 제품군의 일부</value>
         <value xml:lang="nl">Deel van de Apache OFBiz-suite van Open Source Software</value>
         <value xml:lang="pt-BR">Parte da família OfBiz de software de fonte aberta</value>
         <value xml:lang="pt-PT">Parte da família OfBiz de software de fonte aberta</value>
@@ -128,12 +142,14 @@
     <property key="ExampleCompoundWidgets">
         <value xml:lang="en">Compound Screen Widget</value>
         <value xml:lang="fr">Screen Widget composé</value>
+        <value xml:lang="ko">복합 화면 위젯</value>
     </property>
     <property key="ExampleDashboard">
         <value xml:lang="en">Dashboard</value>
         <value xml:lang="fr">Personnalisation des pages</value>
         <value xml:lang="it">Cruscotto</value>
         <value xml:lang="ja">ダッシュボード</value>
+        <value xml:lang="ko">대시보드</value>
         <value xml:lang="zh">个人主页</value>
         <value xml:lang="zh-TW">個人主頁</value>
     </property>
@@ -142,6 +158,7 @@
         <value xml:lang="fr">Champ 10 : sélection de date et temps (valeur par défaut)</value>
         <value xml:lang="it">Campo10: campo di selezione con valore di default per data e ora</value>
         <value xml:lang="ja">フィールド10: デフォルト値での日付および時間の選択フィールド</value>
+        <value xml:lang="ko">필드10: 기본값이 있는 일시 선택 필드</value>
         <value xml:lang="zh">数据项10：带有缺省值的日期和时间选择</value>
         <value xml:lang="zh-TW">資料項目10:帶有預設值的日期和時間選擇</value>
     </property>
@@ -150,6 +167,7 @@
         <value xml:lang="fr">La même chose mais la variable nowTimestamp (toujours disponible dans context) est utilisée pour affecter la valeur par défaut à "maintenant"</value>
         <value xml:lang="it">Lo stesso di sopra, usare la variabile nowTimestamp (sempre disponibile nel contesto della form) per impostare il valore di default ad adesso</value>
         <value xml:lang="ja">同上、デフォルト値に現在をセットするために、現在のタイムスタンプを使用 (フォームコンテキストの中で常に使用可能)</value>
+        <value xml:lang="ko">위와 동일하며, 기본값을 현재 시점으로 설정하기 위해 nowTimestamp 변수(양식 컨텍스트에서 항상 사용 가능)를 사용</value>
         <value xml:lang="zh">同上，使用nowTimstamp变量(在表单中总是可用的)来把缺省值设置为现在</value>
         <value xml:lang="zh-TW">同上,使用nowTimstamp變數(在表單中總是可用的)來把預設值設置為現在</value>
     </property>
@@ -158,12 +176,14 @@
         <value xml:lang="fr">Champ 11 : sélection de date et temps (valeur par défaut)</value>
         <value xml:lang="it">Campo11: campo di selezione con valore di default per data e ora</value>
         <value xml:lang="ja">フィールド11: デフォルト値での日付および時間の選択</value>
+        <value xml:lang="ko">필드11: 기본값이 있는 일시 선택 필드</value>
         <value xml:lang="zh">数据项11：带有缺省值的日期和时间选择</value>
         <value xml:lang="zh-TW">資料項目11:帶有預設值的日期和時間選擇</value>
     </property>
     <property key="ExampleDateField11Tooltip">
         <value xml:lang="en">Uses the \${date:dayStart(nowTimestamp, timeZone, locale)} UEL expression to set the default value to the start of today</value>
         <value xml:lang="ja">デフォルト値に今日の開始をセットするために \${date:dayStart(nowTimestamp, timeZone, locale)} UEL 表現を使用</value>
+        <value xml:lang="ko">기본값을 오늘 시작 시각으로 설정하기 위해 \${date:dayStart(nowTimestamp, timeZone, locale)} UEL 표현식을 사용</value>
         <value xml:lang="zh">使用\${date:dayStart(nowTimestamp, timeZone, locale)}表达式来把缺省值设置为今天的开始时间</value>
         <value xml:lang="zh-TW">使用\${date:dayStart(nowTimestamp, timeZone, locale)}運算式來把預設值設置為今天的開始時間</value>
     </property>
@@ -171,6 +191,7 @@
         <value xml:lang="en">Field12: advanced date time selection with a step value for minutes</value>
         <value xml:lang="fr">Champ 12 : Sélection avancée date et temps avec la possibilité de choisir un pas pour les minutes</value>
         <value xml:lang="ja">フィールド12: 分の段階のある拡張日時選択</value>
+        <value xml:lang="ko">필드12: 분 단계값이 있는 고급 일시 선택</value>
         <value xml:lang="zh">数据项12：带有分钟步长的高级日期时间选择</value>
         <value xml:lang="zh-TW">資料項目12:帶有分鐘步長的高級日期時間選擇</value>
     </property>
@@ -178,23 +199,28 @@
         <value xml:lang="en">Use step=1 (default), 5, 10, 15, 30</value>
         <value xml:lang="fr">Utiliser 1 (valeur par défaut), 5, 10, 15, 30 pour la valeur du pas</value>
         <value xml:lang="ja">ステップ=1 (デフォルト), 5, 10, 15, 30 を使用します</value>
+        <value xml:lang="ko">step=1(기본값), 5, 10, 15, 30 사용</value>
         <value xml:lang="zh">使用步长=1 (缺省), 5, 10, 15, 30</value>
         <value xml:lang="zh-TW">使用步長=1 (預設), 5, 10, 15, 30</value>
     </property>
     <property key="ExampleDateField13Title">
         <value xml:lang="en">Field13: Date Find Field (Default type: timestamp)</value>
+        <value xml:lang="ko">필드13: 일자 조회 필드(기본 유형: timestamp)</value>
     </property>
     <property key="ExampleDateField14Title">
         <value xml:lang="en">Field14: Date Find Field of type date</value>
+        <value xml:lang="ko">필드14: date 유형의 일자 조회 필드</value>
     </property>
     <property key="ExampleDateField15Title">
         <value xml:lang="en">Field14: Date Find Field of type time</value>
+        <value xml:lang="ko">필드14: time 유형의 일자 조회 필드</value>
     </property>
     <property key="ExampleDateField1Title">
         <value xml:lang="en">Field1: date and time selection field</value>
         <value xml:lang="fr">Champ 1 : sélection de date et temps</value>
         <value xml:lang="it">Campo1: campo di selezione data e ora</value>
         <value xml:lang="ja">フィールド1: 日付および時間の選択フィールド</value>
+        <value xml:lang="ko">필드1: 일시 선택 필드</value>
         <value xml:lang="zh">数据项1：日期和时间选择</value>
         <value xml:lang="zh-TW">資料項目1:日期和時間選擇</value>
     </property>
@@ -203,6 +229,7 @@
         <value xml:lang="fr">Champ 2 : sélection de date</value>
         <value xml:lang="it">Campo2: campo di selezione data</value>
         <value xml:lang="ja">フィールド2: 日付の選択フィールド</value>
+        <value xml:lang="ko">필드2: 일자 선택 필드</value>
         <value xml:lang="zh">数据项2：日期选择</value>
         <value xml:lang="zh-TW">資料項目2:日期選擇</value>
     </property>
@@ -211,6 +238,7 @@
         <value xml:lang="fr">Champ 3 : sélection de temps</value>
         <value xml:lang="it">Campo3: campo di selezione ora</value>
         <value xml:lang="ja">フィールド3: 時間の選択フィールド</value>
+        <value xml:lang="ko">필드3: 시간 선택 필드</value>
         <value xml:lang="zh">数据项3：时间选择</value>
         <value xml:lang="zh-TW">資料項目3:時間選擇</value>
     </property>
@@ -219,6 +247,7 @@
         <value xml:lang="fr">Champ 4 : sélection avancée de date et temps </value>
         <value xml:lang="it">Campo4: selezione avanzata data e ora</value>
         <value xml:lang="ja">フィールド4: 詳細な日付時間の選択</value>
+        <value xml:lang="ko">필드4: 고급 일시 선택</value>
         <value xml:lang="zh">数据项4：高级日期时间选择</value>
         <value xml:lang="zh-TW">資料項目4:高級日期時間選擇</value>
     </property>
@@ -227,6 +256,7 @@
         <value xml:lang="fr">Utilise des listes déroulantes pour définir les heures et minutes</value>
         <value xml:lang="it">Usare il metodo di input (time-dropdown) e gli attributi ora (24) per creare i box per la selezione ore e minuti</value>
         <value xml:lang="ja">時および分の選択のためのドロップダウンボックスを作成するために入力方法 (時間のドロップダウン) および 時計 (24) 属性の使用</value>
+        <value xml:lang="ko">시와 분 선택용 드롭다운 상자를 생성하려면 input-method(time-dropdown) 및 clock(24) 속성을 사용</value>
         <value xml:lang="zh">使用输入方法(时间下拉框)和时钟(24)属性来创建小时和分钟的下拉框</value>
         <value xml:lang="zh-TW">使用輸入方法(時間下拉清單)和時鐘(24)屬性來新建小時和分鐘的下拉清單</value>
     </property>
@@ -235,6 +265,7 @@
         <value xml:lang="fr">Champ 5 : sélection avancée de date et temps (AM/PM)</value>
         <value xml:lang="it">Campo5: selezione avanzata data e ora (AM/PM)</value>
         <value xml:lang="ja">フィールド5: 詳細な日付時間の選択</value>
+        <value xml:lang="ko">필드5: 고급 일시 선택(AM/PM)</value>
         <value xml:lang="zh">数据项5：高级日期时间选择(上午/下午)</value>
         <value xml:lang="zh-TW">資料項目5:高級日期時間選擇(上午/下午)</value>
     </property>
@@ -243,6 +274,7 @@
         <value xml:lang="fr">Champ 5 : affichage simple de date et temps</value>
         <value xml:lang="it">Campo6: data e ora semplice da visualizzare</value>
         <value xml:lang="ja">フィールド6: 日付および時間のシンプル表示</value>
+        <value xml:lang="ko">필드6: 일시 단순 표시</value>
         <value xml:lang="zh">数据项6：日期和时间简单显示</value>
         <value xml:lang="zh-TW">資料項目6:日期和時間簡單顯示</value>
     </property>
@@ -251,6 +283,7 @@
         <value xml:lang="fr">Champ 7 : affichage de date et temps à un format spécifique</value>
         <value xml:lang="it">Campo7: data e ora da visualizzare con un formato personalizzato</value>
         <value xml:lang="ja">フィールド7: 日付および時間のカスタム書式表示</value>
+        <value xml:lang="ko">필드7: 사용자 정의 형식의 일시 표시</value>
         <value xml:lang="zh">数据项7：使用定制格式显示日期和时间</value>
         <value xml:lang="zh-TW">資料項目7:使用客製格式顯示日期和時間</value>
     </property>
@@ -259,6 +292,7 @@
         <value xml:lang="fr">Exemple auformat MM/dd/yyyy</value>
         <value xml:lang="it">Questo è un'esempio di formato data MM/gg/aaaa</value>
         <value xml:lang="ja">書式 MM/dd/yyyy のサンプル</value>
+        <value xml:lang="ko">MM/dd/yyyy 형식 예제</value>
         <value xml:lang="zh">这是MM/dd/yyyy格式样例</value>
         <value xml:lang="zh-TW">這是MM/dd/yyyy格式範例</value>
     </property>
@@ -267,6 +301,7 @@
         <value xml:lang="fr">Champ 8 : affichage de date et temps à un format spécifique</value>
         <value xml:lang="it">Campo8: data e ora da visualizzare con un formato personalizzato</value>
         <value xml:lang="ja">フィールド8: 日付および時間のカスタム書式表示</value>
+        <value xml:lang="ko">필드8: 사용자 정의 형식의 일시 표시</value>
         <value xml:lang="zh">数据项8：使用定制格式显示日期和时间</value>
         <value xml:lang="zh-TW">資料項目8:使用客製格式顯示日期和時間</value>
     </property>
@@ -275,6 +310,7 @@
         <value xml:lang="fr">Exemple au format MMMM, dd, yyyy</value>
         <value xml:lang="it">Questo è un'esempio di formato data MMMM, gg, aaaa</value>
         <value xml:lang="ja">書式 MMMM, dd, yyyy のサンプル</value>
+        <value xml:lang="ko">MMMM, dd, yyyy 형식 예제</value>
         <value xml:lang="zh">这是MMMM, dd, yyyy格式样例</value>
         <value xml:lang="zh-TW">這是MMMM, dd, yyyy格式範例</value>
     </property>
@@ -283,6 +319,7 @@
         <value xml:lang="fr">Champ 9 : sélection de date et temps avec valeur par défaut</value>
         <value xml:lang="it">Campo9: campo di selezione con valore di default per data e ora</value>
         <value xml:lang="ja">フィールド9: デフォルト値での日付および時間の選択フィールド</value>
+        <value xml:lang="ko">필드9: 기본값이 있는 일시 선택 필드</value>
         <value xml:lang="zh">数据项9：日期和时间选择带有缺省值</value>
         <value xml:lang="zh-TW">資料項目9:日期和時間選擇帶有預設值</value>
     </property>
@@ -291,6 +328,7 @@
         <value xml:lang="fr">La même chose mais utilise la notation \${groovy:...} pour appeler un méthode utilitaire pour obtenir l'heure du moment</value>
         <value xml:lang="it">Lo stesso di sopra, usare la notazione \${groovy:...} per eseguire un metodo di utilità per ottenere un nuovo timestamp</value>
         <value xml:lang="ja">同上、現在のタイムスタンプを取得するため untilメソッドを呼び出す \${groovy:...} 表記を使用</value>
+        <value xml:lang="ko">위와 동일하며, 현재 타임스탬프를 가져오기 위해 유틸리티 메서드를 호출하는 \${groovy:...} 표기법을 사용</value>
         <value xml:lang="zh">同上，使用\${groovy:...}来调用一个应用方法来获得现在的时间戳</value>
         <value xml:lang="zh-TW">同上,使用\${groovy:...}來呼叫一個應用方法來獲得現在的時間戳記</value>
     </property>
@@ -299,6 +337,7 @@
         <value xml:lang="fr">Champs de date et temps</value>
         <value xml:lang="it">Campi data/ora</value>
         <value xml:lang="ja">日付/時間フィールド</value>
+        <value xml:lang="ko">일자/시간 필드</value>
         <value xml:lang="zh">日期/时间数据项</value>
         <value xml:lang="zh-TW">日期/時間資料項目</value>
     </property>
@@ -307,17 +346,20 @@
         <value xml:lang="fr">dans le fichier : </value>
         <value xml:lang="it">nel file: </value>
         <value xml:lang="ja">ファイル:</value>
+        <value xml:lang="ko">파일 내: </value>
         <value xml:lang="zh">在文件：</value>
         <value xml:lang="zh-TW">在檔:</value>
     </property>
     <property key="ExampleDefinitionFileTooltip">
         <value xml:lang="en">plugins/example/widget/example/FormWidgetExampleForms.xml</value>
+        <value xml:lang="ko">plugins/example/widget/example/FormWidgetExampleForms.xml</value>
     </property>
     <property key="ExampleDefinitionName">
         <value xml:lang="en">See the form definition with name</value>
         <value xml:lang="fr">Voir la définition avec la form de nom </value>
         <value xml:lang="it">Vedi la definizione della form con il nome</value>
         <value xml:lang="ja">- フォーム定義を参照、名称</value>
+        <value xml:lang="ko">이름의 양식 정의 참조</value>
         <value xml:lang="zh"> - 参见表单定义，名称为</value>
         <value xml:lang="zh-TW"> - 參見表單定義,名稱為</value>
     </property>
@@ -325,6 +367,7 @@
         <value xml:lang="en">Needs some fields to be set, see in FormWidgetExampleScreens.xml (begins with dependentForm)</value>
         <value xml:lang="fr">Nécessite de définir certains champs, voir dans FormWidgetExampleScreens.xml (commence avec dependentForm)</value>
         <value xml:lang="ja">セットする必要のある項目がいくつかあります。FormWidgetExampleScreens.xml を参照してください (dependentFormから始まる)</value>
+        <value xml:lang="ko">설정이 필요한 필드가 있습니다. FormWidgetExampleScreens.xml(dependentForm으로 시작) 참조</value>
         <value xml:lang="zh">需要设置一些数据项，参见 FormWidgetExampleScreens.xml (从dependentForm开始)</value>
         <value xml:lang="zh-TW">需要設置一些資料項目,參見 FormWidgetExampleScreens.xml (從dependentForm開始)</value>
     </property>
@@ -332,26 +375,32 @@
         <value xml:lang="en">Dependent drop-downs</value>
         <value xml:lang="fr">liste déroulante dépendantes</value>
         <value xml:lang="ja">独立したドロップダウン</value>
+        <value xml:lang="ko">종속 드롭다운</value>
         <value xml:lang="zh">相互依赖的下拉框</value>
         <value xml:lang="zh-TW">相互依賴的下拉清單</value>
     </property>
     <property key="ExampleMultiParamDependentDropDowns">
         <value xml:lang="en">Dependent drop-down driven by two parent fields</value>
+        <value xml:lang="ko">두 상위 필드로 구동되는 종속 드롭다운</value>
     </property>
     <property key="ExampleMultiParamDependentDropDownTooltip">
         <value xml:lang="en">Pick an Example and a date. The feature drop-down lists only the features applied to that Example on that date, so both parent fields are sent to the service.</value>
+        <value xml:lang="ko">예제와 일자를 선택하십시오. 특성 드롭다운에는 해당 일자에 해당 예제에 적용된 특성만 표시되므로 두 상위 필드가 모두 서비스로 전송됩니다.</value>
     </property>
     <property key="ExampleDisabledFields">
         <value xml:lang="en">Disabled Fields</value>
+        <value xml:lang="ko">비활성화 필드</value>
     </property>
     <property key="ExampleDisabledFieldDescription">
         <value xml:lang="en">Here is a simple example for all the fields with disabled attributes</value>
+        <value xml:lang="ko">비활성화 속성이 있는 모든 필드에 대한 간단한 예제입니다.</value>
     </property>
     <property key="ExampleDropDown">
         <value xml:lang="en">drop-down</value>
         <value xml:lang="fr">liste déroulante</value>
         <value xml:lang="it">drop-down</value>
         <value xml:lang="ja">ドロップダウン</value>
+        <value xml:lang="ko">드롭다운</value>
         <value xml:lang="zh">下拉框</value>
         <value xml:lang="zh-TW">下拉清單</value>
     </property>
@@ -360,6 +409,7 @@
         <value xml:lang="fr">entity-options</value>
         <value xml:lang="it">entity-options</value>
         <value xml:lang="ja">エンティティオプション</value>
+        <value xml:lang="ko">엔티티 옵션</value>
         <value xml:lang="zh">实体选项</value>
         <value xml:lang="zh-TW">資料資料實體選項</value>
     </property>
@@ -368,6 +418,7 @@
         <value xml:lang="fr">Tous ces champs récupèrent leurs listes de valeurs depuis une autre entité en utilisant l'élement entity-options</value>
         <value xml:lang="it">Tutti questi campi ricavano la lista di valori da un'altra entità che usa l'elemento entity-options.</value>
         <value xml:lang="ja">このすべてのフィールドは、エンティティオプション要素を使用して別のエンティティから値のリストを取り出します。</value>
+        <value xml:lang="ko">이 모든 필드는 entity-options 요소를 사용하여 다른 엔티티에서 값 목록을 조회합니다.</value>
         <value xml:lang="zh">全部这些数据项是通过使用实体选项元素从另一个实体抽取数据列表得到的。</value>
         <value xml:lang="zh-TW">全部這些資料項目是通過使用資料資料實體選項元素從另一個資料資料實體抽取資料清單得到的.</value>
     </property>
@@ -376,6 +427,7 @@
         <value xml:lang="fr">entity-options recherchera les options de ce champ en fonction de l'entité utilisée</value>
         <value xml:lang="it">entity-options ricercherà le opzioni per il campo nell'entità specificata.</value>
         <value xml:lang="ja">エンティティオプションは、与えられたエンティティの中のフィールドに対してオプションを検索します。</value>
+        <value xml:lang="ko">entity-options는 지정된 엔티티에서 해당 필드의 옵션을 조회합니다.</value>
         <value xml:lang="zh">实体选项会查找指定实体的数据项选项</value>
         <value xml:lang="zh-TW">資料資料實體選項會尋找指定資料資料實體的資料項目選項</value>
     </property>
@@ -384,6 +436,7 @@
         <value xml:lang="fr">La syntaxe complète est... A FAIRE </value>
         <value xml:lang="it">La sintassi completa è.... DA FARE</value>
         <value xml:lang="ja">完全な文法は... TODO</value>
+        <value xml:lang="ko">전체 구문은... TODO</value>
         <value xml:lang="zh">完整的语法是... 待实现</value>
         <value xml:lang="zh-TW">完整的語法是... 待實現</value>
     </property>
@@ -392,6 +445,7 @@
         <value xml:lang="fr">Champ1 : optionnel</value>
         <value xml:lang="it">Campo1: opzionale</value>
         <value xml:lang="ja">フィールド1: オプション</value>
+        <value xml:lang="ko">필드1: 선택사항</value>
         <value xml:lang="zh">数据项1：可选的</value>
         <value xml:lang="zh-TW">資料項目1:可選的</value>
     </property>
@@ -400,6 +454,7 @@
         <value xml:lang="fr">Exemple de champ à liste déroulante ayant allow-empty définit comme vrai. Comme vous le voyez, une option vide est automatiquement ajoutée en tête</value>
         <value xml:lang="it">Questo è un'esempio di un campo drop-down con allow-empty impostato a vero: come tu puoi vedere, una riga automatica verrà aggiunta</value>
         <value xml:lang="ja">空を許可にtrueをセットしたドロップダウンフィールドのサンプル: 空のエントリが自動的に追加されます。</value>
+        <value xml:lang="ko">allow-empty를 true로 설정한 드롭다운 필드 예제입니다. 보시는 것처럼 빈 항목이 자동으로 추가됩니다.</value>
         <value xml:lang="zh">这是一个下拉数据项的例子，允许空设置为是：如你所见，会自动添加一个空的记录。</value>
         <value xml:lang="zh-TW">這是一個下拉資料項目的例子,允許空設置為是:如你所見,會自動增加一個空的記錄.</value>
     </property>
@@ -408,6 +463,7 @@
         <value xml:lang="fr">Champ 2 : obligatoire</value>
         <value xml:lang="it">Campo2: obbligatorio</value>
         <value xml:lang="ja">フィールド2: 必須</value>
+        <value xml:lang="ko">필드2: 필수</value>
         <value xml:lang="zh">数据项2：强制</value>
         <value xml:lang="zh-TW">資料項目2:強制</value>
     </property>
@@ -416,6 +472,7 @@
         <value xml:lang="fr">La même chose mais ici allow-empty est faux (la valeur par défaut n'est pas spécifiée). Comme vous pouvez le voir, il n'y a pas d'option vide en tête</value>
         <value xml:lang="it">Lo stesso di spota, ma qui allow-empty è falso (di default, se non specificato): come puoi vedere, non c'è nessuna selezione vuota.</value>
         <value xml:lang="ja">同上、ただし空を許可にfalseをセット (指定しない場合のデフォルト): 空の選択項目は表示されません。</value>
+        <value xml:lang="ko">위와 동일하지만 여기서는 allow-empty를 false로 설정합니다(지정하지 않은 경우 기본값). 보시는 것처럼 빈 선택 항목은 없습니다.</value>
         <value xml:lang="zh">同上，但是这里允许空设置为否(如果没有指明的话，否是缺省值)：如你所见，没有空的选择。</value>
         <value xml:lang="zh-TW">同上,但是這裡允許空設置為否(如果沒有指明的話,否是預設值):如你所見,沒有空的選擇.</value>
     </property>
@@ -424,6 +481,7 @@
         <value xml:lang="fr">Champ 3 : tri descendant</value>
         <value xml:lang="it">Campo3: ordinato in ordine discendente</value>
         <value xml:lang="ja">フィールド3: 降順でソート</value>
+        <value xml:lang="ko">필드3: 내림차순 정렬</value>
         <value xml:lang="zh">数据项3：按降序排序</value>
         <value xml:lang="zh-TW">資料項目3:按降冪排序</value>
     </property>
@@ -432,6 +490,7 @@
         <value xml:lang="fr">Champ 4 : description combinée</value>
         <value xml:lang="it">Campo4: descrizione combinata</value>
         <value xml:lang="ja">フィールド4: 詳細の組み合わせ</value>
+        <value xml:lang="ko">필드4: 결합 설명</value>
         <value xml:lang="zh">数据项4：组合的描述</value>
         <value xml:lang="zh-TW">資料項目4:組合的描述</value>
     </property>
@@ -440,6 +499,7 @@
         <value xml:lang="fr">Champ 5 : choix d'une valeur par défaut dans la liste</value>
         <value xml:lang="it">Campo5: seleziona un valore di default dalla lista</value>
         <value xml:lang="ja">フィールド5: リストからデフォルト値の選択</value>
+        <value xml:lang="ko">필드5: 목록에서 기본값 선택</value>
         <value xml:lang="zh">数据项5：从列表选择一个缺省值</value>
         <value xml:lang="zh-TW">資料項目5:從清單選擇一個預設值</value>
     </property>
@@ -448,6 +508,7 @@
         <value xml:lang="fr">Comment utiliser no-current-selected-key pour choisir une valeur par défaut parmi les options</value>
         <value xml:lang="it">Come usare no-current-selected-key per selezionare un valore di default dalle opzioni</value>
         <value xml:lang="ja">オプションからデフォルト値を選択するための no-current-selected-key の使用方法</value>
+        <value xml:lang="ko">옵션에서 기본값을 선택하기 위한 no-current-selected-key 사용 방법</value>
         <value xml:lang="zh">怎样使用没有当前选择键来从选项中选择一个缺省值</value>
         <value xml:lang="zh-TW">怎樣使用沒有當前選擇鍵來從選項中選擇一個預設值</value>
     </property>
@@ -456,6 +517,7 @@
         <value xml:lang="fr">Champ 6 : (exampleTypeId): notation plus courte</value>
         <value xml:lang="it">Campo6: (exampleTypeId): notazione breve</value>
         <value xml:lang="ja">フィールド6: (種類ID例): 短縮表記</value>
+        <value xml:lang="ko">필드6: (exampleTypeId): 축약 표기</value>
         <value xml:lang="zh">数据项6：(样例类型标识)：最短注释</value>
         <value xml:lang="zh-TW">資料項目6:(範例類型識別):最短注釋</value>
     </property>
@@ -464,6 +526,7 @@
         <value xml:lang="fr">Champ 8 : contrainte additionnelle</value>
         <value xml:lang="it">Campo7: costrizioni aggiuntive</value>
         <value xml:lang="ja">フィールド7: 追加制約</value>
+        <value xml:lang="ko">필드7: 추가 제약</value>
         <value xml:lang="zh">数据项7：额外限制</value>
         <value xml:lang="zh-TW">資料項目7:額外限制</value>
     </property>
@@ -472,6 +535,7 @@
         <value xml:lang="fr">Champ 8 : évènement Javascript</value>
         <value xml:lang="it">Campo8: evento Javascript</value>
         <value xml:lang="ja">フィールド8: Javascriptイベント</value>
+        <value xml:lang="ko">필드8: Javascript 이벤트</value>
         <value xml:lang="zh">数据项8：Javascript事件</value>
         <value xml:lang="zh-TW">資料項目8:JAVAscript事件</value>
     </property>
@@ -480,6 +544,7 @@
         <value xml:lang="fr">Comment utiliser les attributs évènement (event) et action, dans l'élément champ (field) pour déclencher une action Javascript, dans cet exemple un message surgissant quand l'option est changée</value>
         <value xml:lang="it">Come usare gli eventi a l'azione attributi (nell'elemento field) per avviare l'azione Javascript (nell'esempio un messaggio popup quando l'opzione viene cambiata).</value>
         <value xml:lang="ja">Javascriptアクションを操作するための (フィールド要素中) イベントおよびアクション属性の使用方法 (このサンプルはオプションの変更時にポップアップメッセージを表示)</value>
+        <value xml:lang="ko">이벤트 및 action 속성(필드 요소 내)을 사용하여 Javascript 동작을 트리거하는 방법입니다(이 예에서는 옵션이 변경될 때 팝업 메시지를 표시합니다).</value>
         <value xml:lang="zh">怎样使用事件和操作属性(在数据项元素(field))中触发一个Javascript操作(在这个样例中，当选项变化时会弹出一个信息)。</value>
         <value xml:lang="zh-TW">怎樣使用事件和操作屬性(在資料項目元素(field))中觸發一個JAVAscript操作(在這個範例中,當選項變化時會彈出一個資訊).</value>
     </property>
@@ -488,6 +553,7 @@
         <value xml:lang="fr">Champs à listes déroulantes</value>
         <value xml:lang="it">Campi drop down</value>
         <value xml:lang="ja">ドロップダウンフィールド</value>
+        <value xml:lang="ko">드롭다운 필드</value>
         <value xml:lang="zh">下拉框数据项</value>
         <value xml:lang="zh-TW">下拉清單資料項目</value>
     </property>
@@ -496,6 +562,7 @@
         <value xml:lang="fr">Pour commencer vous définissez un élément liste déroulante (drop-down) à l'intérieur de l'élément champ (field) que vous voulez créer comme liste déroulante</value>
         <value xml:lang="it">Prima di tutto tu devi definire un'elemento drop-down dentro un'elemento field che tu visualizzerai come campo drop down.</value>
         <value xml:lang="ja">ドロップダウンフィールドを作成する場合、フィールド要素の中に、最初にドロップダウンの要素を定義する必要があります。</value>
+        <value xml:lang="ko">우선 드롭다운 필드로 렌더링하려는 field 요소 내부에 drop-down 요소를 정의해야 합니다.</value>
         <value xml:lang="zh">首先，你必须在数据项元素内定义一个下拉元素，来修饰为下拉数据项。</value>
         <value xml:lang="zh-TW">首先,你必須在資料項目元素內定義一個下拉元素,來修飾為下拉資料項目.</value>
     </property>
@@ -504,6 +571,7 @@
         <value xml:lang="fr">Exemple</value>
         <value xml:lang="it">Esempio</value>
         <value xml:lang="ja">サンプル</value>
+        <value xml:lang="ko">예제</value>
         <value xml:lang="ro">Exemplu</value>
         <value xml:lang="ru">Пример</value>
         <value xml:lang="th">ตัวอย่าง</value>
@@ -515,6 +583,7 @@
         <value xml:lang="fr">Caractéristique exemple</value>
         <value xml:lang="it">Caratteristica Esempio</value>
         <value xml:lang="ja">サンプル機能</value>
+        <value xml:lang="ko">예제 기능</value>
         <value xml:lang="ro">Caracteristica Exemplu</value>
         <value xml:lang="ru">Особенность примера</value>
         <value xml:lang="th">ลักษณะตัวอย่าง</value>
@@ -526,6 +595,7 @@
         <value xml:lang="fr">Réf. de caractéristique exemple</value>
         <value xml:lang="it">Codice Caratteristica Esempio</value>
         <value xml:lang="ja">サンプル機能ID</value>
+        <value xml:lang="ko">예제 기능 ID</value>
         <value xml:lang="ro">Cod Caracteristica Exemplu </value>
         <value xml:lang="ru">Код особенности примера</value>
         <value xml:lang="th">ตัวอย่างรหัสลักษณะ</value>
@@ -537,6 +607,7 @@
         <value xml:lang="fr">Réf. exemple</value>
         <value xml:lang="it">Codice esempio</value>
         <value xml:lang="ja">サンプルID</value>
+        <value xml:lang="ko">예제 ID</value>
         <value xml:lang="ro">Cod Exemplu</value>
         <value xml:lang="ru">Код примера</value>
         <value xml:lang="th">รหัสตัวอย่าง</value>
@@ -548,6 +619,7 @@
         <value xml:lang="fr">Exemples</value>
         <value xml:lang="it">Esempi</value>
         <value xml:lang="ja">サンプル</value>
+        <value xml:lang="ko">예제</value>
         <value xml:lang="ro">Exemple</value>
         <value xml:lang="ru">Примеры</value>
         <value xml:lang="th">ตัวอย่าง</value>
@@ -559,6 +631,7 @@
         <value xml:lang="fr">Option explicite</value>
         <value xml:lang="it">Opzione Esplicita</value>
         <value xml:lang="ja">明示オプション</value>
+        <value xml:lang="ko">명시적 옵션</value>
         <value xml:lang="th">ทางเลือกที่ชัดเจน</value>
         <value xml:lang="zh">显在选项</value>
         <value xml:lang="zh-TW">顯在選項</value>
@@ -568,6 +641,7 @@
         <value xml:lang="fr">Caractéristique</value>
         <value xml:lang="it">Caratteristica</value>
         <value xml:lang="ja">機能</value>
+        <value xml:lang="ko">기능</value>
         <value xml:lang="ro">Caracteristica</value>
         <value xml:lang="ru">Особенность</value>
         <value xml:lang="th">ลักษณะ</value>
@@ -579,6 +653,7 @@
         <value xml:lang="fr">Caractéristique d'origine</value>
         <value xml:lang="it">Caratteristica Origine</value>
         <value xml:lang="ja">機能ソース</value>
+        <value xml:lang="ko">기능 소스</value>
         <value xml:lang="ro">Origine Caracteristici </value>
         <value xml:lang="ru">Источник особенности</value>
         <value xml:lang="th">ที่มา</value>
@@ -590,6 +665,7 @@
         <value xml:lang="fr">Caractéristiques</value>
         <value xml:lang="it">Caratteristiche</value>
         <value xml:lang="ja">機能</value>
+        <value xml:lang="ko">기능</value>
         <value xml:lang="ro">Caracteristici</value>
         <value xml:lang="ru">Особенности</value>
         <value xml:lang="th">ลักษณะ</value>
@@ -599,12 +675,14 @@
     <property key="ExampleFeaturesAddToExample">
         <value xml:lang="en">Add Feature To Example</value>
         <value xml:lang="ja">サンプルに機能を追加</value>
+        <value xml:lang="ko">예제에 기능 추가</value>
         <value xml:lang="zh">为样例添加特征</value>
         <value xml:lang="zh-TW">為範例增加特色</value>
     </property>
     <property key="ExampleFeaturesByExample">
         <value xml:lang="en">Features by Example</value>
         <value xml:lang="ja">サンプル別機能</value>
+        <value xml:lang="ko">예제별 기능</value>
         <value xml:lang="zh">按样例的特征</value>
         <value xml:lang="zh-TW">按範例的特色</value>
     </property>
@@ -612,6 +690,7 @@
         <value xml:lang="en">Field</value>
         <value xml:lang="it">Campo</value>
         <value xml:lang="ja">フィールド</value>
+        <value xml:lang="ko">필드</value>
         <value xml:lang="zh">数据项</value>
         <value xml:lang="zh-TW">資料項目</value>
     </property>
@@ -620,6 +699,7 @@
         <value xml:lang="fr">Impression d'un simple fichier PDF qui montre les polices FOP disponibles dans OFBiz</value>
         <value xml:lang="it">Questo stampa un file PDF semplice che mostrerà i font FOP disponibili in OFBiz</value>
         <value xml:lang="ja">OFBizで可能なFOPフォントを表示する、シンプルなPDFファイルを印刷します</value>
+        <value xml:lang="ko">OFBiz에서 사용 가능한 FOP 글꼴을 표시하는 간단한 PDF 파일을 인쇄합니다.</value>
         <value xml:lang="zh">这将打印一个简单的PDF文件，这个文件会显示OFBiz中可用的FOP字体</value>
         <value xml:lang="zh-TW">這將列印一個簡單的PDF檔,這個檔會顯示OFBiz中可用的FOP字體</value>
     </property>
@@ -628,21 +708,25 @@
         <value xml:lang="fr">Exemple de Form Widget</value>
         <value xml:lang="it">Esempi form widget</value>
         <value xml:lang="ja">フォームウィジットサンプル</value>
+        <value xml:lang="ko">양식 위젯 예제</value>
         <value xml:lang="th">ตัวอย่างรูปแบบ Widget</value>
         <value xml:lang="zh">表单挂件样例</value>
         <value xml:lang="zh-TW">表單器件範例</value>
     </property>
     <property key="ExampleGeneralErrorRenderingScreen">
         <value xml:lang="en">General error rendering screen [${screenLocation}]: ${errorString}</value>
+        <value xml:lang="ko">화면 렌더링 중 일반 오류가 발생했습니다 [${screenLocation}]: ${errorString}</value>
     </property>
     <property key="ExampleGeneratePDF">
         <value xml:lang="en">Generate PDF</value>
+        <value xml:lang="ko">PDF 생성</value>
         <value xml:lang="zh">生成PDF</value>
     </property>
     <property key="ExampleGroupField">
         <value xml:lang="en">Group</value>
         <value xml:lang="it">Gruppo</value>
         <value xml:lang="ja">グループ</value>
+        <value xml:lang="ko">그룹</value>
         <value xml:lang="zh">组</value>
         <value xml:lang="zh-TW">群組</value>
     </property>
@@ -650,16 +734,19 @@
         <value xml:lang="en">Fields groups</value>
         <value xml:lang="it">Gruppi campi</value>
         <value xml:lang="ja">フィールドグループ</value>
+        <value xml:lang="ko">필드 그룹</value>
         <value xml:lang="zh">数据项组</value>
         <value xml:lang="zh-TW">資料項目群組</value>
     </property>
     <property key="ExampleIOErrorRenderingScreen">
         <value xml:lang="en">I/O error rendering screen [${screenLocation}]: ${errorString}</value>
+        <value xml:lang="ko">화면 렌더링 중 I/O 오류가 발생했습니다 [${screenLocation}]: ${errorString}</value>
     </property>
     <property key="ExampleLanguageTextVersion">
         <value xml:lang="de">Verion der gewählten sprache</value>
         <value xml:lang="en">Version of the choosen language</value>
         <value xml:lang="ja">選択した言語のバージョン</value>
+        <value xml:lang="ko">선택한 언어 버전</value>
         <value xml:lang="zh">所选语言的版本</value>
         <value xml:lang="zh-TW">所選語言的版本</value>
     </property>
@@ -667,17 +754,20 @@
         <value xml:lang="en">Layered lookup field (only test purp.)</value>
         <value xml:lang="fr">Lookup de type layer (only test)</value>
         <value xml:lang="ja">検索フィールドのレイヤー表示 (テスト目的のみ)</value>
+        <value xml:lang="ko">계층형 조회 필드(테스트 용도만)</value>
         <value xml:lang="zh">分层的查找数据项（仅用于测试）</value>
         <value xml:lang="zh-TW">階層式尋找資料項目(僅用於測試)</value>
     </property>
     <property key="ExampleLinks">
         <value xml:lang="en">Links</value>
         <value xml:lang="fr">Liens</value>
+        <value xml:lang="ko">링크</value>
     </property>
     <property key="ExampleLongDescription">
         <value xml:lang="en">Long Description</value>
         <value xml:lang="it">Descrizione lunga</value>
         <value xml:lang="ja">詳細</value>
+        <value xml:lang="ko">상세 설명</value>
         <value xml:lang="zh">详细描述</value>
         <value xml:lang="zh-TW">詳細描述</value>
     </property>
@@ -685,6 +775,7 @@
         <value xml:lang="en">Popup lookup field (old way, maybe be useful in some cases, notably if javascript is not enabled)</value>
         <value xml:lang="fr">Champ de recherche type popup (ancienne manière, encore utile, notamment si javascript n'est pas disponible)</value>
         <value xml:lang="ja">検索フィールドのポップアップ (古い方法、javascriptが有効でない場合に便利かもしれません)</value>
+        <value xml:lang="ko">팝업 조회 필드(기존 방식, 특히 Javascript가 활성화되지 않은 경우에 유용할 수 있음)</value>
         <value xml:lang="zh">弹出式查找数据项（老式的、某些情况下可能有用，特别是禁用了javascript时）</value>
         <value xml:lang="zh-TW">彈出式尋找資料項目(老式的、某些情況下可能有用,特別是禁用了javascript時)</value>
     </property>
@@ -692,6 +783,7 @@
         <value xml:lang="en">Layered lookup field with autocompletion and description at right</value>
         <value xml:lang="fr">Champs de recherche de type layer avec autocompletion et description à droite</value>
         <value xml:lang="ja">オートコンプリートと説明を持つ、検索フィールドのレイヤー表示</value>
+        <value xml:lang="ko">자동완성 및 우측 설명이 있는 계층형 조회 필드</value>
         <value xml:lang="zh">分层的查找数据项，带有自动填充功能，并在右侧有描述</value>
         <value xml:lang="zh-TW">階層式尋找資料項目,帶有自動完成功能,並在右側有描述</value>
     </property>
@@ -699,6 +791,7 @@
         <value xml:lang="en">Read only layered lookup field, only the button is available</value>
         <value xml:lang="fr">Champs de recherche de type layer en mode lecture seule, seul le bouton est utilisable</value>
         <value xml:lang="ja">読み取り専用検索フィールド。ボタンのみ有効</value>
+        <value xml:lang="ko">읽기 전용 계층형 조회 필드, 버튼만 사용 가능합니다</value>
         <value xml:lang="zh">只读分层查找数据项，仅按钮可用</value>
         <value xml:lang="zh-TW">唯讀分層尋找資料項目,僅按鈕可用</value>
     </property>
@@ -706,23 +799,28 @@
         <value xml:lang="en">Lookup Field of presentation type layered and showing use of set_values underneath, ie returning not only Id but also another value. Both using also autocomplete</value>
         <value xml:lang="fr">Champ de recherche de type présentation layer avec usage sous-jacent de set_values qui permet de traiter non seulement une référence mais aussi une autre valeur. Les 2 utilisent aussi l'autocompletion</value>
         <value xml:lang="ja">レイヤー表示の種類の検索フィールド。下にセットした値の使用方法を表示。IDだけでなくその他の値を戻す。両方ともオートコンプリート使用</value>
+        <value xml:lang="ko">표시 유형이 계층형인 조회 필드입니다. 하단의 set_values 사용 예를 보여주며, ID뿐 아니라 다른 값도 반환합니다. 두 경우 모두 자동완성을 사용합니다.</value>
         <value xml:lang="zh">类型分层的查找数据项，并在下面显示数值集合的使用，比如不仅返回标识（Id），还有另一个数值。这两个数值都使用自动填充</value>
         <value xml:lang="zh-TW">類型階層式尋找資料項目,並在下面顯示數值集合的使用,比如不僅返回識別(Id),還有另一個數值.這兩個數值都使用自動完成</value>
     </property>
     <property key="ExampleLookupFields5">
         <value xml:lang="en">Lookup Field of presentation type none. We call only the autocomplete</value>
         <value xml:lang="fr">Champs de recherche de type de présentation aucun, qui utilise seulement l'autocompletion</value>
+        <value xml:lang="ko">표시 유형이 none인 조회 필드입니다. 자동완성만 호출합니다.</value>
     </property>
     <property key="ExampleLookupFields6">
         <value xml:lang="en">Popup lookup field with description (old way, maybe be useful in some cases, notably if javascript is not enabled)</value>
+        <value xml:lang="ko">설명이 포함된 팝업 조회 필드(기존 방식, 특히 Javascript가 활성화되지 않은 경우에 유용할 수 있음)</value>
     </property>
     <property key="ExampleLookupFields7">
         <value xml:lang="en">Layered lookup field with autocompletion, description at right and optional target</value>
+        <value xml:lang="ko">자동완성, 우측 설명 및 선택적 대상이 있는 계층형 조회 필드</value>
     </property>
     <property key="ExampleLookupFieldsTitle">
         <value xml:lang="en">Lookup Fields</value>
         <value xml:lang="fr">Champs de recherche</value>
         <value xml:lang="ja">検索フィールド</value>
+        <value xml:lang="ko">조회 필드</value>
         <value xml:lang="zh">查找数据项</value>
         <value xml:lang="zh-TW">尋找資料項目</value>
     </property>
@@ -731,15 +829,19 @@
         <value xml:lang="fr">Exemple de page principale</value>
         <value xml:lang="it">Pagina principale esempi</value>
         <value xml:lang="ja">サンプルメインページ</value>
+        <value xml:lang="ko">예제 메인 페이지</value>
         <value xml:lang="th">ตัวอย่างหน้าหลัก</value>
         <value xml:lang="zh">样例首页</value>
         <value xml:lang="zh-TW">範例首頁</value>
     </property>
     <property key="ExampleMaskField">
         <value xml:lang="en">Mask Field</value>
+        <value xml:lang="ko">마스크 필드</value>
     </property>
     <property key="ExampleMaskFieldDescription">
         <value xml:lang="en">Here is a simple example to mask a field with given mask definition as 'a*-999-a999'. Default translations: * - Alphanumeric [A-Za-z0-9], 9 - Numeric [0-9*] and a - Alphabets [A-Za-z]
+        </value>
+        <value xml:lang="ko">다음은 'a*-999-a999'와 같은 지정된 마스크 정의로 필드를 마스킹하는 간단한 예입니다. 기본 변환: * - 영숫자 [A-Za-z0-9], 9 - 숫자 [0-9*], a - 영문자 [A-Za-z]
         </value>
     </property>
     <property key="ExampleMessage">
@@ -747,6 +849,7 @@
         <value xml:lang="fr">Pour voir les exemples, vérifiez que vous être connecté, essayez l'utilisateur admin et le mot de passe ofbiz</value>
         <value xml:lang="it">Per qualsiasi interesse devi essere sicuro di essere entrato, provare nome utente:admin, password:ofbiz.</value>
         <value xml:lang="ja">興味を感じたことを確実なものにするため、Username;Admin;Password Ofbiz でログインしてください</value>
+        <value xml:lang="ko">흥미로운 내용을 확인하려면 로그인하십시오. 사용자 계정:admin, 비밀번호:ofbiz를 시도해 보십시오.</value>
         <value xml:lang="ro">Pentru a fi sigur ca te-ai logat, incearca username:admin, password:ofbiz.</value>
         <value xml:lang="ru">Для того чтобы иметь возможность сделать что-нибудь интересное убедитесь что вы зарегистрировались в системе, попробуйте имя:admin, пароль:ofbiz.</value>
         <value xml:lang="th">สำหรับท่านที่สนใจสามารถเข้าสู่ระบบได้, โดยใช้ ชื่อผู้ใช้:admin, รหัสผ่าน:ofbiz</value>
@@ -757,6 +860,7 @@
         <value xml:lang="en">Needs some fields to be set, see in FormWidgetExampleScreens.xml (begins with multipleSelect)</value>
         <value xml:lang="fr">Nécessite de définir certains champs, voir dans FormWidgetExampleScreens.xml (commence avec multipleSelect)</value>
         <value xml:lang="ja">いくつかのフィールドをセットする必要があります。FormWidgetExampleScreens.xml を参照してください (multipleSelectで始まる)</value>
+        <value xml:lang="ko">일부 필드 설정이 필요합니다. FormWidgetExampleScreens.xml에서 확인하십시오(multipleSelect로 시작).</value>
         <value xml:lang="zh">需要设置一些数据项，参见 FormWidgetExampleScreens.xml (从multipleSelect开始)</value>
         <value xml:lang="zh-TW">需要設置一些資料項目,參見 FormWidgetExampleScreens.xml (從multipleSelect開始)</value>
     </property>
@@ -764,6 +868,7 @@
         <value xml:lang="en">Multiple select with checkboxes</value>
         <value xml:lang="fr">Selection de choix multiples par cases à cocher</value>
         <value xml:lang="ja">チェックボックス付きの複数選択</value>
+        <value xml:lang="ko">체크박스 포함 다중 선택</value>
         <value xml:lang="zh">带复选框的多项选择</value>
         <value xml:lang="zh-TW">帶有複選框的多項選擇</value>
     </property>
@@ -772,6 +877,7 @@
         <value xml:lang="fr">Nouvel exemple</value>
         <value xml:lang="it">Nuovo Esempio</value>
         <value xml:lang="ja">新規サンプル</value>
+        <value xml:lang="ko">신규 예제</value>
         <value xml:lang="ro">Nou Exemplu</value>
         <value xml:lang="ru">Новый пример</value>
         <value xml:lang="th">ตัวอย่างใหม่</value>
@@ -783,6 +889,7 @@
         <value xml:lang="fr">Nouvelle caractéristique exemple</value>
         <value xml:lang="it">Nuova Caratteristica Esempio</value>
         <value xml:lang="ja">新規サンプル機能</value>
+        <value xml:lang="ko">신규 예제 기능</value>
         <value xml:lang="ro">Noua Caracteristica Exemplu</value>
         <value xml:lang="ru">Новая особенность примера</value>
         <value xml:lang="th">ลักษณะตัวอย่างใหม่</value>
@@ -793,11 +900,13 @@
         <value xml:lang="en">No SpecificTitle attribute set for this portlet. You can use the Portlet attribute editing button to set them.</value>
         <value xml:lang="it">Non si è specificato nessun valore per l'attributo SpecificTitle in questo Portlet. Utilizza la funzione editing dei parametri per impostarlo.</value>
         <value xml:lang="ja">このポートレットの SpecificTitle 属性設定がありません。設定するためにポートレット属性編集ボタンを使用してください。</value>
+        <value xml:lang="ko">이 포틀릿에는 SpecificTitle 속성이 설정되어 있지 않습니다. 포틀릿 속성 편집 버튼을 사용하여 설정할 수 있습니다.</value>
         <value xml:lang="zh">这个小窗口没有设置指定标题（SpecificTitle）属性。你可以用小窗口属性编辑按钮来设置它们。</value>
         <value xml:lang="zh-TW">這個小視窗沒有設置指定標題(SpecificTitle)屬性.你可以用小視窗屬性編輯按鈕來設置它們.</value>
     </property>
     <property key="ExampleParserConfigurationErrorRenderingScreen">
         <value xml:lang="en">Parser configuration error rendering screen [${screenLocation}]: ${errorString}</value>
+        <value xml:lang="ko">화면 렌더링 중 파서 구성 오류가 발생했습니다 [${screenLocation}]: ${errorString}</value>
     </property>
     <property key="ExamplePdfBarcode">
         <value xml:lang="de">Barcode</value>
@@ -806,6 +915,7 @@
         <value xml:lang="fr">Code barre</value>
         <value xml:lang="it">Codice a barre</value>
         <value xml:lang="ja">バーコード</value>
+        <value xml:lang="ko">바코드</value>
         <value xml:lang="ro">Cod bara</value>
         <value xml:lang="ru">Баркод</value>
         <value xml:lang="th">บาร์โคด</value>
@@ -815,6 +925,7 @@
     </property>
     <property key="ExamplePdfPassword">
         <value xml:lang="en">PDF With Password</value>
+        <value xml:lang="ko">비밀번호 포함 PDF</value>
         <value xml:lang="zh">有密码的PDF</value>
     </property>
     <property key="ExamplePermissionError">
@@ -822,6 +933,7 @@
         <value xml:lang="fr">Erreur de sécurité : pour exécuter ${resourceDescription} vous devez avoir l'autorisation EXAMPLE_${mainAction} ou EXAMPLE_ADMIN</value>
         <value xml:lang="it">Errore Sicurezza: per eseguire ${resourceDescription} tu devi avere il permesso EXAMPLE${mainAction} o EXAMPLE_ADMIN</value>
         <value xml:lang="ja">セキュリティエラー: ${resourceDescription} の実行は EXAMPLE_${mainAction} または EXAMPLE_ADMIN 権限が必要です</value>
+        <value xml:lang="ko">보안 오류: ${resourceDescription}을(를) 실행하려면 EXAMPLE_${mainAction} 또는 EXAMPLE_ADMIN 권한이 있어야 합니다.</value>
         <value xml:lang="ro">Eroare Siguranta: pentru executare ${resourceDescription} trebuie sa ai permisul EXAMPLE${mainAction} sau EXAMPLE_ADMIN</value>
         <value xml:lang="ru">Ошибка безопасности: для выполнения ${resourceDescription} у вас должны быть права EXAMPLE_${mainAction} или EXAMPLE_ADMIN</value>
         <value xml:lang="th">ข้อผิดพลาดในส่วนของความปลอดภัย: ในการรัน ${resourceDescription} คุณต้องได้รับอนุญาตจาก EXAMPLE_${mainAction} หรือ EXAMPLE_ADMIN ก่อน</value>
@@ -832,18 +944,21 @@
         <value xml:lang="en">In the permission-service element for the exampleGenericPermission service the main-action attribute was missing but is required</value>
         <value xml:lang="it">Nell'elemento permission-service per il servizio exampleGenericPermission l'attributo è mancancate ma è richiesto</value>
         <value xml:lang="ja">exampleGenericPermission サービスの中の permission-service 要素で、必要な main-action 属性が正しくありません</value>
+        <value xml:lang="ko">exampleGenericPermission 서비스의 permission-service 요소에 main-action 속성이 없으며, 이 속성은 필수입니다.</value>
         <value xml:lang="zh">在用于exampleGenericPermission服务的permission-service元素中，缺少必须的main-action属性</value>
         <value xml:lang="zh-TW">在用於exampleGenericPermission服務的permission-service元素中,缺少必須的main-action屬性</value>
     </property>
     <property key="ExamplePieChart">
         <value xml:lang="en">Pie Chart</value>
         <value xml:lang="fr">Camembert</value>
+        <value xml:lang="ko">원형 차트</value>
         <value xml:lang="zh">饼图</value>
     </property>
     <property key="ExamplePointAddress">
         <value xml:lang="en">Geolocation via address</value>
         <value xml:lang="fr">Géolocalisation par l'adresse</value>
         <value xml:lang="ja">住所から位置情報</value>
+        <value xml:lang="ko">주소 기반 위치정보</value>
         <value xml:lang="zh">从地址获得地理位置</value>
         <value xml:lang="zh-TW">從位址獲得地理位置</value>
     </property>
@@ -851,6 +966,7 @@
         <value xml:lang="en">Portlet Attribut need to be define, click here to resolve it </value>
         <value xml:lang="fr">Les attributs de la portlet doivent être definie. Cliquez ici pour résoudre le problème.</value>
         <value xml:lang="ja">Portlet 属性を定義する必要があります。ここをクリックして解決してください</value>
+        <value xml:lang="ko">Portlet 속성을 정의해야 합니다. 해결하려면 여기를 클릭하십시오 </value>
         <value xml:lang="zh">需要定义小窗口属性，点击这里来解决它</value>
         <value xml:lang="zh-TW">需要定義小視窗屬性,點擊這裡來解決它</value>
     </property>
@@ -858,6 +974,7 @@
         <value xml:lang="en">Hi, this is a first example of portlet</value>
         <value xml:lang="it">Salve, questo è il primo esempio di portlet</value>
         <value xml:lang="ja">ポートレットの最初のサンプル</value>
+        <value xml:lang="ko">안녕하세요, 이것은 첫 번째 포틀릿 예제입니다.</value>
         <value xml:lang="zh">你好，这是第一个Portlet样例</value>
         <value xml:lang="zh-TW">你好,這是第一個Portlet範例</value>
     </property>
@@ -865,6 +982,7 @@
         <value xml:lang="en">Go to configured portal page -&gt; </value>
         <value xml:lang="fr">Allez à la page portail configurée -&gt; </value>
         <value xml:lang="ja">設定されたポータルページに移動 -&gt; </value>
+        <value xml:lang="ko">구성된 포털 페이지로 이동 -&gt; </value>
         <value xml:lang="zh">转到已配置的门户页面 -&gt; </value>
         <value xml:lang="zh-TW">轉到已配置的入口網站頁面 -&gt; </value>
     </property>
@@ -872,6 +990,7 @@
         <value xml:lang="en">Hi, this is a second example of portlet</value>
         <value xml:lang="it">Salve, questo è il secondo esempio di portlet</value>
         <value xml:lang="ja">ポートレットの二番目のサンプル</value>
+        <value xml:lang="ko">안녕하세요, 이것은 두 번째 포틀릿 예제입니다.</value>
         <value xml:lang="zh">你好，这是第二个Portlet样例</value>
         <value xml:lang="zh-TW">你好,這是第二個Portlet範例</value>
     </property>
@@ -879,6 +998,7 @@
         <value xml:lang="en">Specific Sub Title</value>
         <value xml:lang="it">Sotto-titolo specifico</value>
         <value xml:lang="ja">サブタイトルの指定</value>
+        <value xml:lang="ko">하위 제목 지정</value>
         <value xml:lang="zh">指定的子标题</value>
         <value xml:lang="zh-TW">指定的子標題</value>
     </property>
@@ -886,6 +1006,7 @@
         <value xml:lang="en">Specific Title</value>
         <value xml:lang="it">Titolo specifico</value>
         <value xml:lang="ja">タイトルの指定</value>
+        <value xml:lang="ko">제목 지정</value>
         <value xml:lang="zh">指定的标题</value>
         <value xml:lang="zh-TW">指定的標題</value>
     </property>
@@ -893,6 +1014,7 @@
         <value xml:lang="en">Hi, this is a third example of portlet with editable parameters.</value>
         <value xml:lang="it">Salve, questo è il terzo esempio di portlet con parametri modificabili.</value>
         <value xml:lang="ja">編集可能なパラメータをもつポートレットの三番目のサンプル</value>
+        <value xml:lang="ko">안녕하세요. 편집 가능한 매개변수가 있는 세 번째 포틀릿 예제입니다.</value>
         <value xml:lang="zh">你好，这是第三个Portlet样例，具有编辑参数。</value>
         <value xml:lang="zh-TW">你好,這是第三個Portlet範例,具有編輯參數.</value>
     </property>
@@ -900,6 +1022,7 @@
         <value xml:lang="en">Print Button</value>
         <value xml:lang="it">Bottone di stampa</value>
         <value xml:lang="ja">印刷ボタン</value>
+        <value xml:lang="ko">인쇄 버튼</value>
         <value xml:lang="zh">打印按钮</value>
         <value xml:lang="zh-TW">列印按鈕</value>
     </property>
@@ -907,6 +1030,7 @@
         <value xml:lang="de">Datei</value>
         <value xml:lang="en">File</value>
         <value xml:lang="ja">ファイル</value>
+        <value xml:lang="ko">파일</value>
         <value xml:lang="zh">文件</value>
         <value xml:lang="zh-TW">檔</value>
     </property>
@@ -914,6 +1038,7 @@
         <value xml:lang="de">Ordner</value>
         <value xml:lang="en">Folder</value>
         <value xml:lang="ja">フォルダ</value>
+        <value xml:lang="ko">폴더</value>
         <value xml:lang="zh">文件夹</value>
         <value xml:lang="zh-TW">資料夾</value>
     </property>
@@ -921,6 +1046,7 @@
         <value xml:lang="de">Text Nachricht</value>
         <value xml:lang="en">Text message</value>
         <value xml:lang="ja">テキストメッセージ</value>
+        <value xml:lang="ko">텍스트 메시지</value>
         <value xml:lang="zh">本文消息</value>
         <value xml:lang="zh-TW">本文訊息</value>
     </property>
@@ -928,16 +1054,19 @@
         <value xml:lang="de">Knoten</value>
         <value xml:lang="en">Node</value>
         <value xml:lang="ja">ノード</value>
+        <value xml:lang="ko">노드</value>
         <value xml:lang="zh">节点</value>
         <value xml:lang="zh-TW">節點</value>
     </property>
     <property key="ExampleSAXErrorRenderingScreen">
         <value xml:lang="en">SAX (XML parse) error rendering screen [${screenLocation}]: ${errorString}</value>
+        <value xml:lang="ko">화면 렌더링 중 SAX(XML 구문 분석) 오류 [${screenLocation}]: ${errorString}</value>
     </property>
     <property key="ExampleScanRepositoryStrukture">
         <value xml:lang="de">Repository Struktur überprüfen</value>
         <value xml:lang="en">Scan repository structure</value>
         <value xml:lang="ja">リポジトリ構造のスキャン</value>
+        <value xml:lang="ko">리포지토리 구조 스캔</value>
         <value xml:lang="zh">扫瞄库结构</value>
         <value xml:lang="zh-TW">掃瞄庫結構</value>
     </property>
@@ -945,6 +1074,7 @@
         <value xml:lang="en">Selection boxes</value>
         <value xml:lang="fr">Boutons de sélection</value>
         <value xml:lang="ja">選択ボックス</value>
+        <value xml:lang="ko">선택 상자</value>
         <value xml:lang="zh">选择框</value>
         <value xml:lang="zh-TW">選擇框</value>
     </property>
@@ -952,16 +1082,19 @@
         <value xml:lang="en">Source Code</value>
         <value xml:lang="it">Codice sorgente</value>
         <value xml:lang="ja">ソースコード</value>
+        <value xml:lang="ko">소스 코드</value>
         <value xml:lang="zh">源代码</value>
         <value xml:lang="zh-TW">原始程式碼</value>
     </property>
     <property key="ExampleSpecifyOtherDropdown">
         <value xml:lang="en">Specify-other Dropdown</value>
+        <value xml:lang="ko">기타 지정 드롭다운</value>
         <value xml:lang="zh">指定其它输入的下拉框</value>
         <value xml:lang="zh-TW">指定其它輸入的下拉清單</value>
     </property>
     <property key="ExampleSpecifyOtherTooltip">
         <value xml:lang="en">Select "specify other" option, an input box will be shown next to dropdown. See tootip of other-field-size attribute of drop-down form element</value>
+        <value xml:lang="ko">"기타 지정" 옵션을 선택하면 드롭다운 옆에 입력 상자가 표시됩니다. 드롭다운 양식 요소의 other-field-size 속성 tooltip을 참조하십시오.</value>
         <value xml:lang="zh">如果选择"specify other"，下拉框旁边会出现本文框。参考form的drop-down元素的other-field-size属性说明</value>
         <value xml:lang="zh-TW">如果選擇"specify other",下拉清單旁邊會出現本文框.參考form的drop-down元素的other-field-size屬性說明</value>
     </property>
@@ -970,17 +1103,20 @@
         <value xml:lang="fr">Explication à faire</value>
         <value xml:lang="it">DA FARE</value>
         <value xml:lang="ja">ToDo説明</value>
+        <value xml:lang="ko">TODO 설명</value>
         <value xml:lang="zh">待实现</value>
         <value xml:lang="zh-TW">待實現</value>
     </property>
     <property key="ExampleUnableToPrintPDFFromXSL-FO">
         <value xml:lang="en">Unable to print PDF from XSL-FO: ${errorString}</value>
+        <value xml:lang="ko">XSL-FO에서 PDF를 인쇄할 수 없습니다: ${errorString}</value>
     </property>
     <property key="ExampleViewPermissionError">
         <value xml:lang="en">You do not have permission to view this page. ("EXAMPLE_VIEW" or "EXAMPLE_ADMIN" needed)</value>
         <value xml:lang="fr">Vous n'avez pas l'autorisation de voir cette page ("EXAMPLE_VIEW" ou "EXAMPLE_ADMIN" nécessaire)</value>
         <value xml:lang="it">Tu non sei autorizzare a vedere questa pagina. (Permesso "EXAMPLE_VIEW" o "EXAMPLE_ADMIN" necessario)</value>
         <value xml:lang="ja">このページを表示する権限がありません。"EXAMPLE_VIEW" または "EXAMPLE_ADMIN" が必要です</value>
+        <value xml:lang="ko">이 페이지를 볼 권한이 없습니다. ("EXAMPLE_VIEW" 또는 "EXAMPLE_ADMIN" 필요)</value>
         <value xml:lang="ro">Nu esti autorizat sa vezi aceasta pagina. (Este necesar Permisul "EXAMPLE_VIEW" sau "EXAMPLE_ADMIN")</value>
         <value xml:lang="ru">У вас нет прав для просмотра этой страницы. (необходимы права "EXAMPLE_VIEW" или "EXAMPLE_ADMIN")</value>
         <value xml:lang="th">คุณไม่ได้รับอนุญาตให้เข้าดูหน้านี้ได้ (หน้า "EXAMPLE_VIEW" หรือ "EXAMPLE_ADMIN" ที่ต้องการ)</value>
@@ -992,6 +1128,7 @@
         <value xml:lang="fr">Bienvenue dans l'application exemple</value>
         <value xml:lang="it">Benvenuto nell'Applicazione Esempi!</value>
         <value xml:lang="ja">サンプルアプリケーションへようこそ!</value>
+        <value xml:lang="ko">Example 애플리케이션에 오신 것을 환영합니다!</value>
         <value xml:lang="ro">Bine ai venit in Aplicatia Exemple!</value>
         <value xml:lang="ru">Добро пожаловать в учебное приложение Пример!</value>
         <value xml:lang="th">ยินดีต้อนรับสู่ตัวอย่างโปรแกรม!</value>
@@ -1003,6 +1140,7 @@
         <value xml:lang="fr">Une autre date</value>
         <value xml:lang="it">Altra Data</value>
         <value xml:lang="ja">別の日付</value>
+        <value xml:lang="ko">추가 일자</value>
         <value xml:lang="th">วันที่อื่น ๆ</value>
         <value xml:lang="zh">另一个日期</value>
         <value xml:lang="zh-TW">另一個日期</value>
@@ -1012,6 +1150,7 @@
         <value xml:lang="fr">Un autre texte</value>
         <value xml:lang="it">Altro testo</value>
         <value xml:lang="ja">別のテキスト</value>
+        <value xml:lang="ko">추가 텍스트</value>
         <value xml:lang="th">ตัวหนังสืออื่น ๆ</value>
         <value xml:lang="zh">另一个文本</value>
         <value xml:lang="zh-TW">另一個本文</value>
@@ -1020,6 +1159,7 @@
         <value xml:lang="en">Another Text</value>
         <value xml:lang="it">Testo alternativo</value>
         <value xml:lang="ja">別のテキスト</value>
+        <value xml:lang="ko">추가 텍스트</value>
         <value xml:lang="zh">另一个文本</value>
         <value xml:lang="zh-TW">另一個本文</value>
     </property>
@@ -1028,6 +1168,7 @@
         <value xml:lang="fr">Exemple de date</value>
         <value xml:lang="it">Esempio Data</value>
         <value xml:lang="ja">サンプル日付</value>
+        <value xml:lang="ko">예제 일자</value>
         <value xml:lang="ro">Data Exemplu</value>
         <value xml:lang="ru">Дата примера</value>
         <value xml:lang="th">ตัวอย่างวันที่</value>
@@ -1040,6 +1181,7 @@
         <value xml:lang="fr">Nom d'exemple</value>
         <value xml:lang="it">Nome Esempio</value>
         <value xml:lang="ja">サンプル名称</value>
+        <value xml:lang="ko">예제명</value>
         <value xml:lang="ro">Nume Exemplu</value>
         <value xml:lang="ru">Имя примера</value>
         <value xml:lang="th">ตัวอย่างชื่อ</value>
@@ -1051,6 +1193,7 @@
         <value xml:lang="fr">Exemple de taille</value>
         <value xml:lang="it">Esempio Taglia</value>
         <value xml:lang="ja">サンプルサイズ</value>
+        <value xml:lang="ko">예제 크기</value>
         <value xml:lang="ro">Marime-size Exemplu</value>
         <value xml:lang="ru">Размер примера</value>
         <value xml:lang="th">ตัวอย่างขนาด</value>
@@ -1061,55 +1204,68 @@
         <value xml:lang="en">Example Text</value>
         <value xml:lang="it">Testo esempio</value>
         <value xml:lang="ja">サンプルテキスト</value>
+        <value xml:lang="ko">예제 텍스트</value>
         <value xml:lang="zh">样例文本</value>
         <value xml:lang="zh-TW">範例本文</value>
     </property>
     <property key="PDFAllowAccessContent">
         <value xml:lang="en">Allow Access Content</value>
+        <value xml:lang="ko">콘텐츠 접근 허용</value>
         <value xml:lang="zh">允许访问内容</value>
     </property>
     <property key="PDFAllowAssembleDocument">
         <value xml:lang="en">Allow Assemble Document</value>
+        <value xml:lang="ko">문서 조합 허용</value>
         <value xml:lang="zh">允许组装文档</value>
     </property>
     <property key="PDFAllowCopyContent">
         <value xml:lang="en">Allow Copy Content</value>
+        <value xml:lang="ko">콘텐츠 복사 허용</value>
         <value xml:lang="zh">允许复制内容</value>
     </property>
     <property key="PDFAllowEditAnnotations">
         <value xml:lang="en">Allow Edit Annotations</value>
+        <value xml:lang="ko">주석 편집 허용</value>
         <value xml:lang="zh">允许编辑注释</value>
     </property>
     <property key="PDFAllowEditContent">
         <value xml:lang="en">Allow Edit Content</value>
+        <value xml:lang="ko">콘텐츠 편집 허용</value>
         <value xml:lang="zh">允许编辑内容</value>
     </property>
     <property key="PDFAllowFillInForms">
         <value xml:lang="en">Allow Fill-in Forms</value>
+        <value xml:lang="ko">양식 입력 허용</value>
         <value xml:lang="zh">允许填写表格</value>
     </property>
     <property key="PDFAllowPrint">
         <value xml:lang="en">Allow Print</value>
+        <value xml:lang="ko">인쇄 허용</value>
         <value xml:lang="zh">允许打印</value>
     </property>
     <property key="PDFAllowPrintHq">
         <value xml:lang="en">Allow Print HQ</value>
+        <value xml:lang="ko">고품질 인쇄 허용</value>
         <value xml:lang="zh">允许高质量打印</value>
     </property>
     <property key="PDFEncryptMetadata">
         <value xml:lang="en">Encrypt Metadata</value>
+        <value xml:lang="ko">메타데이터 암호화</value>
         <value xml:lang="zh">加密元数据</value>
     </property>
     <property key="PDFEncryptionLength">
         <value xml:lang="en">Encryption Length</value>
+        <value xml:lang="ko">암호화 길이</value>
         <value xml:lang="zh">密钥长度</value>
     </property>
     <property key="PDFOwnerPassword">
         <value xml:lang="en">Owner Password</value>
+        <value xml:lang="ko">소유자 비밀번호</value>
         <value xml:lang="zh">拥有者密码</value>
     </property>
     <property key="PDFUserPassword">
         <value xml:lang="en">User Password</value>
+        <value xml:lang="ko">사용자 비밀번호</value>
         <value xml:lang="zh">使用者密码</value>
     </property>
     <property key="PageTitleEditExample">
@@ -1117,6 +1273,7 @@
         <value xml:lang="fr">Modifier l'exemple</value>
         <value xml:lang="it">Aggiorna Esempio</value>
         <value xml:lang="ja">編集サンプル</value>
+        <value xml:lang="ko">예제 편집</value>
         <value xml:lang="ro">Actualizeaza Exemplu</value>
         <value xml:lang="ru">Изменить пример</value>
         <value xml:lang="th">แก้ไขตัวอย่าง</value>
@@ -1128,6 +1285,7 @@
         <value xml:lang="fr">Modifier la caractéristique de l'exemple</value>
         <value xml:lang="it">Aggiorna Caratteristica Esempio</value>
         <value xml:lang="ja">編集サンプル機能</value>
+        <value xml:lang="ko">예제 특성 편집</value>
         <value xml:lang="ro">Actualizeaza Caracteristica Exemplu</value>
         <value xml:lang="ru">Изменить особенности примера</value>
         <value xml:lang="th">แก้ไขลักษณะตัวอย่าง</value>
@@ -1139,6 +1297,7 @@
         <value xml:lang="fr">Modifier les caractéristiques de l'exemple</value>
         <value xml:lang="it">Aggiorna Caratteristiche Esempio</value>
         <value xml:lang="ja">編集サンプル機能</value>
+        <value xml:lang="ko">예제 특성 편집</value>
         <value xml:lang="ro">Actualizeaza Carateristici Exemplu</value>
         <value xml:lang="ru">Изменить особенность примера</value>
         <value xml:lang="th">แก้ไขลักษณะตัวอย่าง</value>
@@ -1150,6 +1309,7 @@
         <value xml:lang="fr">Modifier la caractéristique exemple des exemples</value>
         <value xml:lang="it">Aggiorna Esempio Caratteristica Esempi</value>
         <value xml:lang="ja">編集サンプル機能サンプル</value>
+        <value xml:lang="ko">예제 특성 예제 편집</value>
         <value xml:lang="ro">Actualizeaza Exemplu Caratteristica Exemple</value>
         <value xml:lang="ru">Изменить примеры особенностей</value>
         <value xml:lang="th">แก้ไขตัวอย่างลักษณะตัวอย่าง</value>
@@ -1161,6 +1321,7 @@
         <value xml:lang="fr">Modifier la ligne de l'exemple</value>
         <value xml:lang="it">Aggiorna Righe Esempio</value>
         <value xml:lang="ja">編集サンプルアイテム</value>
+        <value xml:lang="ko">예제 항목 편집</value>
         <value xml:lang="ro">Actualizeaza Linii Exemplu</value>
         <value xml:lang="ru">Изменить позиции примера</value>
         <value xml:lang="th">แก้ไขสินค้าตัวอย่าง</value>
@@ -1173,6 +1334,7 @@
         <value xml:lang="fr">Recherche d'un exemple</value>
         <value xml:lang="it">Ricerca Esempio</value>
         <value xml:lang="ja">検索サンプル</value>
+        <value xml:lang="ko">예제 조회</value>
         <value xml:lang="ro">Cauta Exemplu</value>
         <value xml:lang="ru">Найти пример</value>
         <value xml:lang="th">ค้นหาตัวอย่าง</value>
@@ -1184,6 +1346,7 @@
         <value xml:lang="fr">Rechercher la caractéristique de l'exemple</value>
         <value xml:lang="it">Ricerca Caratteristica Esempio</value>
         <value xml:lang="ja">検索サンプル機能</value>
+        <value xml:lang="ko">예제 특성 조회</value>
         <value xml:lang="ro">Cauta Caracteristica Exemplu</value>
         <value xml:lang="ru">Найти особенность примера</value>
         <value xml:lang="th">ค้นหาลักษณะตัวอย่าง</value>
@@ -1195,6 +1358,7 @@
         <value xml:lang="fr">Exemples Form Widget</value>
         <value xml:lang="it">Esempio form widget</value>
         <value xml:lang="ja">フォームウィジットサンプル</value>
+        <value xml:lang="ko">양식 위젯 예제</value>
         <value xml:lang="th">ตัวอย่าง Widget</value>
         <value xml:lang="zh">表单挂件样例</value>
         <value xml:lang="zh-TW">表單器件範例</value>
@@ -1204,6 +1368,7 @@
         <value xml:lang="fr">Rechercher une ou des caractéristiques exemple</value>
         <value xml:lang="it">Ricerca Caratteristica Esempio</value>
         <value xml:lang="ja">検索サンプル機能</value>
+        <value xml:lang="ko">예제 특성 조회</value>
         <value xml:lang="ro">Cauta Caracteristica Exemplu</value>
         <value xml:lang="ru">Искать особенности примера</value>
         <value xml:lang="th">ดูลักษณะตัวอย่าง</value>
@@ -1212,27 +1377,33 @@
     </property>
     <property key="PageTitleSetExamplePdfPassword">
         <value xml:lang="en">Set PDF Protected By Password</value>
+        <value xml:lang="ko">PDF 비밀번호 보호 설정</value>
         <value xml:lang="zh">设置有密码保护的PDF</value>
     </property>
     <property key="password_not_equal_confirm_password">
         <value xml:lang="en">Password did not match confirm password.</value>
+        <value xml:lang="ko">비밀번호와 비밀번호 확인이 일치하지 않습니다.</value>
         <value xml:lang="zh">密码与验证密码不一致。</value>
     </property>
     <property key="SignedInAuthToAnotherDomain">
         <value xml:lang="en">Navigate to another domain with automated signed in authentication</value>
         <value xml:lang="fr">Naviguer vers un autre domaine avec authentification automatique</value>
+        <value xml:lang="ko">자동 로그인 인증으로 다른 도메인으로 이동</value>
     </property>
     <property key="SignedInAuthToAnotherDomainTooltip">
         <value xml:lang="en">To make this work have a look at https://nightlies.apache.org/ofbiz/trunk/ofbiz/html5/developer-manual.html#_cross_domains_single_sign_on_sso</value>
+        <value xml:lang="ko">이 기능을 사용하려면 https://nightlies.apache.org/ofbiz/trunk/ofbiz/html5/developer-manual.html#_cross_domains_single_sign_on_sso 를 참조하십시오.</value>
     </property>
     <property key="TargetURL">
         <value xml:lang="en">Target URL</value>
         <value xml:lang="fr">URL cible</value>
+        <value xml:lang="ko">대상 URL</value>
     </property>
     <property key="YouChangedTheSelectBoxValue">
         <value xml:lang="de">Sie haben den Wert in der Select Box geändert.</value>
         <value xml:lang="en">You have changed the value in the select box</value>
         <value xml:lang="ja">選択ボックスで値を変更されています</value>
+        <value xml:lang="ko">선택 상자의 값을 변경했습니다.</value>
         <value xml:lang="zh">你修改了选择框中的值</value>
         <value xml:lang="zh-TW">你修改了選擇框中的值</value>
     </property>

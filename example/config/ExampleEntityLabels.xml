@@ -25,6 +25,7 @@
     -->
     <property key="EntityDescription.Example">
         <value xml:lang="en">Example Entity</value>
+        <value xml:lang="ko">샘플 엔티티</value>
         <value xml:lang="zh">样例实体</value>
     </property>
     <!-- Entity field descriptions. The Web Tools component will use these properties
@@ -38,6 +39,7 @@
         <value xml:lang="fr">Désiré</value>
         <value xml:lang="it">Desiderato</value>
         <value xml:lang="ja">要望</value>
+        <value xml:lang="ko">희망</value>
         <value xml:lang="th">ความต้องการ</value>
         <value xml:lang="zh">期望的</value>
         <value xml:lang="zh-TW">期望的</value>
@@ -47,6 +49,7 @@
         <value xml:lang="fr">Non laissé</value>
         <value xml:lang="it">Non Permesso</value>
         <value xml:lang="ja">不許可</value>
+        <value xml:lang="ko">허용 안 함</value>
         <value xml:lang="th">ไม่อนุญาต</value>
         <value xml:lang="zh">不允许</value>
         <value xml:lang="zh-TW">不允許</value>
@@ -56,6 +59,7 @@
         <value xml:lang="fr">Requis</value>
         <value xml:lang="it">Richiesto</value>
         <value xml:lang="ja">必須</value>
+        <value xml:lang="ko">필수</value>
         <value xml:lang="th">ความต้องการ</value>
         <value xml:lang="zh">必须的</value>
         <value xml:lang="zh-TW">必須的</value>
@@ -66,6 +70,7 @@
         <value xml:lang="fr">Arrangé</value>
         <value xml:lang="it">Inventato</value>
         <value xml:lang="ja">考案</value>
+        <value xml:lang="ko">고안</value>
         <value xml:lang="th">เป็นไปตามที่วางแผนไว้</value>
         <value xml:lang="zh">人为的</value>
         <value xml:lang="zh-TW">人為的</value>
@@ -75,6 +80,7 @@
         <value xml:lang="fr">Inspiré</value>
         <value xml:lang="it">Ispirato</value>
         <value xml:lang="ja">起因</value>
+        <value xml:lang="ko">기인</value>
         <value xml:lang="th">ยอดเยี่ยม</value>
         <value xml:lang="zh">受启发的</value>
         <value xml:lang="zh-TW">受啟發的</value>
@@ -84,6 +90,7 @@
         <value xml:lang="fr">Composé</value>
         <value xml:lang="it">Composto</value>
         <value xml:lang="ja">構築</value>
+        <value xml:lang="ko">구성</value>
         <value xml:lang="th">ทำขึ้น</value>
         <value xml:lang="zh">制定</value>
         <value xml:lang="zh-TW">制定</value>
@@ -93,6 +100,7 @@
         <value xml:lang="fr">Monde réel</value>
         <value xml:lang="it">Mondo Reale</value>
         <value xml:lang="ja">現実世界</value>
+        <value xml:lang="ko">현실 세계</value>
         <value xml:lang="th">สภาพที่เป็นจริง</value>
         <value xml:lang="zh">真实世界</value>
         <value xml:lang="zh-TW">真實世界</value>
@@ -102,6 +110,7 @@
         <value xml:lang="fr">Une réf. unique d'exemple. Si vous n'entrez pas de réf., elle sera générée automatiquement</value>
         <value xml:lang="it">Un codice esempio univoco. Se tu non assegni un codice, uno verrà generato automaticamente</value>
         <value xml:lang="ja">固有サンプルID。IDを入力しない場合は、自動的に生成します。</value>
+        <value xml:lang="ko">고유한 샘플 ID입니다. ID를 지정하지 않으면 자동으로 생성됩니다.</value>
         <value xml:lang="th">รหัสตัวอย่าง ถ้าไม่มีการกำหนดรหัส จะต้องมีการสร้างขึ้นอัตโมัติ</value>
         <value xml:lang="zh">一个唯一的样例表示。如果你没有指定一个标识，那么会自动生成一个</value>
         <value xml:lang="zh-TW">一個唯一的範例表示.如果你沒有指定一個識別,那麼會自動產生一個</value>
@@ -109,6 +118,7 @@
     <property key="FieldDescription.Example.exampleTypeId">
         <value xml:lang="en">The type of Example.</value>
         <value xml:lang="fr">Le type de l'exemple.</value>
+        <value xml:lang="ko">샘플의 유형입니다.</value>
         <value xml:lang="zh">样例类型。</value>
         <value xml:lang="zh-TW">範例類型.</value>
     </property>
@@ -117,6 +127,7 @@
         <value xml:lang="fr">Une réf. unique d'article exemple. Si vous n'entrez pas de réf., elle sera générée automatiquement</value>
         <value xml:lang="it">Un codice riga esempio univoco. Se tu non assegni un codice, uno verrà generato automaticamente</value>
         <value xml:lang="ja">固有サンプルアイテム連番ID。IDを入力しない場合は、自動的に生成します。</value>
+        <value xml:lang="ko">고유한 샘플 항목 일련 ID입니다. ID를 지정하지 않으면 자동으로 생성됩니다.</value>
         <value xml:lang="th">รหัสตัวอย่างสินค้า ถ้าไม่มีการกำหนดรหัส จะต้องมีการสร้างขึ้นอัตโมัติ</value>
         <value xml:lang="zh">一个唯一的样例明细序号。如果你没有指定一个标识，那么会自动生成一个</value>
         <value xml:lang="zh-TW">一個唯一的範例細項序號.如果你沒有指定一個識別,那麼會自動產生一個</value>
@@ -126,6 +137,7 @@
         <value xml:lang="fr">Une réf. unique de type exemple. Si vous n'entrez pas de réf., elle sera générée automatiquement</value>
         <value xml:lang="it">Un tipo esempio univoco. Se tu non assegni un codice, uno verrà generato automaticamente</value>
         <value xml:lang="ja">固有サンプル種類ID。IDを入力しない場合は、自動的に生成します。</value>
+        <value xml:lang="ko">고유한 샘플 유형 ID입니다. ID를 지정하지 않으면 자동으로 생성됩니다.</value>
         <value xml:lang="th">รหัสตัวอย่างประเภท ถ้าไม่มีการกำหนดรหัส จะต้องมีการสร้างขึ้นอัตโมัติ</value>
         <value xml:lang="zh">一个唯一的样例类型序号。如果你没有指定一个标识，那么会自动生成一个</value>
         <value xml:lang="zh-TW">一個唯一的範例類型序號.如果你沒有指定一個識別,那麼會自動產生一個</value>
@@ -136,6 +148,7 @@
         <value xml:lang="fr">Montant</value>
         <value xml:lang="it">Importo</value>
         <value xml:lang="ja">金額</value>
+        <value xml:lang="ko">금액</value>
         <value xml:lang="ro">Import</value>
         <value xml:lang="th">จำนวน</value>
         <value xml:lang="zh">金额</value>
@@ -146,6 +159,7 @@
         <value xml:lang="fr">Une autre date</value>
         <value xml:lang="it">Altra Data</value>
         <value xml:lang="ja">別の日</value>
+        <value xml:lang="ko">다른 일자</value>
         <value xml:lang="th">วันที่อื่น ๆ</value>
         <value xml:lang="zh">另一个日期</value>
         <value xml:lang="zh-TW">另一個日期</value>
@@ -155,6 +169,7 @@
         <value xml:lang="fr">Une autre texte</value>
         <value xml:lang="it">Altro Testo</value>
         <value xml:lang="ja">別のテキスト</value>
+        <value xml:lang="ko">다른 텍스트</value>
         <value xml:lang="th">ตัวอักษรอื่น ๆ</value>
         <value xml:lang="zh">另一个文本</value>
         <value xml:lang="zh-TW">另一個本文</value>
@@ -165,6 +180,7 @@
         <value xml:lang="fr">Commentaires</value>
         <value xml:lang="it">Commenti</value>
         <value xml:lang="ja">コメント</value>
+        <value xml:lang="ko">비고</value>
         <value xml:lang="ro">Comentarii</value>
         <value xml:lang="th">ความคิดเห็น</value>
         <value xml:lang="zh">评论</value>
@@ -175,6 +191,7 @@
         <value xml:lang="fr">Exemple de date</value>
         <value xml:lang="it">Esempio Data</value>
         <value xml:lang="ja">サンプル日</value>
+        <value xml:lang="ko">샘플 일자</value>
         <value xml:lang="ro">Data Exemplu</value>
         <value xml:lang="th">ตัวอย่างวันที่</value>
         <value xml:lang="zh">样例日期</value>
@@ -185,6 +202,7 @@
         <value xml:lang="fr">Réf. d'exemple</value>
         <value xml:lang="it">Codice Esempio</value>
         <value xml:lang="ja">サンプルID</value>
+        <value xml:lang="ko">샘플 ID</value>
         <value xml:lang="ro">Cod Exemplu</value>
         <value xml:lang="th">รหัสตัวอย่าง</value>
         <value xml:lang="zh">样例标识</value>
@@ -195,6 +213,7 @@
         <value xml:lang="fr">Réf. de séquence exemple d'article</value>
         <value xml:lang="it">Riga esempio</value>
         <value xml:lang="ja">サンプルアイテム連番ID</value>
+        <value xml:lang="ko">샘플 항목 일련 ID</value>
         <value xml:lang="th">รหัสลำดับตัวอย่างสินค้า</value>
         <value xml:lang="zh">样例明细序号</value>
         <value xml:lang="zh-TW">範例細項序號</value>
@@ -204,6 +223,7 @@
         <value xml:lang="fr">Nom d'exemple</value>
         <value xml:lang="it">Nome Esempio</value>
         <value xml:lang="ja">サンプル名称</value>
+        <value xml:lang="ko">샘플명</value>
         <value xml:lang="ro">Nume Exemplu</value>
         <value xml:lang="th">ชื่อตัวอย่าง</value>
         <value xml:lang="zh">样例名称</value>
@@ -214,6 +234,7 @@
         <value xml:lang="fr">Exemple de taille</value>
         <value xml:lang="it">Esempio Taglia</value>
         <value xml:lang="ja">サンプルサイズ</value>
+        <value xml:lang="ko">샘플 크기</value>
         <value xml:lang="ro">Marime-size Exemplu</value>
         <value xml:lang="th">ขนาดตัวอย่าง</value>
         <value xml:lang="zh">样例尺寸</value>
@@ -224,6 +245,7 @@
         <value xml:lang="fr">Réf. de type d'exemple</value>
         <value xml:lang="it">Tipo esempio</value>
         <value xml:lang="ja">サンプル種類ID</value>
+        <value xml:lang="ko">샘플 유형 ID</value>
         <value xml:lang="th">รหัสประเภทตัวอย่าง</value>
         <value xml:lang="zh">样例类型标识</value>
         <value xml:lang="zh-TW">範例類型識別</value>
@@ -233,6 +255,7 @@
         <value xml:lang="fr">Longue description</value>
         <value xml:lang="it">Descrizione Lunga</value>
         <value xml:lang="ja">詳細</value>
+        <value xml:lang="ko">상세 설명</value>
         <value xml:lang="ro">Descriere Lunga</value>
         <value xml:lang="th">รายละเอียด</value>
         <value xml:lang="zh">详细描述</value>

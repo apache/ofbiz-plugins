@@ -25,6 +25,7 @@
         <value xml:lang="fr">Application de maintenance des biens</value>
         <value xml:lang="it">Applicazione manutenzione cespiti</value>
         <value xml:lang="ja">資産管理業務</value>
+        <value xml:lang="ko">자산 유지보수 애플리케이션</value>
         <value xml:lang="th">บำรุงรักษาโปรแกรม</value>
         <value xml:lang="vi">Ứng dụng Quản lý Tài sản</value>
         <value xml:lang="zh">资产维护应用程序</value>
@@ -36,6 +37,7 @@
         <value xml:lang="fr">OFBiz : maintenance des biens</value>
         <value xml:lang="it">OFBiz: Manutenzione cespiti</value>
         <value xml:lang="ja">OFBiz: 資産管理</value>
+        <value xml:lang="ko">OFBiz: 자산 유지보수</value>
         <value xml:lang="th">OFBiz: การบำรุงรักษา</value>
         <value xml:lang="vi">OFBiz: Quản lý tài sản</value>
         <value xml:lang="zh">OFBiz：资产维护</value>
@@ -46,6 +48,7 @@
         <value xml:lang="fr">Service de maintenance</value>
         <value xml:lang="it">Servizio manutenzione</value>
         <value xml:lang="ja">メンテナンス部門</value>
+        <value xml:lang="ko">유지보수 부서</value>
         <value xml:lang="th">แผนกการดูแลรักษา</value>
         <value xml:lang="vi">Phòng Quản lý tài sản</value>
         <value xml:lang="zh">维护部门</value>
@@ -56,6 +59,7 @@
         <value xml:lang="fr">"La réf. de piéce ${productId} fournie n'est pas valable, SVP recommencez"</value>
         <value xml:lang="it">"Il Codice parte ${productId} fornito non è valido. Per favore controllare e riprovare"</value>
         <value xml:lang="ja">"部品Id ${productId} は正しくありません。確認して再度実行してください"</value>
+        <value xml:lang="ko">"입력한 부품 ID ${productId}가 올바르지 않습니다. 확인 후 다시 시도하십시오."</value>
         <value xml:lang="th">รหัสส่วน ${productId} ใช้ไม่ได้ กรุณาตรวจสอบและลองอีกครั้ง</value>
         <value xml:lang="vi">"Tài sản Id ${productId} không hợp lệ, bạn hãy kiểm tra và thử lại"</value>
         <value xml:lang="zh">"提供的零部件标识${productId}无效，请检查重试"</value>
@@ -66,6 +70,7 @@
         <value xml:lang="fr">Pièces</value>
         <value xml:lang="it">Parti</value>
         <value xml:lang="ja">部品</value>
+        <value xml:lang="ko">부품</value>
         <value xml:lang="th">ส่วนหนึ่ง</value>
         <value xml:lang="vi">Tài sản</value>
         <value xml:lang="zh">零部件</value>
@@ -76,6 +81,7 @@
         <value xml:lang="fr">"Le niveau de stock disponible pour ${productId} est ${quantity"</value>
         <value xml:lang="it">"La quantità disponibile a magazzino per ${productId} è ${quantity}"</value>
         <value xml:lang="ja">"${productId} の有効な在庫レベルは ${quantity} です"</value>
+        <value xml:lang="ko">"${productId}의 가용 재고 수량은 ${quantity}입니다."</value>
         <value xml:lang="th">รดับสินค้าคงเหลือของ ${productId} คือ ${quantity}</value>
         <value xml:lang="vi">"Mức độ sẵn có trong kho của Sản phẩm ${productId} với số lượng là ${quantity}"</value>
         <value xml:lang="zh">"${productId}的有效的库存级别是${quantity}"</value>
@@ -87,6 +93,7 @@
         <value xml:lang="fr">Application de maintenance des biens</value>
         <value xml:lang="it">Manutenzione cespiti</value>
         <value xml:lang="ja">資産管理</value>
+        <value xml:lang="ko">자산 유지보수</value>
         <value xml:lang="th">บำรุงรักษาโปรแกรม</value>
         <value xml:lang="vi">Quản lý Tài sản</value>
         <value xml:lang="zh">资产维护应用程序</value>
@@ -97,6 +104,7 @@
         <value xml:lang="fr">"Tâche parente"</value>
         <value xml:lang="it">Impegno di lavoro padre</value>
         <value xml:lang="ja">上位(親)の作業成果</value>
+        <value xml:lang="ko">상위 작업</value>
         <value xml:lang="vi">Lượng giá nguồn lực cấp trên</value>
         <value xml:lang="zh">上级人工服务</value>
         <value xml:lang="zh-TW">上級工作投入</value>
@@ -106,6 +114,7 @@
         <value xml:lang="fr">Réf. de la pièce</value>
         <value xml:lang="it">Codice parte</value>
         <value xml:lang="ja">部品ID</value>
+        <value xml:lang="ko">부품 ID</value>
         <value xml:lang="vi">Id Tài sản</value>
         <value xml:lang="zh">零部件标识</value>
         <value xml:lang="zh-TW">零部件識別</value>
@@ -114,6 +123,7 @@
         <value xml:lang="en">Problem in calling service issueInventoryItemToFixedAssetMaint</value>
         <value xml:lang="it">Problema durante la chiamata al servizio issueInventoryItemToFixedAssetMaint</value>
         <value xml:lang="ja">issueInventoryItemToFixedAssetMaintサービスの呼び出し時エラー</value>
+        <value xml:lang="ko">서비스 issueInventoryItemToFixedAssetMaint 호출 중 오류</value>
         <value xml:lang="vi">Lỗi khi thực hiện dịch vụ issueInventoryItemToFixedAssetMaint</value>
         <value xml:lang="zh">调用发送库存明细到固定资产维护（issueInventoryItemToFixedAssetMaint）服务时出错</value>
         <value xml:lang="zh-TW">呼叫發送庫存細項到固定資產維護(issueInventoryItemToFixedAssetMaint)服務時出錯</value>
@@ -122,6 +132,7 @@
         <value xml:lang="en">Problem in getting Inventory level for </value>
         <value xml:lang="it">Problema ad ottenere il livello di inventario per </value>
         <value xml:lang="ja">在庫レベルの取得時にエラー: </value>
+        <value xml:lang="ko">재고 수량 조회 중 오류: </value>
         <value xml:lang="vi">Lỗi khi lấy Mức độ cung ứng (kho) của</value>
         <value xml:lang="zh">获取库存水平时出错： </value>
         <value xml:lang="zh-TW">獲取庫存水準時出錯: </value>
@@ -131,6 +142,7 @@
         <value xml:lang="fr">Maintenance</value>
         <value xml:lang="it">Manutenzione</value>
         <value xml:lang="ja">製品メンテナンス</value>
+        <value xml:lang="ko">품목 유지보수</value>
         <value xml:lang="vi">Quản trị Sản phẩm</value>
         <value xml:lang="zh">产品维护</value>
         <value xml:lang="zh-TW">產品維護</value>
@@ -140,6 +152,7 @@
         <value xml:lang="fr">Afficher l'erreur d'autorisation</value>
         <value xml:lang="it">Mostra errore di autorizzazione</value>
         <value xml:lang="ja">参照権限エラー</value>
+        <value xml:lang="ko">조회 권한 오류</value>
         <value xml:lang="th">แสดงข้อผิดพลาดในการอนุญาต</value>
         <value xml:lang="vi">Bạn chưa có quyền Xem</value>
         <value xml:lang="zh">浏览权限错误</value>
@@ -150,6 +163,7 @@
         <value xml:lang="fr">Ajouter une émission d'article</value>
         <value xml:lang="it">Aggiungi prelievo articolo</value>
         <value xml:lang="ja">アイテム発行追加</value>
+        <value xml:lang="ko">부품 출고 추가</value>
         <value xml:lang="th">เพิ่มรายการที่ออกมา</value>
         <value xml:lang="vi">Thêm hạng mục ban hành</value>
         <value xml:lang="zh">添加交付明细</value>
@@ -161,6 +175,7 @@
         <value xml:lang="fr">Chercher des maintenances</value>
         <value xml:lang="it">Ricerca manutenzioni</value>
         <value xml:lang="ja">メンテナンスを検索</value>
+        <value xml:lang="ko">유지보수 조회</value>
         <value xml:lang="th">ค้นหาการบำรุงรักษา</value>
         <value xml:lang="vi">Tìm Bảo trì</value>
         <value xml:lang="zh">查找维修保养</value>
@@ -171,6 +186,7 @@
         <value xml:lang="fr">Liste des pièces</value>
         <value xml:lang="it">Lista parti</value>
         <value xml:lang="ja">部品一覧</value>
+        <value xml:lang="ko">부품 목록</value>
         <value xml:lang="th">ส่วนหนึ่งของรายการ</value>
         <value xml:lang="vi">Danh sách Tài sản</value>
         <value xml:lang="zh">零部件列表</value>
