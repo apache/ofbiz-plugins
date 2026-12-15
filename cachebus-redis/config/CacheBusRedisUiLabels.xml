@@ -18,23 +18,23 @@ specific language governing permissions and limitations
 under the License.
 -->
 <resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
-    <property key="CacheBusApplication"><value xml:lang="en">Cache Bus</value></property>
-    <property key="CacheBusChannel"><value xml:lang="en">Channel</value></property>
-    <property key="CacheBusCluster"><value xml:lang="en">Cluster</value></property>
-    <property key="CacheBusCompanyName"><value xml:lang="en">OFBiz: Cache Bus</value></property>
-    <property key="CacheBusCompanySubtitle"><value xml:lang="en">Distributed cache invalidation</value></property>
-    <property key="CacheBusConnected"><value xml:lang="en">Connected</value></property>
-    <property key="CacheBusGaps"><value xml:lang="en">Gaps (full cache clears)</value></property>
-    <property key="CacheBusInstalled"><value xml:lang="en">Installed</value></property>
-    <property key="CacheBusLastMessage"><value xml:lang="en">Last message received</value></property>
-    <property key="CacheBusNever"><value xml:lang="en">never</value></property>
-    <property key="CacheBusNo"><value xml:lang="en">No</value></property>
-    <property key="CacheBusNotInstalled"><value xml:lang="en">No (the bus is not running on this server)</value></property>
-    <property key="CacheBusPublishFailures"><value xml:lang="en">Publish failures</value></property>
-    <property key="CacheBusPublished"><value xml:lang="en">Published</value></property>
-    <property key="CacheBusReceived"><value xml:lang="en">Received</value></property>
-    <property key="CacheBusReceivedBytes"><value xml:lang="en">Received bytes</value></property>
-    <property key="CacheBusStatus"><value xml:lang="en">Cache Bus Status</value></property>
-    <property key="CacheBusViewPermissionError"><value xml:lang="en">You do not have permission to view the cache bus status. OFBTOOLS_VIEW is required.</value></property>
-    <property key="CacheBusYes"><value xml:lang="en">Yes</value></property>
+    <property key="CacheBusApplication"><value xml:lang="en">Cache Bus</value><value xml:lang="ko">캐시 버스</value></property>
+    <property key="CacheBusChannel"><value xml:lang="en">Channel</value><value xml:lang="ko">채널</value></property>
+    <property key="CacheBusCluster"><value xml:lang="en">Cluster</value><value xml:lang="ko">클러스터</value></property>
+    <property key="CacheBusCompanyName"><value xml:lang="en">OFBiz: Cache Bus</value><value xml:lang="ko">OFBiz: 캐시 버스</value></property>
+    <property key="CacheBusCompanySubtitle"><value xml:lang="en">Distributed cache invalidation</value><value xml:lang="ko">분산 캐시 무효화</value></property>
+    <property key="CacheBusConnected"><value xml:lang="en">Connected</value><value xml:lang="ko">연결됨</value></property>
+    <property key="CacheBusGaps"><value xml:lang="en">Gaps (full cache clears)</value><value xml:lang="ko">갭(전체 캐시 초기화)</value></property>
+    <property key="CacheBusInstalled"><value xml:lang="en">Installed</value><value xml:lang="ko">설치됨</value></property>
+    <property key="CacheBusLastMessage"><value xml:lang="en">Last message received</value><value xml:lang="ko">마지막 수신 메시지</value></property>
+    <property key="CacheBusNever"><value xml:lang="en">never</value><value xml:lang="ko">없음</value></property>
+    <property key="CacheBusNo"><value xml:lang="en">No</value><value xml:lang="ko">아니오</value></property>
+    <property key="CacheBusNotInstalled"><value xml:lang="en">No (the bus is not running on this server)</value><value xml:lang="ko">아니오(이 서버에서 버스가 실행되고 있지 않음)</value></property>
+    <property key="CacheBusPublishFailures"><value xml:lang="en">Publish failures</value><value xml:lang="ko">발행 실패</value></property>
+    <property key="CacheBusPublished"><value xml:lang="en">Published</value><value xml:lang="ko">발행</value></property>
+    <property key="CacheBusReceived"><value xml:lang="en">Received</value><value xml:lang="ko">수신</value></property>
+    <property key="CacheBusReceivedBytes"><value xml:lang="en">Received bytes</value><value xml:lang="ko">수신 바이트</value></property>
+    <property key="CacheBusStatus"><value xml:lang="en">Cache Bus Status</value><value xml:lang="ko">캐시 버스 상태</value></property>
+    <property key="CacheBusViewPermissionError"><value xml:lang="en">You do not have permission to view the cache bus status. OFBTOOLS_VIEW is required.</value><value xml:lang="ko">캐시 버스 상태를 조회할 권한이 없습니다. OFBTOOLS_VIEW 권한이 필요합니다.</value></property>
+    <property key="CacheBusYes"><value xml:lang="en">Yes</value><value xml:lang="ko">예</value></property>
 </resource>
