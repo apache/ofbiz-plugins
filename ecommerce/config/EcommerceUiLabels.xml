@@ -23,6 +23,7 @@
         <value xml:lang="en">About Us</value>
         <value xml:lang="fr">A propos</value>
         <value xml:lang="ja">会社案内</value>
+        <value xml:lang="ko">회사 소개</value>
         <value xml:lang="nl">Over ons</value>
         <value xml:lang="pt-BR">Sobre</value>
         <value xml:lang="ro">Despre noi</value>
@@ -36,6 +37,7 @@
         <value xml:lang="fr">Information sur le compte</value>
         <value xml:lang="it">Informazioni utente</value>
         <value xml:lang="ja">アカウント情報</value>
+        <value xml:lang="ko">계정 정보</value>
         <value xml:lang="nl">Account informatie</value>
         <value xml:lang="pt-BR">Informações de sua conta</value>
         <value xml:lang="ro">Informații despre cont</value>
@@ -52,6 +54,7 @@
         <value xml:lang="hi-IN">आपका प्रवेश ख़ाता है:</value>
         <value xml:lang="it">Il tuo login è:</value>
         <value xml:lang="ja">アカウントログイン:</value>
+        <value xml:lang="ko">사용자 계정은:</value>
         <value xml:lang="nl">Uw gebruikersnaam is:</value>
         <value xml:lang="pt-BR">Seu nome de usuário é:</value>
         <value xml:lang="ro">Numele de utilizator este:</value>
@@ -71,6 +74,7 @@
         <value xml:lang="hi-IN">सक्रिय</value>
         <value xml:lang="it">Attivo</value>
         <value xml:lang="ja">有効</value>
+        <value xml:lang="ko">활성</value>
         <value xml:lang="nl">Actief</value>
         <value xml:lang="pt-BR">Ativo</value>
         <value xml:lang="ro">Activ</value>
@@ -91,6 +95,7 @@
         <value xml:lang="hi-IN">इस पूरी सूची को टोकरी में डालें</value>
         <value xml:lang="it">Aggiungi questa lista e le liste figlie al Carrello</value>
         <value xml:lang="ja">買い物かごにこの一覧と下位(子)の一覧を追加</value>
+        <value xml:lang="ko">장바구니에 이 목록 및 하위 목록 추가</value>
         <value xml:lang="nl">Voeg deze (sub)lijsten toe aan de winkelwagen</value>
         <value xml:lang="pt-BR">Adicionar esta lista e suas sublistas ao carrinho</value>
         <value xml:lang="pt-PT">Adicionar Esta Lista E Sua(s) Derivada(s) Ao Cesto</value>
@@ -108,6 +113,7 @@
         <value xml:lang="fr">Adresses additionelles</value>
         <value xml:lang="it">Indirizzi aggiuntivi</value>
         <value xml:lang="ja">追加の住所</value>
+        <value xml:lang="ko">추가 주소</value>
         <value xml:lang="nl">Overige adressen</value>
         <value xml:lang="pt-BR">Endereços adicionais</value>
         <value xml:lang="ro">Adrese suplimentare</value>
@@ -126,6 +132,7 @@
         <value xml:lang="hi-IN">सूची को टोकरी में डालें</value>
         <value xml:lang="it">Aggiungi la lista al carrello</value>
         <value xml:lang="ja">買い物かごに一覧を追加</value>
+        <value xml:lang="ko">장바구니에 목록 추가</value>
         <value xml:lang="nl">Voeg deze lijst toe aan de winkelwagen</value>
         <value xml:lang="pt-BR">Adicionar lista ao carrinho</value>
         <value xml:lang="pt-PT">Adicionar Lista Ao Cesto</value>
@@ -143,6 +150,7 @@
         <value xml:lang="fr">Ajouter une nouvelle adresse</value>
         <value xml:lang="it">Aggiungi nuovo indirizzo</value>
         <value xml:lang="ja">新規住所を追加</value>
+        <value xml:lang="ko">신규 주소 추가</value>
         <value xml:lang="nl">Toevoegen nieuw adres</value>
         <value xml:lang="pt-BR">Adicionar novo endereço</value>
         <value xml:lang="ro">Adaugă o nouă adresă</value>
@@ -158,6 +166,7 @@
         <value xml:lang="hi-IN">नयी डिजीटल फल जोडें</value>
         <value xml:lang="it">Aggiungi nuovo prodotto digitale</value>
         <value xml:lang="ja">新規ソフトウェア製品を追加</value>
+        <value xml:lang="ko">신규 디지털 상품 추가</value>
         <value xml:lang="nl">Toevoegen nieuw digitaal product</value>
         <value xml:lang="pt-BR">Adicionar novo produto digital</value>
         <value xml:lang="ro">Adaugă Produs Digital</value>
@@ -176,6 +185,7 @@
         <value xml:lang="hi-IN">उत्तर जोडें</value>
         <value xml:lang="it">Aggiungi risposte per</value>
         <value xml:lang="ja">回答を追加</value>
+        <value xml:lang="ko">응답 추가</value>
         <value xml:lang="nl">Toevoegen antwoord aan</value>
         <value xml:lang="pt-BR">Adicionar resposta para</value>
         <value xml:lang="ro">Adaugă răspuns pentru</value>
@@ -192,6 +202,7 @@
         <value xml:lang="fr">Carnet d'adresses</value>
         <value xml:lang="it">Indirizzario</value>
         <value xml:lang="ja">住所録</value>
+        <value xml:lang="ko">주소록</value>
         <value xml:lang="nl">Adresboek</value>
         <value xml:lang="pt-BR">Caderno de endereços</value>
         <value xml:lang="ro">Agendă de adrese</value>
@@ -209,6 +220,7 @@
         <value xml:lang="hi-IN">सही निशान वाले को सूची में जोड़ें</value>
         <value xml:lang="it">Aggiungi la selezione alla lista</value>
         <value xml:lang="ja">一覧に選択を追加</value>
+        <value xml:lang="ko">목록에 선택 항목 추가</value>
         <value xml:lang="nl">Voeg geselecteerde toe aan de lijst</value>
         <value xml:lang="pt-BR">Adicionar selecionados à lista</value>
         <value xml:lang="pt-PT">Adicionar Seleccionado À Lista</value>
@@ -224,6 +236,7 @@
         <value xml:lang="en">Add Tags</value>
         <value xml:lang="fr">Ajouter une étiquette</value>
         <value xml:lang="ja">タグを追加</value>
+        <value xml:lang="ko">태그 추가</value>
         <value xml:lang="nl">Tag toevoegen</value>
         <value xml:lang="ro">Adăugați etichete</value>
         <value xml:lang="vi">Thêm đánh dấu</value>
@@ -235,6 +248,7 @@
         <value xml:lang="en">Use spaces to separate tags. Use single quotes(') for phrases.</value>
         <value xml:lang="fr">Utiliser un espace pour séparer les étiquettes et des apostrophes pour les phrases.</value>
         <value xml:lang="ja">タグの区切りはスペースを使用してください。フレーズにはシングルクォート(')を使用してください。</value>
+        <value xml:lang="ko">태그는 공백으로 구분하십시오. 구문에는 작은따옴표(')를 사용하십시오.</value>
         <value xml:lang="nl">Meerder tags met spatie scheiden.</value>
         <value xml:lang="ro">Folosiți spații pentru a separa etichetele. Folosiți ghilimele simple(') pentru fraze.</value>
         <value xml:lang="vi">Dùng phím cách (space) để ngăn cách các Tag, sử dụng dấu nháy đơn (') cho các từ.</value>
@@ -246,6 +260,7 @@
         <value xml:lang="en">Add your tags</value>
         <value xml:lang="fr">Ajouter vos étiquettes</value>
         <value xml:lang="ja">あなたのタグを追加</value>
+        <value xml:lang="ko">태그 추가</value>
         <value xml:lang="nl">Voeg tag toe</value>
         <value xml:lang="ro">Adăugați etichetele dvs</value>
         <value xml:lang="vi">Thêm vào đánh dấu của bạn</value>
@@ -262,6 +277,7 @@
         <value xml:lang="hi-IN">समझौता</value>
         <value xml:lang="it">Aggiustamento</value>
         <value xml:lang="ja">調整</value>
+        <value xml:lang="ko">조정</value>
         <value xml:lang="nl">Aanpassing</value>
         <value xml:lang="pt-BR">Ajuste</value>
         <value xml:lang="pt-PT">Ajuste</value>
@@ -282,6 +298,7 @@
         <value xml:lang="hi-IN">समझौतें</value>
         <value xml:lang="it">Aggiustamenti</value>
         <value xml:lang="ja">調整</value>
+        <value xml:lang="ko">조정</value>
         <value xml:lang="nl">Correcties</value>
         <value xml:lang="pt-BR">Ajustes</value>
         <value xml:lang="pt-PT">Ajustes</value>
@@ -296,6 +313,7 @@
         <value xml:lang="en">Affiliate record successfully created.</value>
         <value xml:lang="it">Record affiliato creato con successo.</value>
         <value xml:lang="ja">アフェリエイトレコードが正しく作成されました。</value>
+        <value xml:lang="ko">제휴사 레코드가 성공적으로 생성되었습니다.</value>
         <value xml:lang="nl">Affiliatie aangemaakt</value>
         <value xml:lang="ro">Înregistrarea afiliatului a fost realizată cu succes.</value>
         <value xml:lang="vi">Bản đăng ký hội viên được tạo thành công.</value>
@@ -313,6 +331,7 @@
         <value xml:lang="hi-IN">हमेशा टोकरी देखें सामान जोडने के बाद</value>
         <value xml:lang="it">Visualizza sempre il carrello dopo aver aggiunto una riga</value>
         <value xml:lang="ja">アイテムを追加した後にいつも買い物かごを表示</value>
+        <value xml:lang="ko">상품 추가 후 항상 장바구니 보기</value>
         <value xml:lang="nl">Bekijk de winkelwagen altijd na het toevoegen</value>
         <value xml:lang="pt-BR">Sempre exibir carrinho após adicionar um item</value>
         <value xml:lang="ro">Vezi cosul după ce ai adaugat un articol</value>
@@ -331,6 +350,7 @@
         <value xml:lang="hi-IN">सामान की जानकारी</value>
         <value xml:lang="it">Articolo</value>
         <value xml:lang="ja">記事情報</value>
+        <value xml:lang="ko">게시글 정보</value>
         <value xml:lang="nl">Artikelinformatie</value>
         <value xml:lang="pt-BR">Informação do artigo</value>
         <value xml:lang="ro">Informații Articol</value>
@@ -344,6 +364,7 @@
         <value xml:lang="en">Available:</value>
         <value xml:lang="fr">Disponible :</value>
         <value xml:lang="ja">有効</value>
+        <value xml:lang="ko">사용 가능:</value>
         <value xml:lang="nl">Beschikbaar</value>
         <value xml:lang="ro">Disponibil:</value>
         <value xml:lang="vi">Có sẵn:</value>
@@ -357,6 +378,7 @@
         <value xml:lang="fr">Affecter les articles</value>
         <value xml:lang="it">Assegna articoli</value>
         <value xml:lang="ja">アイテムを割当</value>
+        <value xml:lang="ko">품목 할당</value>
         <value xml:lang="nl">Wijs items toe</value>
         <value xml:lang="pt-BR">Atribuir itens</value>
         <value xml:lang="ro">Atribuie Linii</value>
@@ -369,6 +391,7 @@
     <property key="EcommerceBestSelling">
         <value xml:lang="en">Best Selling</value>
         <value xml:lang="fr">Meilleures ventes</value>
+        <value xml:lang="ko">베스트셀러</value>
         <value xml:lang="nl">Bestverkopend</value>
     <value xml:lang="ro">Cel mai vândut</value>
     </property>
@@ -380,6 +403,7 @@
         <value xml:lang="hi-IN">आर्डर सम्मिमित करना न भूलें</value>
         <value xml:lang="it">Assicurati di specificare il tuo ordine n°</value>
         <value xml:lang="ja">注文Noを確認してください</value>
+        <value xml:lang="ko">주문 번호를 반드시 포함하십시오</value>
         <value xml:lang="nl">Vergeet niet het bestellingnummer op te geven</value>
         <value xml:lang="pt-BR">Certifique-se de incluir número de pedido</value>
         <value xml:lang="ro">Asigură-te că ai inclus numărul comenzii</value>
@@ -395,6 +419,7 @@
         <value xml:lang="fr">Ajouter une réponse : </value>
         <value xml:lang="it">Aggiungi una risposta:</value>
         <value xml:lang="ja">回答を追加</value>
+        <value xml:lang="ko">응답 추가:</value>
         <value xml:lang="nl">Toevoegen antwoord:</value>
         <value xml:lang="pt-BR">Adicionar uma resposta:</value>
         <value xml:lang="ro">Adăugați un răspuns:</value>
@@ -408,6 +433,7 @@
         <value xml:lang="fr">Vous devez être connecté(e) pour pouvoir ajouter une réponse : </value>
         <value xml:lang="it">Devi essere autenticato per aggiungere una risposta.</value>
         <value xml:lang="ja">回答の追加はログインしてください。</value>
+        <value xml:lang="ko">응답을 추가하려면 로그인해야 합니다.</value>
         <value xml:lang="nl">U moet ingelogd zijn om een antwoord toe te kunnen voegen.</value>
         <value xml:lang="pt-BR">Você deve registrar-se para adicionar uma resposta</value>
         <value xml:lang="ro">Trebuie să fii autentificat pentru a adăuga un răspuns.</value>
@@ -418,6 +444,7 @@
     <property key="EcommerceBlogAddCommentPermissionError">
         <value xml:lang="en">You do not have permission to add comment.</value>
         <value xml:lang="ja">コメントを追加する権限がありません。</value>
+        <value xml:lang="ko">댓글을 추가할 권한이 없습니다.</value>
         <value xml:lang="nl">Geen permissies om commentaar toe te voegen</value>
         <value xml:lang="ro">Nu aveți permisiunea de a adăuga un comentariu.</value>
         <value xml:lang="th">คุณไม่มีสิทธิ์ในการแสดงความคิดเห็น</value>
@@ -431,6 +458,7 @@
         <value xml:lang="fr">Ajouter un fil de discussion : </value>
         <value xml:lang="it">Aggiungi una discussione:</value>
         <value xml:lang="ja">スレッドを追加:</value>
+        <value xml:lang="ko">스레드 추가:</value>
         <value xml:lang="nl">Start een discussie:</value>
         <value xml:lang="pt-BR">Adicionar um tópico de discussão</value>
         <value xml:lang="ro">Adauga un subiect:</value>
@@ -444,6 +472,7 @@
         <value xml:lang="fr">Impossible de trouver le contenu du blog !</value>
         <value xml:lang="it">Non è possibile trovare il contenuto Blog!</value>
         <value xml:lang="ja">ブログのコンテンツが見つかりません!</value>
+        <value xml:lang="ko">블로그 콘텐츠를 찾을 수 없습니다!</value>
         <value xml:lang="nl">Kan blog content niet vinden!</value>
         <value xml:lang="pt-BR">Impossível encontrar conteúdo de blog!</value>
         <value xml:lang="ro">Nu se poate găsi conținutul blogului!</value>
@@ -457,6 +486,7 @@
         <value xml:lang="fr">Vous devez être connecté(e) pour pouvoir modifier les commentaires.</value>
         <value xml:lang="it">Devi essere autenticato per poter aggiornare un commento.</value>
         <value xml:lang="ja">コメントの編集はログインしてください。</value>
+        <value xml:lang="ko">댓글을 편집하려면 로그인해야 합니다.</value>
         <value xml:lang="nl">U moet ingelogd zijn om commentaren te wijzigen.</value>
         <value xml:lang="pt-BR">Você deve registrar-se para editar comentários</value>
         <value xml:lang="ro">Trebuie să fii autentificat pentru a edita comentariile.</value>
@@ -470,6 +500,7 @@
         <value xml:lang="fr">Message complet</value>
         <value xml:lang="it">Messaggio completo</value>
         <value xml:lang="ja">メッセージすべて</value>
+        <value xml:lang="ko">전체 메시지</value>
         <value xml:lang="nl">Volledig(e) bericht</value>
         <value xml:lang="pt-BR">Mensagem completa</value>
         <value xml:lang="ro">Mesaj complet</value>
@@ -483,6 +514,7 @@
         <value xml:lang="fr">Dernière réponse</value>
         <value xml:lang="it">Ultime risposte</value>
         <value xml:lang="ja">最新回答</value>
+        <value xml:lang="ko">최근 응답</value>
         <value xml:lang="nl">Laatste antwoorden</value>
         <value xml:lang="pt-BR">Últimas respostas</value>
         <value xml:lang="ro">Ultimele răspunsuri</value>
@@ -496,6 +528,7 @@
         <value xml:lang="fr">Arborescence de messages</value>
         <value xml:lang="it">Albero messaggi</value>
         <value xml:lang="ja">メッセージツリー</value>
+        <value xml:lang="ko">메시지 트리</value>
         <value xml:lang="nl">Berichten structuur</value>
         <value xml:lang="pt-BR">Árvore de mensagens</value>
         <value xml:lang="ro">Arborele de mesaje</value>
@@ -509,6 +542,7 @@
         <value xml:lang="fr">Vous devez être connecté(e) et entrain de visualiser un commentaire afinf de pouvoir envoyer les votres</value>
         <value xml:lang="it">Devi essere autenticato e visualizzare un record pubblicato per poter inviare un commento.</value>
         <value xml:lang="ja">コメントの投稿は、ログインして公開済みのレコードを表示してください。</value>
+        <value xml:lang="ko">댓글을 등록하려면 로그인한 상태에서 게시된 레코드를 보고 있어야 합니다.</value>
         <value xml:lang="nl">U moet ingelogd zijn en een bericht bekijken om commentaar te kunnen plaatsten.</value>
         <value xml:lang="pt-BR">Você deve registrar-se e estar visualizando um item publicado para poder fazer comentários.</value>
         <value xml:lang="ro">Trebuie să fiți autentificat și să vizualizați o înregistrare publicată pentru a posta comentarii.</value>
@@ -522,6 +556,7 @@
         <value xml:lang="fr">Envoyé le </value>
         <value xml:lang="it">Inviato il</value>
         <value xml:lang="ja">投稿</value>
+        <value xml:lang="ko">게시일</value>
         <value xml:lang="nl">Geplaatst op</value>
         <value xml:lang="pt-BR">Enviado em</value>
         <value xml:lang="ro">Postat pe</value>
@@ -535,6 +570,7 @@
         <value xml:lang="fr">Voir l'article du blog</value>
         <value xml:lang="it">Mostra articolo blog</value>
         <value xml:lang="ja">ブログ記事の表示</value>
+        <value xml:lang="ko">블로그 게시글 보기</value>
         <value xml:lang="nl">Bekijk blog artikel</value>
         <value xml:lang="pt-BR">Ver artigo do blog</value>
         <value xml:lang="ro">Vezi articolul de blog</value>
@@ -547,6 +583,7 @@
         <value xml:lang="fr">Vérifier le code captcha, il est absent ou erroné</value>
         <value xml:lang="it">Verifica il codice captcha, è mancante o errato</value>
         <value xml:lang="ja">確認コードキャプチャが正しくありません</value>
+        <value xml:lang="ko">확인 코드 CAPTCHA가 없거나 올바르지 않습니다.</value>
         <value xml:lang="th">รหัสตัวเลขที่ท่านกรอกมีข้อผิดพลาด</value>
         <value xml:lang="vi">Mã ảnh xác nhận bị thiếu hoặc bị sai</value>
         <value xml:lang="zh">缺少验证码或验证码错误</value>
@@ -563,6 +600,7 @@
         <value xml:lang="hi-IN">टोकरी में है</value>
         <value xml:lang="it">Il carrello contiene</value>
         <value xml:lang="ja">買い物かごには</value>
+        <value xml:lang="ko">장바구니에는</value>
         <value xml:lang="nl">Winkelwagen heeft</value>
         <value xml:lang="pt-BR">Carrinho tem</value>
         <value xml:lang="pt-PT">O Cesto contém</value>
@@ -584,6 +622,7 @@
         <value xml:lang="hi-IN">टोकरी कुल</value>
         <value xml:lang="it">Totale carrello</value>
         <value xml:lang="ja">買い物かご合計</value>
+        <value xml:lang="ko">장바구니 합계</value>
         <value xml:lang="nl">Winkelwagen totaal</value>
         <value xml:lang="pt-BR">Total do carrinho</value>
         <value xml:lang="pt-PT">Total no Cesto</value>
@@ -604,6 +643,7 @@
         <value xml:lang="hi-IN">भुगतान जानकारी बदलें</value>
         <value xml:lang="it">Cambio informazioni pagamento</value>
         <value xml:lang="ja">支払情報を変更</value>
+        <value xml:lang="ko">결제 정보 변경</value>
         <value xml:lang="nl">Aanpassen betaalinformatie</value>
         <value xml:lang="pt-BR">Alterar dados de pagamento</value>
         <value xml:lang="ro">Modifică Informații Plată</value>
@@ -624,6 +664,7 @@
         <value xml:lang="hi-IN">माल भेजने का पता बदलें</value>
         <value xml:lang="it">Cambio indirizzo spedizione</value>
         <value xml:lang="ja">発送先住所を変更</value>
+        <value xml:lang="ko">배송지 주소 변경</value>
         <value xml:lang="nl">Aanpassen verzendadres</value>
         <value xml:lang="pt-BR">Alterar endereço para envio</value>
         <value xml:lang="ro">Modifică Adresă Livrare</value>
@@ -640,6 +681,7 @@
         <value xml:lang="fr">Changez les options d'expédition</value>
         <value xml:lang="it">Cambio opzioni spedizione</value>
         <value xml:lang="ja">発送オプションを変更</value>
+        <value xml:lang="ko">배송 옵션 변경</value>
         <value xml:lang="nl">Aanpassen verzendopties</value>
         <value xml:lang="pt-BR">Alterar opções de envio</value>
         <value xml:lang="ro">Modifică Opțiuni Livrare</value>
@@ -657,6 +699,7 @@
         <value xml:lang="hi-IN">टोकरी शेष जांच करें</value>
         <value xml:lang="it">Controlla il saldo</value>
         <value xml:lang="ja">残高確認</value>
+        <value xml:lang="ko">잔액 확인</value>
         <value xml:lang="nl">Bekijk saldo</value>
         <value xml:lang="pt-BR">Verificar saldo</value>
         <value xml:lang="ro">Verifică Soldul</value>
@@ -675,6 +718,7 @@
         <value xml:lang="fr">Prix total de la liste associée</value>
         <value xml:lang="it">Prezzo totale della lista figlia</value>
         <value xml:lang="ja">下位(子)の一覧価格合計</value>
+        <value xml:lang="ko">하위 목록 총액</value>
         <value xml:lang="nl">Sublijst totaalprijs</value>
         <value xml:lang="pt-BR">Preço total da sublista</value>
         <value xml:lang="pt-PT">Preço Total Das Listas Derivadas</value>
@@ -694,6 +738,7 @@
         <value xml:lang="fr">Liste d'achats associée</value>
         <value xml:lang="it">Lista d'acquisto figlia</value>
         <value xml:lang="ja">下位(子)の買い物リスト</value>
+        <value xml:lang="ko">하위 쇼핑 목록</value>
         <value xml:lang="nl">Sub boodschappenlijst</value>
         <value xml:lang="pt-BR">Sublista de compras</value>
         <value xml:lang="pt-PT">Listas de Compras Derivadas</value>
@@ -711,6 +756,7 @@
         <value xml:lang="fr">Cliquez-ici pour modifier</value>
         <value xml:lang="it">Clicca qui per aggiornare</value>
         <value xml:lang="ja">編集はここをクリック</value>
+        <value xml:lang="ko">편집하려면 여기를 클릭</value>
         <value xml:lang="nl">Klik hier om te wijzgen</value>
         <value xml:lang="pt-BR">Clique aqui para alterar</value>
         <value xml:lang="ro">Click aici pentru a edita</value>
@@ -727,6 +773,7 @@
         <value xml:lang="hi-IN">समाप्त - धन्यवाद</value>
         <value xml:lang="it">Completato - Grazie!</value>
         <value xml:lang="ja">完了しました</value>
+        <value xml:lang="ko">완료</value>
         <value xml:lang="nl">Volledig ingevuld, bedankt!</value>
         <value xml:lang="pt-BR">Completado</value>
         <value xml:lang="ro">Completat</value>
@@ -745,6 +792,7 @@
         <value xml:lang="hi-IN">अंतर्वस्तु अंश</value>
         <value xml:lang="it">Contenuto per</value>
         <value xml:lang="ja">コンテンツ</value>
+        <value xml:lang="ko">대상 콘텐츠</value>
         <value xml:lang="nl">Content voor</value>
         <value xml:lang="pt-BR">Conteúdo para</value>
         <value xml:lang="ro">Conținut pentru</value>
@@ -763,6 +811,7 @@
         <value xml:lang="hi-IN">अंतर्वस्तु अंश जानकारी</value>
         <value xml:lang="it">Informazione sul contenuto</value>
         <value xml:lang="ja">コンテンツ情報</value>
+        <value xml:lang="ko">콘텐츠 정보</value>
         <value xml:lang="nl">Content informatie</value>
         <value xml:lang="pt-BR">Informações de conteúdo</value>
         <value xml:lang="ro">Informații Conținut</value>
@@ -781,6 +830,7 @@
         <value xml:lang="hi-IN">अंतर्वस्तु अंश नाम</value>
         <value xml:lang="it">Nome contenuto</value>
         <value xml:lang="ja">コンテンツ名称</value>
+        <value xml:lang="ko">콘텐츠명</value>
         <value xml:lang="nl">Content naam</value>
         <value xml:lang="pt-BR">Nome de conteúdo</value>
         <value xml:lang="ro">Nume Conținut</value>
@@ -800,6 +850,7 @@
         <value xml:lang="hi-IN">ख़रीदारी जारी</value>
         <value xml:lang="it">Continua acquisto</value>
         <value xml:lang="ja">買い物を続ける</value>
+        <value xml:lang="ko">쇼핑 계속하기</value>
         <value xml:lang="nl">Doorgaan met winkelen</value>
         <value xml:lang="pt-BR">Continuar comprando</value>
         <value xml:lang="pt-PT">Continuar as Compras</value>
@@ -817,6 +868,7 @@
         <value xml:lang="fr">Continuer (prochaine étape)</value>
         <value xml:lang="it">Continua al passo</value>
         <value xml:lang="ja">ステップを続ける</value>
+        <value xml:lang="ko">다음 단계 계속</value>
         <value xml:lang="nl">Doorgaan naar stap</value>
         <value xml:lang="pt-BR">Continuar (próxima etapa)</value>
         <value xml:lang="ro">Continuați cu pasul</value>
@@ -826,26 +878,31 @@
     </property>
     <property key="EcommerceCookieConsentTitle">
         <value xml:lang="en">This website uses cookies</value>
+        <value xml:lang="ko">이 웹사이트는 쿠키를 사용합니다</value>
         <value xml:lang="nl">Deze website gebruikt cookies</value>
     <value xml:lang="ro">Acest website folosește cookie-uri</value>
     </property>
     <property key="EcommerceCookieConsentMessage">
         <value xml:lang="en">We use cookies to provide our services. By using this website, you agree to this.</value>
+        <value xml:lang="ko">당사는 서비스 제공을 위해 쿠키를 사용합니다. 이 웹사이트를 사용하면 이에 동의하는 것으로 간주됩니다.</value>
         <value xml:lang="nl">Wij gebruiken cookies om onze diensten te leveren. Door gebruik te maken van deze webshop, gaat u hiermee accoord.</value>
     <value xml:lang="ro">Folosim cookie-uri pentru functionarea serviciilor noastre. Prin utilizarea acestui website, sunteți de acord cu acest lucru.</value>
     </property>
     <property key="EcommerceCookieConsentMoreLinkLabel">
         <value xml:lang="en">More</value>
+        <value xml:lang="ko">더보기</value>
         <value xml:lang="nl">Meer..</value>
     <value xml:lang="ro">Mai mult</value>
     </property>
     <property key="EcommerceCookieConsentAcceptButtonLabel">
         <value xml:lang="en">Accept</value>
+        <value xml:lang="ko">동의</value>
         <value xml:lang="nl">Accepteren</value>
     <value xml:lang="ro">Acceptă</value>
     </property>
     <property key="EcommerceCookieConsentAdvancedButtonLabel">
         <value xml:lang="en">Customize</value>
+        <value xml:lang="ko">사용자 지정</value>
         <value xml:lang="nl">Aanpassen</value>
     <value xml:lang="ro">Personalizați</value>
     </property>
@@ -858,6 +915,7 @@
         <value xml:lang="hi-IN">आंकड़े सहारा नम्बर</value>
         <value xml:lang="it">Codice risorsa dati</value>
         <value xml:lang="ja">データリソースID</value>
+        <value xml:lang="ko">데이터 리소스 ID</value>
         <value xml:lang="nl">Databron ID</value>
         <value xml:lang="pt-BR">ID de fonte de dados</value>
         <value xml:lang="ro">Id Resursă Date</value>
@@ -874,6 +932,7 @@
         <value xml:lang="fr">Adresses par défaut</value>
         <value xml:lang="it">Indirizzo di default</value>
         <value xml:lang="ja">通常の住所</value>
+        <value xml:lang="ko">기본 주소</value>
         <value xml:lang="nl">Standaard adres</value>
         <value xml:lang="pt-BR">Endereço principal</value>
         <value xml:lang="ro">Adrese implicite</value>
@@ -889,6 +948,7 @@
         <value xml:lang="fr">Méthode d'expédition par défaut</value>
         <value xml:lang="it">Metodo di spedizione di default</value>
         <value xml:lang="ja">通常の発送方法</value>
+        <value xml:lang="ko">기본 배송 방법</value>
         <value xml:lang="nl">Standaard verzendmethode</value>
         <value xml:lang="pt-BR">Método de envio padrão</value>
         <value xml:lang="ro">Metoda de Livrare implicită</value>
@@ -907,6 +967,7 @@
         <value xml:lang="hi-IN">स्थयी पता चुनें माल भेजने के लिए</value>
         <value xml:lang="it">Per favore seleziona il tuo indirizzo di spedizione predefinito; quindi seleziona il metodo di spedizione predefinito.</value>
         <value xml:lang="ja">通常使用する発送先住所を選択してください; その後通常使用する発送方法を選択してください。</value>
+        <value xml:lang="ko">기본 배송지 주소를 선택하십시오. 그런 다음 기본 배송 방법을 선택하십시오.</value>
         <value xml:lang="nl">Selecteer uw standaard verzendadres en daarna uw standaard verzendopties</value>
         <value xml:lang="pt-BR">Por favor selecione seu endereço de envio padrão; então selecione o seu método de envio padrão.</value>
         <value xml:lang="ro">Te rugăm să selectezi adresa de livrare implicită; apoi selectează o metodă de livrare implicită.</value>
@@ -924,6 +985,7 @@
         <value xml:lang="hi-IN">मेरे फाइल से जोड़ें</value>
         <value xml:lang="it">Aggiungi dai miei files</value>
         <value xml:lang="ja">ファイルからデータを追加</value>
+        <value xml:lang="ko">내 파일에서 디지털 추가</value>
         <value xml:lang="nl">Digitale toevoegen van mijn bestanden</value>
         <value xml:lang="pt-BR">Adição com fonte nos meus arquivos</value>
         <value xml:lang="ro">Adaugă Din Fișierele Mele</value>
@@ -941,6 +1003,7 @@
         <value xml:lang="hi-IN">नया डिजीटल सामान</value>
         <value xml:lang="it">Nuovo prodotto digitale</value>
         <value xml:lang="ja">新規ソフトウェア製品</value>
+        <value xml:lang="ko">디지털 신규 상품</value>
         <value xml:lang="nl">Nieuw digitaal product</value>
         <value xml:lang="pt-BR">Novo produto digital</value>
         <value xml:lang="ro">Produs Digital Nou</value>
@@ -958,6 +1021,7 @@
         <value xml:lang="hi-IN">डिजीटल सामान फाइल</value>
         <value xml:lang="it">Files prodotti digitali</value>
         <value xml:lang="ja">ソフトウェア製品ファイル</value>
+        <value xml:lang="ko">디지털 상품 파일</value>
         <value xml:lang="nl">Digitale product bestanden</value>
         <value xml:lang="pt-BR">Arquivos de produtos digitais</value>
         <value xml:lang="ro">Fișiere Produse Digitale</value>
@@ -975,6 +1039,7 @@
         <value xml:lang="hi-IN">डिजीटल सामान ख़रीदारी का इतिहास व दलाली</value>
         <value xml:lang="it">Storia delle provvigioni sugli acquisti di prodotti digitali</value>
         <value xml:lang="ja">ソフトウェア製品購入履歴委託</value>
+        <value xml:lang="ko">디지털 상품 구매 이력 수수료</value>
         <value xml:lang="nl">Commissie geschiedenis voor digitale producten</value>
         <value xml:lang="pt-BR">Histórico de comissões por compras de produtos digitais</value>
         <value xml:lang="ro">Istoricul comisionului pentru achizițiile de produse digitale</value>
@@ -993,6 +1058,7 @@
         <value xml:lang="hi-IN">अंकीय फल अपलोड</value>
         <value xml:lang="it">Upload prodotto digitale</value>
         <value xml:lang="ja">ソフトウェア製品アップロード</value>
+        <value xml:lang="ko">디지털 상품 업로드</value>
         <value xml:lang="nl">Uploaden digitale producten</value>
         <value xml:lang="pt-BR">Upload de produto digital</value>
         <value xml:lang="ro">Încarcă Produs Digital</value>
@@ -1011,6 +1077,7 @@
         <value xml:lang="hi-IN">प्राप्त योग्य फाइलें नहीं मिली</value>
         <value xml:lang="it">Nessun file trovato</value>
         <value xml:lang="ja">ダウンロード対象はありません</value>
+        <value xml:lang="ko">다운로드 대상 없음</value>
         <value xml:lang="nl">Download niet gevonden</value>
         <value xml:lang="pt-BR">Arquivo não encontrado</value>
         <value xml:lang="ro">Niciun fișier găsit</value>
@@ -1029,6 +1096,7 @@
         <value xml:lang="hi-IN">प्राप्त योग्य फाइलें उपस्थित</value>
         <value xml:lang="it">File disponibili per il download</value>
         <value xml:lang="ja">ダウンロード可能タイトル</value>
+        <value xml:lang="ko">다운로드 가능 제목 </value>
         <value xml:lang="nl">Download beschikbare titel</value>
         <value xml:lang="pt-BR">Baixar os arquivos disponíveis</value>
         <value xml:lang="ro">Fișiere disponibile pentru descărcare</value>
@@ -1045,6 +1113,7 @@
         <value xml:lang="fr">Modifier le profil</value>
         <value xml:lang="it">Aggiorna profilo</value>
         <value xml:lang="ja">プロファイルを編集</value>
+        <value xml:lang="ko">프로필 편집</value>
         <value xml:lang="nl">Wijzigen profiel</value>
         <value xml:lang="pt-BR">Editar perfil</value>
         <value xml:lang="ro">Editați profilul</value>
@@ -1058,6 +1127,7 @@
         <value xml:lang="fr">Modifier ce commentaire</value>
         <value xml:lang="it">Aggiorna questo commento</value>
         <value xml:lang="ja">このコメントを編集</value>
+        <value xml:lang="ko">이 댓글 편집</value>
         <value xml:lang="nl">Wijzig dit commentaar</value>
         <value xml:lang="pt-BR">Editar este comentário</value>
         <value xml:lang="ro">Editează acest comentariu</value>
@@ -1067,9 +1137,11 @@
     </property>
     <property key="EcommerceEmailAddressVerification">
         <value xml:lang="en">Email Address Verification</value>
+        <value xml:lang="ko">이메일 주소 확인</value>
     </property>
     <property key="EcommerceEmailNotVerified">
         <value xml:lang="en">Not verified</value>
+        <value xml:lang="ko">미확인</value>
     </property>
     <property key="EcommerceEmptyBody">
         <value xml:lang="da">Tekst ikke udfyldt</value>
@@ -1080,6 +1152,7 @@
         <value xml:lang="hi-IN">ख़ाली शरीर</value>
         <value xml:lang="it">Corpo messaggio vuoto</value>
         <value xml:lang="ja">何も入っていない本文</value>
+        <value xml:lang="ko">본문 없음</value>
         <value xml:lang="nl">Geen inhoud</value>
         <value xml:lang="pt-BR">Conteúdo vazio</value>
         <value xml:lang="ro">Conținut Gol</value>
@@ -1100,6 +1173,7 @@
         <value xml:lang="hi-IN">ख़ाली टोकरी</value>
         <value xml:lang="it">Svuota</value>
         <value xml:lang="ja">何も入っていない買い物かご</value>
+        <value xml:lang="ko">빈 장바구니</value>
         <value xml:lang="nl">Leeg winkelwagen</value>
         <value xml:lang="pt-BR">Carrinho vazio</value>
         <value xml:lang="pt-PT">Cesto Vazio</value>
@@ -1117,6 +1191,7 @@
         <value xml:lang="fr">Saisissez votre code de promotion</value>
         <value xml:lang="it">Inserire codice promozione</value>
         <value xml:lang="ja">プロモーションコードを入力</value>
+        <value xml:lang="ko">프로모션 코드 입력</value>
         <value xml:lang="nl">Opgeven promotiecode</value>
         <value xml:lang="pt-BR">Escreva o código promocional</value>
         <value xml:lang="ro">Introdu codul promoțional</value>
@@ -1133,6 +1208,7 @@
         <value xml:lang="hi-IN">पूछताछ प्राचल दें</value>
         <value xml:lang="it">Inserisci i parametri di ricerca</value>
         <value xml:lang="ja">照会パラメータを入力</value>
+        <value xml:lang="ko">조회 매개변수 입력</value>
         <value xml:lang="nl">Vul zoekwoorden in</value>
         <value xml:lang="pt-BR">Entre com os parâmetros para busca</value>
         <value xml:lang="ro">Introdu parametrii de căutare</value>
@@ -1151,6 +1227,7 @@
         <value xml:lang="hi-IN">अगला आर्डर तिथी</value>
         <value xml:lang="it">Data stimata del prossimo ordine</value>
         <value xml:lang="ja">次回注文予定日</value>
+        <value xml:lang="ko">다음 주문 예정일</value>
         <value xml:lang="nl">Geschatte datum voor the volgende bestelling</value>
         <value xml:lang="pt-BR">Estimativa para a data do próximo pedido</value>
         <value xml:lang="ro">Data estimată a următoarei comenzi</value>
@@ -1169,6 +1246,7 @@
         <value xml:lang="hi-IN">हर तीसरा</value>
         <value xml:lang="it">Ogni 3°</value>
         <value xml:lang="ja">毎月3日</value>
+        <value xml:lang="ko">매월 3일</value>
         <value xml:lang="nl">Elke derde</value>
         <value xml:lang="pt-BR">Cada 3</value>
         <value xml:lang="ro">La fiecare a 3-a</value>
@@ -1187,6 +1265,7 @@
         <value xml:lang="hi-IN">हर छठा</value>
         <value xml:lang="it">Ogni 6°</value>
         <value xml:lang="ja">毎月6日</value>
+        <value xml:lang="ko">매월 6일</value>
         <value xml:lang="nl">Elke zesde</value>
         <value xml:lang="pt-BR">Cada 6</value>
         <value xml:lang="ro">La fiecare a 6-a</value>
@@ -1205,6 +1284,7 @@
         <value xml:lang="hi-IN">हर नवां</value>
         <value xml:lang="it">Ogni 9°</value>
         <value xml:lang="ja">毎月9日</value>
+        <value xml:lang="ko">매월 9일</value>
         <value xml:lang="nl">Elke negende</value>
         <value xml:lang="pt-BR">Cada 9</value>
         <value xml:lang="ro">La fiecare a 9-a</value>
@@ -1223,6 +1303,7 @@
         <value xml:lang="hi-IN">हर</value>
         <value xml:lang="it">Ogni giorno</value>
         <value xml:lang="ja">毎日</value>
+        <value xml:lang="ko">매일</value>
         <value xml:lang="nl">Elke</value>
         <value xml:lang="pt-BR">Todos os dias</value>
         <value xml:lang="ro">În fiecare zi</value>
@@ -1241,6 +1322,7 @@
         <value xml:lang="hi-IN">हर दूसरे</value>
         <value xml:lang="it">Ogni altro</value>
         <value xml:lang="ja">隔日</value>
+        <value xml:lang="ko">격일</value>
         <value xml:lang="nl">Elke andere</value>
         <value xml:lang="pt-BR">Todos os outros</value>
         <value xml:lang="ro">Din două în două</value>
@@ -1259,6 +1341,7 @@
         <value xml:lang="hi-IN">बचा हुआ राशी</value>
         <value xml:lang="it">Importo esente</value>
         <value xml:lang="ja">税抜金額</value>
+        <value xml:lang="ko">면세 금액</value>
         <value xml:lang="nl">Uitgesloten hoeveelheid</value>
         <value xml:lang="pt-BR">Quantidade isenta</value>
         <value xml:lang="ro">Valoare Scutită</value>
@@ -1278,6 +1361,7 @@
         <value xml:lang="fr">Le saviez-vous ?</value>
         <value xml:lang="it">Sapevi che...?</value>
         <value xml:lang="ja">ご存知ですか?</value>
+        <value xml:lang="ko">알고 계셨나요?</value>
         <value xml:lang="nl">Wist u dat?</value>
         <value xml:lang="pt">Você Sabia?</value>
         <value xml:lang="pt-BR">Você sabia?</value>
@@ -1297,6 +1381,7 @@
         <value xml:lang="hi-IN">फाइल संचालक</value>
         <value xml:lang="it">Gestione file</value>
         <value xml:lang="ja">ファイル管理</value>
+        <value xml:lang="ko">파일 관리자</value>
         <value xml:lang="nl">Bestandsbeheerder</value>
         <value xml:lang="pt-BR">Gerenciador de arquivos</value>
         <value xml:lang="ro">Manager de fișiere</value>
@@ -1314,6 +1399,7 @@
         <value xml:lang="fr">suite à une demande, nous vous envoyons ce lien avec le message suivant : </value>
         <value xml:lang="it">come richiesto ti inviamo questo link con il seguente messaggio:</value>
         <value xml:lang="ja">が、あなたに次のメッセージのリンクを送信するようにリクエストしています:</value>
+        <value xml:lang="ko">다음 메시지와 함께 이 링크를 보내 달라고 요청했습니다:</value>
         <value xml:lang="nl">is aangevraagd dat we u deze link sturen met het bericht:</value>
         <value xml:lang="pt-BR">foi pedido que lhe enviássemos este link com a seguinte mensagem:</value>
         <value xml:lang="ro">ne-a solicitat să vă trimitem acest link cu următorul mesaj:</value>
@@ -1332,6 +1418,7 @@
         <value xml:lang="hi-IN">पिता लेख से</value>
         <value xml:lang="it">Dall'articolo padre</value>
         <value xml:lang="ja">上位(親)の記事から</value>
+        <value xml:lang="ko">상위 게시물에서</value>
         <value xml:lang="nl">Van het bovenliggende artikel</value>
         <value xml:lang="pt-BR">Do artigo superior</value>
         <value xml:lang="ro">De La Articolul Părinte</value>
@@ -1350,6 +1437,7 @@
         <value xml:lang="hi-IN">किस साइट से</value>
         <value xml:lang="it">Dal sito:</value>
         <value xml:lang="ja">サイト(元):</value>
+        <value xml:lang="ko">사이트에서:</value>
         <value xml:lang="nl">Van de website:</value>
         <value xml:lang="pt-BR">Do site:</value>
         <value xml:lang="ro">De la Site-ul:</value>
@@ -1368,6 +1456,7 @@
         <value xml:lang="hi-IN">उपहार कुल:</value>
         <value xml:lang="it">Importo omaggio:</value>
         <value xml:lang="ja">ギフト金額:</value>
+        <value xml:lang="ko">기프트 금액:</value>
         <value xml:lang="nl">Geschenk saldo:</value>
         <value xml:lang="pt-BR">Quantidade de presente</value>
         <value xml:lang="ro">Valoare cadou:</value>
@@ -1386,6 +1475,7 @@
         <value xml:lang="hi-IN">उपहार कार्ड के द्वरा</value>
         <value xml:lang="it">Carta omaggio da</value>
         <value xml:lang="ja">ギフトカード送り主</value>
+        <value xml:lang="ko">기프트 카드 발신자</value>
         <value xml:lang="nl">Geschenkkaart van</value>
         <value xml:lang="pt-BR">Cartão de presente de</value>
         <value xml:lang="ro">Card cadou de la</value>
@@ -1404,6 +1494,7 @@
         <value xml:lang="hi-IN">आपका नया शेष है:</value>
         <value xml:lang="it">Il nuovo saldo è:</value>
         <value xml:lang="ja">お買い上げ後の残高:</value>
+        <value xml:lang="ko">기프트 카드 신규 잔액</value>
         <value xml:lang="nl">Het nieuwe saldo is :</value>
         <value xml:lang="pt-BR">Novo saldo de cartão de presente:</value>
         <value xml:lang="ro">Card cadou sold nou</value>
@@ -1422,6 +1513,7 @@
         <value xml:lang="hi-IN">आपके आदेश को वापस करने के लिए चुना गया है</value>
         <value xml:lang="it">Il tuo ordine è stato rimborsato.</value>
         <value xml:lang="ja">注文は返金するように指定されています。</value>
+        <value xml:lang="ko">기프트 카드 환불됨</value>
         <value xml:lang="nl">Uw bestelling is gemarkeerd om terug te worden betaald.</value>
         <value xml:lang="pt-BR">Seu pedido foi marcado para ser reembolsado</value>
         <value xml:lang="ro">Card cadou rambursat</value>
@@ -1440,6 +1532,7 @@
         <value xml:lang="hi-IN">को लोड किया जा चुका है.</value>
         <value xml:lang="it">Carta regalo ricaricata.</value>
         <value xml:lang="ja">がチャージされました。</value>
+        <value xml:lang="ko">기프트 카드 재충전 완료</value>
         <value xml:lang="nl">is heropgewaardeerd</value>
         <value xml:lang="pt-BR">Cartão de presente recarregado</value>
         <value xml:lang="ro">Card cadou reîncărcat</value>
@@ -1458,6 +1551,7 @@
         <value xml:lang="hi-IN">उपहार कार्ड क्रिया असफल, जवाबी कोड है:</value>
         <value xml:lang="it">La ricarica della carta omaggio è fallita</value>
         <value xml:lang="ja">ギフトカードのチャージに失敗しました。レスポンスコード:</value>
+        <value xml:lang="ko">기프트 카드 재충전 실패</value>
         <value xml:lang="nl">Opwaarderen geschenkkaart mislukt</value>
         <value xml:lang="pt-BR">A recarga do cartão de presente falhou</value>
         <value xml:lang="ro">Reîncărcarea cardului cadou a eșuat</value>
@@ -1476,6 +1570,7 @@
         <value xml:lang="hi-IN">सारे सामान को पैक उपहार पैक कराऐं</value>
         <value xml:lang="it">Omaggio ingloba tutti gli articoli</value>
         <value xml:lang="ja">すべてのアイテムをギフト包装</value>
+        <value xml:lang="ko">전체 품목 선물 포장</value>
         <value xml:lang="nl">Geschenkverpakking voor alle items</value>
         <value xml:lang="pt-BR">Embrulhar todos os itens para presente</value>
         <value xml:lang="ro">Ambaleaza toate articolele ca si cadou</value>
@@ -1495,6 +1590,7 @@
         <value xml:lang="hi-IN">सुची पर जाऐं</value>
         <value xml:lang="it">Vai alla lista</value>
         <value xml:lang="ja">一覧に移動</value>
+        <value xml:lang="ko">목록으로 이동</value>
         <value xml:lang="nl">Ga naar de lijst</value>
         <value xml:lang="pt-BR">Ir para a lista</value>
         <value xml:lang="pt-PT">Ir à Lista</value>
@@ -1514,6 +1610,7 @@
         <value xml:lang="hi-IN">ज्यादा से कम</value>
         <value xml:lang="it">Dall'alto in basso</value>
         <value xml:lang="ja">高から低へ</value>
+        <value xml:lang="ko">높은 순</value>
         <value xml:lang="nl">Hoog tot laag</value>
         <value xml:lang="pt-BR">Do maior para o menor</value>
         <value xml:lang="ro">De Sus în Jos</value>
@@ -1532,6 +1629,7 @@
         <value xml:lang="hi-IN">तस्वीर</value>
         <value xml:lang="it">Immagine</value>
         <value xml:lang="ja">画像</value>
+        <value xml:lang="ko">이미지</value>
         <value xml:lang="nl">Plaatje</value>
         <value xml:lang="pt-BR">Imagem</value>
         <value xml:lang="ro">Imagine</value>
@@ -1550,6 +1648,7 @@
         <value xml:lang="hi-IN">तस्वीर जानकारी</value>
         <value xml:lang="it">Informazioni immagine</value>
         <value xml:lang="ja">画像情報</value>
+        <value xml:lang="ko">이미지 정보</value>
         <value xml:lang="nl">Informatie over het plaatje</value>
         <value xml:lang="pt-BR">Dados da imagem</value>
         <value xml:lang="ro">Informații Imagine</value>
@@ -1568,6 +1667,7 @@
         <value xml:lang="hi-IN">सामान्य है</value>
         <value xml:lang="it">E' predefinito</value>
         <value xml:lang="ja">通常使用</value>
+        <value xml:lang="ko">기본 여부</value>
         <value xml:lang="nl">Is standaard</value>
         <value xml:lang="pt-BR">É padrão</value>
         <value xml:lang="ro">Este implicit</value>
@@ -1587,6 +1687,7 @@
         <value xml:lang="hi-IN">ख़रीदीरी सूची से सामान, सूची पृष्ठ से सामान ठीक करें</value>
         <value xml:lang="it">Articoli da una lista di acquisto</value>
         <value xml:lang="ja">買い物リストからのアイテム</value>
+        <value xml:lang="ko">쇼핑 목록 품목</value>
         <value xml:lang="nl">Items van de boodschappenlijst</value>
         <value xml:lang="pt-BR">Itens da lista de compras</value>
         <value xml:lang="pt-PT">Itens de uma Lista de Compras; actualizar quantidades da lista na página</value>
@@ -1607,6 +1708,7 @@
         <value xml:lang="hi-IN">कुल सामान</value>
         <value xml:lang="it">Totale riga</value>
         <value xml:lang="ja">アイテム合計</value>
+        <value xml:lang="ko">품목 합계</value>
         <value xml:lang="nl">Item Totaal</value>
         <value xml:lang="pt-BR">Total</value>
         <value xml:lang="pt-PT">Total de Itens</value>
@@ -1620,6 +1722,7 @@
     <property key="EcommerceLanguage">
         <value xml:lang="en">Language</value>
         <value xml:lang="ja">言語</value>
+        <value xml:lang="ko">언어</value>
         <value xml:lang="nl">Taal</value>
         <value xml:lang="ro">Limbă</value>
         <value xml:lang="vi">Ngôn ngữ</value>
@@ -1636,6 +1739,7 @@
         <value xml:lang="hi-IN">पिछली सूचि</value>
         <value xml:lang="it">Ultime categorie</value>
         <value xml:lang="ja">最近表示したカテゴリ</value>
+        <value xml:lang="ko">최근 조회 분류</value>
         <value xml:lang="nl">Laatste categorieën</value>
         <value xml:lang="pt-BR">Últimas categorias</value>
         <value xml:lang="ro">Ultimele Categorii</value>
@@ -1655,6 +1759,7 @@
         <value xml:lang="hi-IN">अतिंम सामान</value>
         <value xml:lang="it">Ultimi prodotti</value>
         <value xml:lang="ja">最近表示した製品</value>
+        <value xml:lang="ko">최근 조회 상품</value>
         <value xml:lang="nl">Laatste producten</value>
         <value xml:lang="pt-BR">Últimos produtos</value>
         <value xml:lang="ro">Ultimele Produse</value>
@@ -1674,6 +1779,7 @@
         <value xml:lang="hi-IN">अतिंम देख़ा हुआ</value>
         <value xml:lang="it">Ultime visite</value>
         <value xml:lang="ja">最近表示</value>
+        <value xml:lang="ko">최근 조회</value>
         <value xml:lang="nl">Laatst gezien</value>
         <value xml:lang="pt-BR">Últimos visualizados</value>
         <value xml:lang="pt-PT">Último Visto</value>
@@ -1686,6 +1792,7 @@
     </property>
     <property key="EcommerceLayeredNavigation">
         <value xml:lang="en">Layered Navigation</value>
+        <value xml:lang="ko">계층형 탐색</value>
         <value xml:lang="nl">Gelaagde navigatie</value>
         <value xml:lang="ro">Navigare stratificată</value>
         <value xml:lang="zh">分层导航</value>
@@ -1699,6 +1806,7 @@
         <value xml:lang="hi-IN">दूरी</value>
         <value xml:lang="it">Lunghezza</value>
         <value xml:lang="ja">長さ</value>
+        <value xml:lang="ko">길이</value>
         <value xml:lang="nl">Lengte</value>
         <value xml:lang="pt-BR">Comprimento</value>
         <value xml:lang="ro">Lungime</value>
@@ -1712,6 +1820,7 @@
         <value xml:lang="en">Limit:</value>
         <value xml:lang="fr">Limite :</value>
         <value xml:lang="ja">制限:</value>
+        <value xml:lang="ko">제한:</value>
         <value xml:lang="nl">Limiet:</value>
         <value xml:lang="ro">Limită:</value>
         <value xml:lang="vi">Giới hạn:</value>
@@ -1726,6 +1835,7 @@
         <value xml:lang="hi-IN">कड़ी कार्ड</value>
         <value xml:lang="it">Link carte</value>
         <value xml:lang="ja">カードにリンク</value>
+        <value xml:lang="ko">카드 연결</value>
         <value xml:lang="nl">Kaarten linken</value>
         <value xml:lang="ro">Conectați cardurile</value>
         <value xml:lang="ru">Ссылка на карты</value>
@@ -1744,6 +1854,7 @@
         <value xml:lang="hi-IN">आपका नहीं है, कृपया दुबारा कोशिश किजीये</value>
         <value xml:lang="it">La lista non corrisponde a te, prego riprovare</value>
         <value xml:lang="ja">あなたが所有した一覧ではありません</value>
+        <value xml:lang="ko">본인 소유 목록 아님</value>
         <value xml:lang="nl">hoort niet bij u, probeer het opnieuw a.u.b.</value>
         <value xml:lang="pt-BR">Esta lista não lhe pertence, por favor tente novamente.</value>
         <value xml:lang="pt-PT">Não lhe pertence, por favor, tente outra vez</value>
@@ -1764,6 +1875,7 @@
         <value xml:lang="hi-IN">ख़रीदारी वस्तु सूची</value>
         <value xml:lang="it">Righe lista acquisto</value>
         <value xml:lang="ja">アイテム一覧</value>
+        <value xml:lang="ko">목록 항목</value>
         <value xml:lang="nl">Boodschappenlijst artikelen</value>
         <value xml:lang="pt-BR">Itens da Lista de compras</value>
         <value xml:lang="pt-PT">Itens da Lista de Compras</value>
@@ -1783,6 +1895,7 @@
         <value xml:lang="hi-IN">सूची वस्तु का कुल मूल्य</value>
         <value xml:lang="it">Prezzo totale della lista di articoli</value>
         <value xml:lang="ja">一覧のアイテム価格合計</value>
+        <value xml:lang="ko">목록 항목 총액</value>
         <value xml:lang="nl">De totale prijs van deze lijst</value>
         <value xml:lang="pt-BR">Preço total da lista de compras</value>
         <value xml:lang="pt-PT">Preço Total Desta Lista De Compras</value>
@@ -1803,6 +1916,7 @@
         <value xml:lang="hi-IN">सूची नाम</value>
         <value xml:lang="it">Nome lista</value>
         <value xml:lang="ja">一覧名称</value>
+        <value xml:lang="ko">목록명</value>
         <value xml:lang="nl">Lijstnaam</value>
         <value xml:lang="pt-BR">Nome da lista</value>
         <value xml:lang="pt-PT">Nome da Lista</value>
@@ -1822,6 +1936,7 @@
         <value xml:lang="hi-IN">नोट: जब आप हमसे जुङेगें तो आपको एक कोड व एक लिकं दिया जाएगा ई-मेल से, उस लिकं को इस्तमाल करके आप वही कोड दिजीये.</value>
         <value xml:lang="it">NOTA: Quando sottoscrivi una lista di contatto riceverai una email con un codice ed un link per la verifica della tua sottoscrizione. In alternativa al link puoi inserire il tuo codice di verifica qui.</value>
         <value xml:lang="ja">注意: メール連絡リストを申し込むと、承諾の確認および申し込み確認のリンク先がメールで届きます。リンクの代わりの方法として承諾の確認コードをここで入力することもできます。</value>
+        <value xml:lang="ko">참고: 이메일 연락처 목록을 구독하면 수신 동의 확인 코드와 구독 확인 링크가 포함된 이메일을 받게 됩니다. 링크 대신 수신 동의 확인 코드를 여기에 입력할 수도 있습니다.</value>
         <value xml:lang="nl">Attentie: Wanneer u zich abonneert op een nieuwsbrief ontvangt u een email met daarin een verificatie code en een link naar de pagina waar u deze code kunt ingeven ter controle. U kunt de verificatie code ook hier ingeven.</value>
         <value xml:lang="pt-BR">Atenção: quando você se inscrever em uma lista de contatos de emails você receberá um email com um link de verificação e um código. Alternativamente você pode digitar o código aqui.</value>
         <value xml:lang="ro">NOTĂ: Când vă abonați la o listă de e-mail, veți primi un e-mail cu un cod de verificare și un link pentru verificarea abonarii. Ca alternativă la link, puteți introduce codul de verificare aici.</value>
@@ -1837,6 +1952,7 @@
         <value xml:lang="fr">Emplacement</value>
         <value xml:lang="it">Luogo</value>
         <value xml:lang="ja">位置</value>
+        <value xml:lang="ko">위치</value>
         <value xml:lang="nl">Locatie</value>
         <value xml:lang="pt-BR">Local</value>
         <value xml:lang="ro">Locaţie</value>
@@ -1852,6 +1968,7 @@
         <value xml:lang="fr">(Vous devez être connecté pour écrire)</value>
         <value xml:lang="it">(Ti devi loggare per scrivere)</value>
         <value xml:lang="ja">(投稿はログインしてください)</value>
+        <value xml:lang="ko">(게시하려면 로그인해야 합니다)</value>
         <value xml:lang="nl">(U moet ingelogd zijn om een bericht toe te voegen)</value>
         <value xml:lang="pt-BR">(Você deve registrar-se para publicar algo)</value>
         <value xml:lang="ro">(Trebuie să fii logat ca să postezi)</value>
@@ -1870,6 +1987,7 @@
         <value xml:lang="hi-IN">अगर आपका पास कोड ख़ो गया है तो आप फिर से पा सकते हैं</value>
         <value xml:lang="it">Se hai perso la password, puoi richiederne una nuova in qualsiasi momento.</value>
         <value xml:lang="ja">パスワードを忘れた場合は、いつでも新しいパスワードがリクエスト可能です。</value>
+        <value xml:lang="ko">비밀번호를 분실한 경우 언제든지 새 비밀번호를 요청할 수 있습니다.</value>
         <value xml:lang="nl">Als u uw wachtwoord vergeet kunt u altijd een nieuw wachtwoord aanvragen.</value>
         <value xml:lang="pt-BR">Se você perder sua senha, você pode requisitar uma nova a qualquer momento</value>
         <value xml:lang="ro">Dacă nu îți mai amintești parola, poți oricând să ceri una nouă.</value>
@@ -1888,6 +2006,7 @@
         <value xml:lang="hi-IN">कम से ज्यादा</value>
         <value xml:lang="it">Dal basso in alto</value>
         <value xml:lang="ja">低から高へ</value>
+        <value xml:lang="ko">낮은 순</value>
         <value xml:lang="nl">Van laag tot hoog</value>
         <value xml:lang="pt-BR">Do menor para o maior</value>
         <value xml:lang="ro">De Jos în Sus</value>
@@ -1906,6 +2025,7 @@
         <value xml:lang="hi-IN">ईमानदारी अंक</value>
         <value xml:lang="it">Punti fedeltà</value>
         <value xml:lang="ja">ロイヤリティポイント</value>
+        <value xml:lang="ko">로열티 포인트</value>
         <value xml:lang="nl">Loyaliteitspunten</value>
         <value xml:lang="pt-BR">Pontos de fidelidade</value>
         <value xml:lang="ro">Puncte de Fidelitate</value>
@@ -1922,6 +2042,7 @@
         <value xml:lang="fr">Gérer les adresses</value>
         <value xml:lang="it">Gestione indirizzi</value>
         <value xml:lang="ja">住所の管理</value>
+        <value xml:lang="ko">주소 관리</value>
         <value xml:lang="nl">Adressen beheren</value>
         <value xml:lang="pt-BR">Gerenciar endereços</value>
         <value xml:lang="ro">Gestionați adresele</value>
@@ -1937,6 +2058,7 @@
         <value xml:lang="hi-IN">माफ किजीये, ऐसा जान पडता है कि आपने जो सामान नम्बर दिया है</value>
         <value xml:lang="it">Spiacente, sembra che il prodotto specificato </value>
         <value xml:lang="ja">申し訳ございません。指定製品ID</value>
+        <value xml:lang="ko">죄송합니다. 지정한 품목 ID</value>
         <value xml:lang="nl">Excuses, het gespecificeerde product</value>
         <value xml:lang="pt-BR">Desculpe, parece que o ID do produto especificado</value>
         <value xml:lang="ro">Îmi pare rău, se pare că produsul specificat</value>
@@ -1954,6 +2076,7 @@
         <value xml:lang="hi-IN">आपका नहीं है</value>
         <value xml:lang="it">non corrisponde a te.</value>
         <value xml:lang="ja">あなたが所有したものではありません</value>
+        <value xml:lang="ko">본인 소유가 아닙니다.</value>
         <value xml:lang="nl">niet bij u hoort.</value>
         <value xml:lang="pt-BR">não lhe pertence</value>
         <value xml:lang="ro">nu îți corespunde ție.</value>
@@ -1971,6 +2094,7 @@
         <value xml:lang="hi-IN">नया लेखा पत्र चुनें</value>
         <value xml:lang="it">Seleziona un nuovo indirizzo fatturazione:</value>
         <value xml:lang="ja">新規請求先住所を選択:</value>
+        <value xml:lang="ko">신규 청구처 주소 선택:</value>
         <value xml:lang="nl">Kies een nieuw factuuradres:</value>
         <value xml:lang="pt-BR">Selecione num novo endereço de cobrança:</value>
         <value xml:lang="ro">Selectează o Nouă Adresă de Facturare:</value>
@@ -1988,6 +2112,7 @@
         <value xml:lang="hi-IN">फोरम के लिए संदेश</value>
         <value xml:lang="it">Lista messaggi per il forum:</value>
         <value xml:lang="ja">フォーラムのメッセージ一覧:</value>
+        <value xml:lang="ko">포럼 메시지 목록</value>
         <value xml:lang="nl">Berichtenlijst voor forum</value>
         <value xml:lang="pt-BR">Lista de mensagens para o Forum</value>
         <value xml:lang="ro">Listă Messaje pentru forum:</value>
@@ -2004,6 +2129,7 @@
         <value xml:lang="fr">SVP, sélectionnez un moyen de paiement</value>
         <value xml:lang="it">Per favore seleziona il metodo di pagamento</value>
         <value xml:lang="ja">支払方法を選択してください</value>
+        <value xml:lang="ko">결제 수단을 선택하십시오.</value>
         <value xml:lang="nl">Selecteer a.u.b. een betaalwijze</value>
         <value xml:lang="pt-BR">Por favor, selecione o método de pagamento</value>
         <value xml:lang="ro">Vă rugăm să selectați Metoda de plată</value>
@@ -2020,6 +2146,7 @@
         <value xml:lang="fr">SVP, sélectionnez une méthode d'expédition</value>
         <value xml:lang="it">Per favore seleziona il metodo di spedizione</value>
         <value xml:lang="ja">発送方法を選択してください</value>
+        <value xml:lang="ko">배송 방법을 선택하십시오.</value>
         <value xml:lang="nl">Selecteer a.u.b. een verzendmethode</value>
         <value xml:lang="pt-BR">Por favor, selecione o método de pagamento</value>
         <value xml:lang="ro">Vă rugăm să selectați metoda de livrare</value>
@@ -2032,6 +2159,7 @@
     <property key="EcommerceModifyDate">
         <value xml:lang="en">Modified Date</value>
         <value xml:lang="ja">更新日</value>
+        <value xml:lang="ko">수정일</value>
         <value xml:lang="nl">Datum wijziging</value>
         <value xml:lang="ro">Data modificată</value>
         <value xml:lang="vi">Ngày chỉnh sửa</value>
@@ -2047,6 +2175,7 @@
         <value xml:lang="hi-IN">महीना</value>
         <value xml:lang="it">Mesi</value>
         <value xml:lang="ja">ヶ月</value>
+        <value xml:lang="ko">개월</value>
         <value xml:lang="nl">maanden</value>
         <value xml:lang="pt-BR">Meses</value>
         <value xml:lang="ro">luni</value>
@@ -2060,6 +2189,7 @@
         <value xml:lang="en">Months at address not a valid number: ${parameters.monthsAtAddress}</value>
         <value xml:lang="it">Mesi all'indirizzo non è un numero valido: ${parameters.monthsAtAddress}</value>
         <value xml:lang="ja">住所が有効でない月数: ${parameters.monthsAtAddress}</value>
+        <value xml:lang="ko">주소 거주 개월 수가 올바른 숫자가 아닙니다: ${parameters.monthsAtAddress}</value>
         <value xml:lang="nl">Maanden op adres niet correct: ${parameters.monthsAtAddress}</value>
         <value xml:lang="ro">Luni la adresa nu este un număr valid: ${parameters.monthsAtAddress}</value>
         <value xml:lang="vi">Số tháng tại địa chỉ không là số hợp lệ: ${parameters.monthsAtAddress}</value>
@@ -2070,6 +2200,7 @@
         <value xml:lang="en">Months with Employer was not a valid number: ${parameters.monthsWithEmployer}</value>
         <value xml:lang="it">Mesi come impiegato non è un numero valido: ${parameters.monthsWithEmployer}</value>
         <value xml:lang="ja">雇用者が有効でない月数: ${parameters.monthsWithEmployer}</value>
+        <value xml:lang="ko">현 직장 근속 개월 수가 올바른 숫자가 아닙니다: ${parameters.monthsWithEmployer}</value>
         <value xml:lang="nl">Maanden bij werkgever niet correct: ${parameters.monthsWithEmployer}</value>
         <value xml:lang="ro">Luni cu Angajatorul nu a fost un număr valid: ${parameters.monthsWithEmployer}</value>
         <value xml:lang="vi">Số tháng với nhân viên không là số hợp lệ: ${parameters.monthsWithEmployer}</value>
@@ -2083,6 +2214,7 @@
         <value xml:lang="fr">Mon compte</value>
         <value xml:lang="it">Il mio account</value>
         <value xml:lang="ja">私のアカウント</value>
+        <value xml:lang="ko">내 계정</value>
         <value xml:lang="nl">Mijn account</value>
         <value xml:lang="pt-BR">Minha conta</value>
         <value xml:lang="ro">Contul meu</value>
@@ -2097,6 +2229,7 @@
         <value xml:lang="fr">Faites de ceci mon adresse de facturation par défaut</value>
         <value xml:lang="it">Imposta come indirizzo di fatturazione predefinito</value>
         <value xml:lang="ja">これを私の通常の請求先住所にする</value>
+        <value xml:lang="ko">기본 청구처 주소로 설정</value>
         <value xml:lang="nl">Van dit adres het standaard factuuradres maken</value>
         <value xml:lang="pt-BR">Faça deste o meu endereço padrão para cobrança</value>
         <value xml:lang="ro">Setati ca adresă de facturare implicită</value>
@@ -2111,6 +2244,7 @@
         <value xml:lang="fr">Faites de ceci mon adresse d'expédition par défaut</value>
         <value xml:lang="it">Imposta come indirizzo di spedizione predefinito</value>
         <value xml:lang="ja">これを私の通常の発送先住所にする</value>
+        <value xml:lang="ko">기본 배송지 주소로 설정</value>
         <value xml:lang="nl">Van dit adres het standaard verzendadres maken</value>
         <value xml:lang="pt-BR">Faça deste o meu endereço padrão para envio</value>
         <value xml:lang="ro">Setați ca adresă de livrare implicită</value>
@@ -2127,6 +2261,7 @@
         <value xml:lang="hi-IN">दिन संख्या</value>
         <value xml:lang="it">N. di giorni</value>
         <value xml:lang="ja">日数</value>
+        <value xml:lang="ko">일수</value>
         <value xml:lang="nl">Aantal dagen</value>
         <value xml:lang="pt-BR">Nº de dias</value>
         <value xml:lang="ro">Nr. de zile</value>
@@ -2145,6 +2280,7 @@
         <value xml:lang="hi-IN">लोगों कि संख्या</value>
         <value xml:lang="it">N. di persone</value>
         <value xml:lang="ja">人数</value>
+        <value xml:lang="ko">인원 수</value>
         <value xml:lang="nl">Aantal personen</value>
         <value xml:lang="pt-BR">Nº de pessoas</value>
         <value xml:lang="ro">Nr. de persoane</value>
@@ -2163,6 +2299,7 @@
         <value xml:lang="hi-IN">नया क्रेडिट कार्ड</value>
         <value xml:lang="it">Nuova carta di credito</value>
         <value xml:lang="ja">新規クレジットカード</value>
+        <value xml:lang="ko">신규 신용카드 </value>
         <value xml:lang="nl">Nieuwe creditcard</value>
         <value xml:lang="pt-BR">Novo cartão de crédito</value>
         <value xml:lang="ro">Card de Credit nou</value>
@@ -2181,6 +2318,7 @@
         <value xml:lang="hi-IN">नया EFT ख़ाता</value>
         <value xml:lang="it">Nuovo conto EFT</value>
         <value xml:lang="ja">新規電子取引(EFT)アカウント</value>
+        <value xml:lang="ko">신규 EFT 계정</value>
         <value xml:lang="nl">Nieuwe bankrekening</value>
         <value xml:lang="pt-BR">Nova conta EFT</value>
         <value xml:lang="ro">Cont nou de transfer electronic</value>
@@ -2198,6 +2336,7 @@
         <value xml:lang="fr">Nouvelle liste de souscription</value>
         <value xml:lang="it">Nuova lista di sottoscrizione</value>
         <value xml:lang="ja">新規一覧申込</value>
+        <value xml:lang="ko">신규 목록 구독</value>
         <value xml:lang="nl">Op nieuwe lijst abonneren</value>
         <value xml:lang="pt-BR">Nova assinatura de lista</value>
         <value xml:lang="ro">Listă Nouă Subscripție</value>
@@ -2215,6 +2354,7 @@
         <value xml:lang="hi-IN">कोई डिजीटल सामान नही मिला</value>
         <value xml:lang="it">Nessun prodotto digitale trovato</value>
         <value xml:lang="ja">ソフトウェア製品はありません</value>
+        <value xml:lang="ko">디지털 품목 없음</value>
         <value xml:lang="nl">Geen digitale producten gevonden</value>
         <value xml:lang="pt-BR">Nenhum produto digital encontrado</value>
         <value xml:lang="ro">Niciun Produs Digital Găsit</value>
@@ -2233,6 +2373,7 @@
         <value xml:lang="hi-IN">आपका कोई फाइल नहीं है</value>
         <value xml:lang="it">Non ci sono files</value>
         <value xml:lang="ja">ファイルはありません</value>
+        <value xml:lang="ko">파일 없음</value>
         <value xml:lang="nl">U heeft geen bestanden</value>
         <value xml:lang="pt-BR">Nenhum arquivo</value>
         <value xml:lang="ro">Nu ai fișiere.</value>
@@ -2251,6 +2392,7 @@
         <value xml:lang="hi-IN">कोई उपहार लपेटन नहीं</value>
         <value xml:lang="it">Nessun omaggio</value>
         <value xml:lang="ja">ギフト包装はありません</value>
+        <value xml:lang="ko">선물 포장 없음</value>
         <value xml:lang="nl">Geen geschenkverpakking</value>
         <value xml:lang="pt-BR">Sem embrulho para presente</value>
         <value xml:lang="ro">Fără ambalaj cadou</value>
@@ -2269,6 +2411,7 @@
         <value xml:lang="hi-IN">कोई संदेश नहीं है</value>
         <value xml:lang="it">Non ci sono messaggi</value>
         <value xml:lang="ja">メッセージはありません</value>
+        <value xml:lang="ko">메시지 없음</value>
         <value xml:lang="nl">Je hebt geen berichten</value>
         <value xml:lang="pt-BR">Nenhuma mensagem</value>
         <value xml:lang="ro">Nu sunt mesaje</value>
@@ -2287,6 +2430,7 @@
         <value xml:lang="fr">Aucun parent</value>
         <value xml:lang="it">Nessun padre</value>
         <value xml:lang="ja">上位(親)はありません</value>
+        <value xml:lang="ko">상위 없음</value>
         <value xml:lang="nl">Geen moeder</value>
         <value xml:lang="pt-BR">Não há superior</value>
         <value xml:lang="pt-PT">Sem Semelhança</value>
@@ -2305,6 +2449,7 @@
         <value xml:lang="fr">Aucun centre de profit</value>
         <value xml:lang="it">Nessun negozio</value>
         <value xml:lang="ja">製品店舗はありません</value>
+        <value xml:lang="ko">상점 없음</value>
         <value xml:lang="nl">Er is geen winkel voor deze website, kijk naar de instellingen.</value>
         <value xml:lang="pt-BR">Não há loja associada a est produto</value>
         <value xml:lang="ro">Nu există nici un Magazin de produse pentru acest WebSite; Verificați Setările.</value>
@@ -2323,6 +2468,7 @@
         <value xml:lang="hi-IN">कैटलाग में कोई प्रोत्साहन वस्तु नहीं है</value>
         <value xml:lang="it">Nessuna categoria di promozione</value>
         <value xml:lang="ja">プロモーションカテゴリはありません</value>
+        <value xml:lang="ko">프로모션 분류 없음</value>
         <value xml:lang="nl">Geen promotie categorie gevonden</value>
         <value xml:lang="pt-BR">Não há promoções disponíveis</value>
         <value xml:lang="ro">Nici o Categorie PROMOȚIONALĂ găsită</value>
@@ -2342,6 +2488,7 @@
         <value xml:lang="hi-IN">कोई सूची चुनने योग्य नहीं, नया बनाऐं</value>
         <value xml:lang="it">Nessuna lista di acquisto da selezionare, crearne una nuova</value>
         <value xml:lang="ja">発送一覧はありません。新規作成してください</value>
+        <value xml:lang="ko">선택할 쇼핑 목록이 없습니다. 새로 생성하십시오.</value>
         <value xml:lang="nl">Er zijn geen boodschappenlijsten om te selecteren, maak een nieuwe aan</value>
         <value xml:lang="pt-BR">Nenhuma lista de compras selecionada, crie uma nova</value>
         <value xml:lang="pt-PT">Sem listas de compras para seleccionar,por favor, crie uma nova</value>
@@ -2361,6 +2508,7 @@
         <value xml:lang="hi-IN">कोई विषय नहीं</value>
         <value xml:lang="it">Nessun oggetto</value>
         <value xml:lang="ja">件名なし</value>
+        <value xml:lang="ko">제목 없음</value>
         <value xml:lang="nl">Geen onderwerp</value>
         <value xml:lang="pt-BR">Sem assunto</value>
         <value xml:lang="ro">Nici-un subiect</value>
@@ -2379,6 +2527,7 @@
         <value xml:lang="hi-IN">पूरी नहीं</value>
         <value xml:lang="it">Non completato</value>
         <value xml:lang="ja">完了していません</value>
+        <value xml:lang="ko">미완료</value>
         <value xml:lang="nl">Niet volledig</value>
         <value xml:lang="pt-BR">Incompleto</value>
         <value xml:lang="ro">Nu este Terminat</value>
@@ -2395,6 +2544,7 @@
         <value xml:lang="fr">N'existe pas</value>
         <value xml:lang="it">Non esiste</value>
         <value xml:lang="ja">存在しません</value>
+        <value xml:lang="ko">존재하지 않음</value>
         <value xml:lang="nl">Bestaat niet</value>
         <value xml:lang="pt-BR">Não existe</value>
         <value xml:lang="ro">Nu există</value>
@@ -2410,6 +2560,7 @@
         <value xml:lang="hi-IN">अब तक जानकारी नहीं</value>
         <value xml:lang="it">Non ancora conosciuto</value>
         <value xml:lang="ja">まだ不明です</value>
+        <value xml:lang="ko">미확인</value>
         <value xml:lang="nl">Nog onbekend</value>
         <value xml:lang="pt-BR">Ainda desconhecido</value>
         <value xml:lang="ro">Nu este încă cunoscut</value>
@@ -2426,6 +2577,7 @@
         <value xml:lang="fr">Paiement sur une page</value>
         <value xml:lang="it">Acquisto su pagina singola</value>
         <value xml:lang="ja">1ﾍﾟｰｼﾞﾁｪｯｸｱｳﾄ</value>
+        <value xml:lang="ko">원페이지 체크아웃</value>
         <value xml:lang="nl">Bestellen in 1 stap</value>
         <value xml:lang="pt-BR">Finalização da compra em uma página</value>
         <value xml:lang="ro">Finalizează comanda pe o pagină</value>
@@ -2442,6 +2594,7 @@
         <value xml:lang="fr">Confirmation de commande</value>
         <value xml:lang="it">Conferma ordine</value>
         <value xml:lang="ja">注文の確認</value>
+        <value xml:lang="ko">주문 확인</value>
         <value xml:lang="nl">Bevestiging bestelling</value>
         <value xml:lang="pt-BR">Confirmação de pedido</value>
         <value xml:lang="pt-PT">Confirmação de Encomenda</value>
@@ -2462,6 +2615,7 @@
         <value xml:lang="hi-IN">आर्डर इतिहास</value>
         <value xml:lang="it">Storia ordini</value>
         <value xml:lang="ja">注文履歴</value>
+        <value xml:lang="ko">주문 이력</value>
         <value xml:lang="nl">Bestelhistorie</value>
         <value xml:lang="pt-BR">Histórico de pedidos</value>
         <value xml:lang="pt-PT">Histórico De Encomendas</value>
@@ -2481,6 +2635,7 @@
         <value xml:lang="hi-IN">आर्डर अन्त मे</value>
         <value xml:lang="it">ordine(i) negli ultimi</value>
         <value xml:lang="ja">/ 最近</value>
+        <value xml:lang="ko">최근</value>
         <value xml:lang="nl">bestelling(en) in de laatste</value>
         <value xml:lang="pt-BR">Pedidos nos últimos</value>
         <value xml:lang="ro">comenzi în ultimele</value>
@@ -2497,6 +2652,7 @@
         <value xml:lang="fr">Commande non active</value>
         <value xml:lang="it">Ordine non attivo</value>
         <value xml:lang="ja">注文は有効ではありません</value>
+        <value xml:lang="ko">주문 비활성</value>
         <value xml:lang="nl">Bestelling niet actief</value>
         <value xml:lang="pt-BR">Pedido não ativo</value>
         <value xml:lang="ro">Comanda inactivă</value>
@@ -2508,6 +2664,7 @@
     <property key="EcommerceOwner">
         <value xml:lang="en">Owner</value>
         <value xml:lang="ja">所有者</value>
+        <value xml:lang="ko">소유자</value>
         <value xml:lang="nl">Eigenaar</value>
         <value xml:lang="ro">Proprietar</value>
         <value xml:lang="vi">Chủ sở hữu</value>
@@ -2523,6 +2680,7 @@
         <value xml:lang="fr">Liste mère</value>
         <value xml:lang="it">Lista padre</value>
         <value xml:lang="ja">上位(親)の一覧</value>
+        <value xml:lang="ko">상위 목록</value>
         <value xml:lang="nl">Afgeleidenlijst</value>
         <value xml:lang="pt-BR">Lista superior</value>
         <value xml:lang="pt-PT">Lista de Semelhantes</value>
@@ -2542,6 +2700,7 @@
         <value xml:lang="hi-IN">नामान्कन करते समय दिया हुआ पासकोड</value>
         <value xml:lang="it">Con la password impostata durante la registrazione.</value>
         <value xml:lang="ja">登録時に設定したパスワード</value>
+        <value xml:lang="ko">등록 시 설정한 비밀번호를 사용하십시오.</value>
         <value xml:lang="nl">Met het wachtwoord dat u heeft ingegeven bij de registratie</value>
         <value xml:lang="pt-BR">Com a senha criada durante o registro</value>
         <value xml:lang="ro">Cu parola pe care o setezi în timpul înregistrării.</value>
@@ -2558,6 +2717,7 @@
         <value xml:lang="fr">mot de passe est</value>
         <value xml:lang="it">password è</value>
         <value xml:lang="ja">パスワード</value>
+        <value xml:lang="ko">비밀번호:</value>
         <value xml:lang="nl">Wachtwoord is</value>
         <value xml:lang="pt-BR">A senha é:</value>
         <value xml:lang="ro">parola este</value>
@@ -2573,6 +2733,7 @@
         <value xml:lang="fr">Attendez SVP</value>
         <value xml:lang="it">Attendere prego</value>
         <value xml:lang="ja">しばらくお待ちください</value>
+        <value xml:lang="ko">잠시 기다려 주십시오.</value>
         <value xml:lang="nl">Even wachten a.u.b.</value>
         <value xml:lang="pt-BR">Por favor, aguarde</value>
         <value xml:lang="ro">Vă rugăm așteptați</value>
@@ -2589,6 +2750,7 @@
         <value xml:lang="hi-IN">से अंक</value>
         <value xml:lang="it">punti da</value>
         <value xml:lang="ja">ポイント。注文回数</value>
+        <value xml:lang="ko">포인트 출처</value>
         <value xml:lang="nl">punten van</value>
         <value xml:lang="pt-BR">Pontos de</value>
         <value xml:lang="ro">puncte de la</value>
@@ -2608,6 +2770,7 @@
         <value xml:lang="hi-IN">अनाम विज्ञापन</value>
         <value xml:lang="it">Posta anonima</value>
         <value xml:lang="ja">匿名で投稿</value>
+        <value xml:lang="ko">익명 게시</value>
         <value xml:lang="nl">Anoniem ingeven</value>
         <value xml:lang="pt-BR">Publicar como anônimo</value>
         <value xml:lang="pt-PT">Correio Anónimo</value>
@@ -2628,6 +2791,7 @@
         <value xml:lang="hi-IN">मुल्य</value>
         <value xml:lang="it">Prezzo</value>
         <value xml:lang="ja">価格</value>
+        <value xml:lang="ko">가격</value>
         <value xml:lang="nl">Prijs</value>
         <value xml:lang="pt-BR">Preço</value>
         <value xml:lang="pt-PT">Preço</value>
@@ -2641,6 +2805,7 @@
     <property key="EcommercePriceRange">
         <value xml:lang="en">Price Range</value>
         <value xml:lang="ja">価格レンジ</value>
+        <value xml:lang="ko">가격 범위</value>
         <value xml:lang="nl">Prijs range</value>
         <value xml:lang="pt-BR">Faixa de preços</value>
         <value xml:lang="ro">Interval de prețuri</value>
@@ -2655,6 +2820,7 @@
         <value xml:lang="fr">Adresse de facturation principale</value>
         <value xml:lang="it">Indirizzo primario di fatturazione</value>
         <value xml:lang="ja">主請求先住所</value>
+        <value xml:lang="ko">기본 청구처 주소</value>
         <value xml:lang="nl">Primair factuuradres</value>
         <value xml:lang="pt-BR">Endereço de cobrança primário</value>
         <value xml:lang="ro">Adresa principală de facturare</value>
@@ -2669,6 +2835,7 @@
         <value xml:lang="fr">Adresse d'expédition principale</value>
         <value xml:lang="it">Indirizzo primario di spedizione</value>
         <value xml:lang="ja">主発送先住所</value>
+        <value xml:lang="ko">기본 배송지 주소</value>
         <value xml:lang="nl">Primair verzendadres</value>
         <value xml:lang="pt-BR">Endereço de envio primário</value>
         <value xml:lang="ro">Adresa de livrare principală</value>
@@ -2682,6 +2849,7 @@
         <value xml:lang="fr">Article non configuré</value>
         <value xml:lang="it">Prodotto non configurato</value>
         <value xml:lang="ja">製品は設定されていません</value>
+        <value xml:lang="ko">품목 미설정</value>
         <value xml:lang="nl">Product niet geconfigureerd</value>
         <value xml:lang="pt-BR">Produto não configurado</value>
         <value xml:lang="ro">Produsul nu este configurat</value>
@@ -2698,6 +2866,7 @@
         <value xml:lang="hi-IN">सामान नम्बर:</value>
         <value xml:lang="it">Codice prodotto:</value>
         <value xml:lang="ja">製品番号</value>
+        <value xml:lang="ko">품목 번호</value>
         <value xml:lang="nl">Productnummer:</value>
         <value xml:lang="pt-BR">Número do produto</value>
         <value xml:lang="ro">Cod Produs:</value>
@@ -2712,6 +2881,7 @@
         <value xml:lang="en">Product Tags</value>
         <value xml:lang="fr">Étiquettes</value>
         <value xml:lang="ja">製品タグ</value>
+        <value xml:lang="ko">품목 태그</value>
         <value xml:lang="nl">Tags</value>
         <value xml:lang="ro">Etichete produs</value>
         <value xml:lang="vi">Các đánh dấu (tag) sản phẩm</value>
@@ -2723,6 +2893,7 @@
         <value xml:lang="en">Other people marked this product with these tags</value>
         <value xml:lang="fr">Cette étiquette a déjà été ajoutée pour ce produit</value>
         <value xml:lang="ja">他の人がこの製品に同じタグ付け</value>
+        <value xml:lang="ko">다른 사용자가 이 품목에 다음 태그를 지정했습니다</value>
         <value xml:lang="nl">Andere shoppers gaven deze tags</value>
         <value xml:lang="ro">Alte persoane au marcat acest produs cu aceste etichete</value>
         <value xml:lang="vi">Người khác đã đánh dấu sản phẩm này với các đánh dấu</value>
@@ -2739,6 +2910,7 @@
         <value xml:lang="hi-IN">प्रोत्साहन सामान: मात्रा बदली नहीं जा सकती</value>
         <value xml:lang="it">Articoli promozionali; quantità non modificabile</value>
         <value xml:lang="ja">お買い得商品</value>
+        <value xml:lang="ko">프로모션 품목</value>
         <value xml:lang="nl">Promoties; hoeveelheden kunnen niet worden aangepast</value>
         <value xml:lang="pt-BR">Itens promocionais</value>
         <value xml:lang="pt-PT">Itens em promoção; as quantidades não podem ser alteradas</value>
@@ -2759,6 +2931,7 @@
         <value xml:lang="hi-IN">सार्वजनिक</value>
         <value xml:lang="it">Pubblico</value>
         <value xml:lang="ja">公開</value>
+        <value xml:lang="ko">공개</value>
         <value xml:lang="nl">Publiek</value>
         <value xml:lang="pt-BR">Público</value>
         <value xml:lang="pt-PT">Público</value>
@@ -2777,6 +2950,7 @@
         <value xml:lang="hi-IN">कोट इतिहास</value>
         <value xml:lang="it">Storia preventivi</value>
         <value xml:lang="ja">見積履歴</value>
+        <value xml:lang="ko">견적 이력</value>
         <value xml:lang="nl">Aanvraaghistorie</value>
         <value xml:lang="pt-BR">Histórico de citação</value>
         <value xml:lang="ro">Istoric Oferte</value>
@@ -2795,6 +2969,7 @@
         <value xml:lang="hi-IN">कर</value>
         <value xml:lang="it">Tassa</value>
         <value xml:lang="ja">評価</value>
+        <value xml:lang="ko">평가</value>
         <value xml:lang="nl">Waardering</value>
         <value xml:lang="pt-BR">Taxa</value>
         <value xml:lang="ro">Rată</value>
@@ -2814,6 +2989,7 @@
         <value xml:lang="hi-IN">श्रेणी (१-५, ५ सबसे अच्छा)</value>
         <value xml:lang="it">Voto (da 1 a 5; 5 è il migliore)</value>
         <value xml:lang="ja">評価</value>
+        <value xml:lang="ko">평가</value>
         <value xml:lang="nl">Waardering (1-5; 5 is het beste)</value>
         <value xml:lang="pt-BR">Nota (de 1 a 5)</value>
         <value xml:lang="pt-PT">Classe (1-5; 5 para o melhor)</value>
@@ -2832,6 +3008,7 @@
         <value xml:lang="fr">Lire</value>
         <value xml:lang="it">Leggi</value>
         <value xml:lang="ja">読む</value>
+        <value xml:lang="ko">읽기</value>
         <value xml:lang="nl">Lees</value>
         <value xml:lang="pt-BR">Ler</value>
         <value xml:lang="ro">Citește</value>
@@ -2849,6 +3026,7 @@
         <value xml:lang="hi-IN">संदेश पढिये</value>
         <value xml:lang="it">Leggi messaggio</value>
         <value xml:lang="ja">メッセージを読む</value>
+        <value xml:lang="ko">메시지 읽기</value>
         <value xml:lang="nl">Lees bericht</value>
         <value xml:lang="pt-BR">Ler mensagem</value>
         <value xml:lang="ro">Citește Mesaj</value>
@@ -2869,6 +3047,7 @@
         <value xml:lang="hi-IN">टोकरी कि गणना फिर करें</value>
         <value xml:lang="it">Ricalcola</value>
         <value xml:lang="ja">買い物かごを再計算</value>
+        <value xml:lang="ko">장바구니 재계산</value>
         <value xml:lang="nl">Bereken winkelwagen</value>
         <value xml:lang="pt-BR">Recalcular carrinho</value>
         <value xml:lang="pt-PT">Recalcular o Cesto</value>
@@ -2887,6 +3066,7 @@
         <value xml:lang="fr">Récurrence</value>
         <value xml:lang="it">Ricorrenza</value>
         <value xml:lang="ja">繰り返し</value>
+        <value xml:lang="ko">반복</value>
         <value xml:lang="nl">Herhaling</value>
         <value xml:lang="pt-BR">Repetição</value>
         <value xml:lang="ro">Recurență</value>
@@ -2902,6 +3082,7 @@
         <value xml:lang="fr">S'enregistrer</value>
         <value xml:lang="it">Registrati</value>
         <value xml:lang="ja">登録</value>
+        <value xml:lang="ko">회원가입</value>
         <value xml:lang="nl">Registreren</value>
         <value xml:lang="pt-BR">Registrar</value>
         <value xml:lang="ro">Înregistrare</value>
@@ -2919,6 +3100,7 @@
         <value xml:lang="hi-IN">चुने को हटाऐं</value>
         <value xml:lang="it">Rimuovi selezione</value>
         <value xml:lang="ja">選択を削除</value>
+        <value xml:lang="ko">선택 항목 제거 </value>
         <value xml:lang="nl">Verwijder geselecteerde(n)</value>
         <value xml:lang="pt-BR">Remover selecionados</value>
         <value xml:lang="pt-PT">Remover a Selecção</value>
@@ -2939,6 +3121,7 @@
         <value xml:lang="hi-IN">भेद को हटाऐं</value>
         <value xml:lang="it">Rimpiazza con variante</value>
         <value xml:lang="ja">別型と交換</value>
+        <value xml:lang="ko">옵션 품목으로 교체</value>
         <value xml:lang="nl">Vervang door variant</value>
         <value xml:lang="pt-BR">Substituir com variantes</value>
         <value xml:lang="pt-PT">Substituir Com A Alternativa</value>
@@ -2957,6 +3140,7 @@
         <value xml:lang="hi-IN">इतिहास आग्रह किजीये</value>
         <value xml:lang="it">Storia richieste</value>
         <value xml:lang="ja">リクエスト履歴</value>
+        <value xml:lang="ko">요청 이력</value>
         <value xml:lang="nl">Offertehistorie</value>
         <value xml:lang="pt-BR">Histórico de pedidos</value>
         <value xml:lang="ro">Istoric Cereri</value>
@@ -2968,6 +3152,7 @@
     </property>
     <property key="EcommerceResendVerificationEmail">
         <value xml:lang="en">Resend verification email</value>
+        <value xml:lang="ko">인증 이메일 재발송</value>
     </property>
     <property key="EcommerceRespond">
         <value xml:lang="da">Svar</value>
@@ -2978,6 +3163,7 @@
         <value xml:lang="hi-IN">जवाब दें</value>
         <value xml:lang="it">Rispondi</value>
         <value xml:lang="ja">回答</value>
+        <value xml:lang="ko">응답</value>
         <value xml:lang="nl">Antwoord</value>
         <value xml:lang="pt-BR">Responder</value>
         <value xml:lang="ro">Răspuns</value>
@@ -2996,6 +3182,7 @@
         <value xml:lang="hi-IN">उत्तर:</value>
         <value xml:lang="it">Risposte:</value>
         <value xml:lang="ja">回答:</value>
+        <value xml:lang="ko">응답</value>
         <value xml:lang="nl">Antwoorden:</value>
         <value xml:lang="pt-BR">Respostas</value>
         <value xml:lang="ro">Răspunsuri:</value>
@@ -3014,6 +3201,7 @@
         <value xml:lang="hi-IN">सारे सामान का जवाब</value>
         <value xml:lang="it">La tua richiesta di reso per i seguenti articoli:</value>
         <value xml:lang="ja">返品リクエスト</value>
+        <value xml:lang="ko">반품 요청</value>
         <value xml:lang="nl">Uw terugaveverzoek voor de volgende items:</value>
         <value xml:lang="pt-BR">Pedido de devolução</value>
         <value xml:lang="ro">Cererea ta de returnare pentru următoarele articole:</value>
@@ -3032,6 +3220,7 @@
         <value xml:lang="hi-IN">स्वीकार किया गया. आपका प्राधिकरण है #</value>
         <value xml:lang="it">E' stato accettato. Il tuo numero di autorizzazione di reso è N°</value>
         <value xml:lang="ja">返品リクエストを受付ました</value>
+        <value xml:lang="ko">반품 요청 접수</value>
         <value xml:lang="nl">Is geaccepteerd. Het teruggavenummer is </value>
         <value xml:lang="pt-BR">Pedido de devolução aceito</value>
         <value xml:lang="ro">Cererea de returnare a fost aprobată. Numărul cererii de returnare este #</value>
@@ -3050,6 +3239,7 @@
         <value xml:lang="hi-IN">रद्द किया गया</value>
         <value xml:lang="it">Richiesta di reso annullata.</value>
         <value xml:lang="ja">返品リクエストを取り消しました</value>
+        <value xml:lang="ko">반품 요청 취소</value>
         <value xml:lang="nl">is geannuleerd.</value>
         <value xml:lang="pt-BR">Pedido de devolução cancelado</value>
         <value xml:lang="ro">a fost anulată.</value>
@@ -3068,6 +3258,7 @@
         <value xml:lang="hi-IN">स्वीकार और समाप्त किया गया</value>
         <value xml:lang="it">è stato ricevuto e completato.</value>
         <value xml:lang="ja">返品リクエストが完了しました</value>
+        <value xml:lang="ko">반품 요청 완료</value>
         <value xml:lang="nl">is ontvangen en gereed.</value>
         <value xml:lang="pt-BR">Pedido de devolução compĺetado</value>
         <value xml:lang="ro">a fost finalizată.</value>
@@ -3086,6 +3277,7 @@
         <value xml:lang="hi-IN">आपका जवाबी आग्रह है #</value>
         <value xml:lang="it">La tua richiesta di reso N°</value>
         <value xml:lang="ja">返品リクエストNo</value>
+        <value xml:lang="ko">반품 요청 번호</value>
         <value xml:lang="nl">Uw terugaveverzoeknummer</value>
         <value xml:lang="pt-BR">Número do pedido de devolução</value>
         <value xml:lang="ro">Cererea ta de retur #</value>
@@ -3104,6 +3296,7 @@
         <value xml:lang="hi-IN">ख़ोज #</value>
         <value xml:lang="it">Ricerca N°</value>
         <value xml:lang="ja">検索番号</value>
+        <value xml:lang="ko">검색 번호</value>
         <value xml:lang="nl">Zoek nummer</value>
         <value xml:lang="pt-BR">Buscar por número</value>
         <value xml:lang="ro">Caută #</value>
@@ -3120,6 +3313,7 @@
         <value xml:lang="fr">Conditions générales</value>
         <value xml:lang="it">Termini e condizioni</value>
         <value xml:lang="ja">店舗ポリシーを参照</value>
+        <value xml:lang="ko">상점 정책 보기</value>
         <value xml:lang="nl">Algemene voorwaarden</value>
         <value xml:lang="pt-BR">Confira a política da loja aqui</value>
         <value xml:lang="ro">Vezi aici politicile magazinului</value>
@@ -3136,6 +3330,7 @@
         <value xml:lang="fr">Sélectionnez une fréquence</value>
         <value xml:lang="it">Seleziona frequenza</value>
         <value xml:lang="ja">選択頻度</value>
+        <value xml:lang="ko">주기 선택</value>
         <value xml:lang="nl">Selecteer frequentie</value>
         <value xml:lang="pt-BR">Selecione a frequência</value>
         <value xml:lang="ro">Selectați Frecvența</value>
@@ -3154,6 +3349,7 @@
         <value xml:lang="hi-IN">चुना गया लपेटन सभी सामान के लिये उपलब्ध नहीं है, जो सामान उपलब्ध है वह चुना गया है, बाकी वैसे ही है.</value>
         <value xml:lang="it">Selezione Omaggio non disponibile per tutte le righe. Le righe che sono disponibile saranno selezionate, le altre rimarrano invariate.</value>
         <value xml:lang="ja">選択したギフト包装</value>
+        <value xml:lang="ko">선택한 선물포장</value>
         <value xml:lang="nl">De geselecteerde geschenkverpakking is niet beschikbaar voor alle items. De items die beschikbaar zijn, zijn geselecteerd, de anderen zijn niet veranderd.</value>
         <value xml:lang="pt-BR">Selecione o pacote para presente</value>
         <value xml:lang="ro">Ambalaj cadou selectat</value>
@@ -3172,6 +3368,7 @@
         <value xml:lang="hi-IN">अन्तर चुनें</value>
         <value xml:lang="it">Seleziona intervallo</value>
         <value xml:lang="ja">選択間隔</value>
+        <value xml:lang="ko">간격 선택</value>
         <value xml:lang="nl">Selecteer interval</value>
         <value xml:lang="pt-BR">Selecione o intervalo</value>
         <value xml:lang="ro">Selectați Intervalul</value>
@@ -3186,6 +3383,7 @@
         <value xml:lang="en">Select Option</value>
         <value xml:lang="fr">Sélectionnez une option</value>
         <value xml:lang="ja">オプションを選択</value>
+        <value xml:lang="ko">옵션 선택</value>
         <value xml:lang="nl">Selecteer opties</value>
         <value xml:lang="ro">Selectați Opțiune</value>
         <value xml:lang="zh">选择选项</value>
@@ -3200,6 +3398,7 @@
         <value xml:lang="hi-IN">भेजा हुआ तारीख़</value>
         <value xml:lang="it">Data spedizione</value>
         <value xml:lang="ja">送信日</value>
+        <value xml:lang="ko">발송일</value>
         <value xml:lang="nl">Datum verzonden</value>
         <value xml:lang="pt-BR">Data de envio</value>
         <value xml:lang="ro">Data Expedierii</value>
@@ -3218,6 +3417,7 @@
         <value xml:lang="hi-IN">सामान्य स्थापित किजीये</value>
         <value xml:lang="it">Imposta come predefinito</value>
         <value xml:lang="ja">通常に設定</value>
+        <value xml:lang="ko">기본값 설정</value>
         <value xml:lang="nl">Zet op de standaardwaarde</value>
         <value xml:lang="pt-BR">Escolher como padrão</value>
         <value xml:lang="ro">Setare ca implicit</value>
@@ -3234,6 +3434,7 @@
         <value xml:lang="fr">Articles en expédition</value>
         <value xml:lang="it">Articoli in spedizione</value>
         <value xml:lang="ja">発送アイテム</value>
+        <value xml:lang="ko">출하 품목</value>
         <value xml:lang="nl">Verzenditems</value>
         <value xml:lang="pt-BR">Itens do envio</value>
         <value xml:lang="ro">Articole expediate</value>
@@ -3252,6 +3453,7 @@
         <value xml:lang="hi-IN">ख़रीदारी सूची विवरण</value>
         <value xml:lang="it">Dettagli lista di acquisto</value>
         <value xml:lang="ja">発送一覧詳細</value>
+        <value xml:lang="ko">쇼핑리스트 상세</value>
         <value xml:lang="nl">Boodschappenlijst detail</value>
         <value xml:lang="pt-BR">Detalhes da lista de compras</value>
         <value xml:lang="pt-PT">Detalhe da Lista de Compras</value>
@@ -3272,6 +3474,7 @@
         <value xml:lang="hi-IN">आपकी ख़रीदारी सूची ख़ाली है</value>
         <value xml:lang="it">La tua lista di acquisto è vuota</value>
         <value xml:lang="ja">買い物リストは何も入っていません</value>
+        <value xml:lang="ko">쇼핑리스트가 비어 있습니다.</value>
         <value xml:lang="nl">Boodschappenlijst is leeg</value>
         <value xml:lang="pt-BR">Lista de compras vazia</value>
         <value xml:lang="pt-PT">A Sua Lista De Compras Está Vazia</value>
@@ -3292,6 +3495,7 @@
         <value xml:lang="hi-IN">गलत: दिया ख़रीदारी सूची (</value>
         <value xml:lang="it">ERRORE: La lista di acquisto specificata (con</value>
         <value xml:lang="ja">買い物リストエラー</value>
+        <value xml:lang="ko">쇼핑리스트 오류</value>
         <value xml:lang="nl">Fout: De gespecificeerde boodschappenlijst (met</value>
         <value xml:lang="pt-BR">Erro na lista de compras</value>
         <value xml:lang="pt-PT">ERRO:A lista de compras especificada</value>
@@ -3312,6 +3516,7 @@
         <value xml:lang="hi-IN">ख़रीदारी सूची कुल मुल्य</value>
         <value xml:lang="it">Prezzo totale lista di acquisto</value>
         <value xml:lang="ja">買い物リスト価格合計</value>
+        <value xml:lang="ko">쇼핑리스트 가격 합계</value>
         <value xml:lang="nl">Boodschappenlijst prijs totalen</value>
         <value xml:lang="pt-BR">Preço total da lista de compras</value>
         <value xml:lang="pt-PT">Preços Totais Da Lista De Compras</value>
@@ -3332,6 +3537,7 @@
         <value xml:lang="hi-IN">ख़रीदारी सूची दुबारा आदेश जानकारी</value>
         <value xml:lang="it">Ordina a partire dalla lista di acquisto</value>
         <value xml:lang="ja">買い物リスト再注文</value>
+        <value xml:lang="ko">쇼핑리스트 재주문</value>
         <value xml:lang="nl">Boodschappenlijst opnieuw bestellen informatie</value>
         <value xml:lang="pt-BR">Reordenar lista de compras</value>
         <value xml:lang="ro">Reordonați lista de cumpărături</value>
@@ -3351,6 +3557,7 @@
         <value xml:lang="hi-IN">ख़रीदारी सूची</value>
         <value xml:lang="it">Liste acquisto</value>
         <value xml:lang="ja">買い物リスト</value>
+        <value xml:lang="ko">쇼핑리스트</value>
         <value xml:lang="nl">Boodschappenlijst</value>
         <value xml:lang="pt-BR">Listas de compras</value>
         <value xml:lang="pt-PT">Listas de Compras</value>
@@ -3367,6 +3574,7 @@
         <value xml:lang="fr">Nom court</value>
         <value xml:lang="it">Nome corto</value>
         <value xml:lang="ja">簡単な名称</value>
+        <value xml:lang="ko">약칭</value>
         <value xml:lang="nl">Korte naam</value>
         <value xml:lang="pt-BR">Apelido</value>
         <value xml:lang="ro">Nume scurt</value>
@@ -3381,6 +3589,7 @@
         <value xml:lang="fr">S'inscrire à la liste de contacts</value>
         <value xml:lang="it">Iscriviti alla lista di contatti</value>
         <value xml:lang="ja">連絡リストに会員登録</value>
+        <value xml:lang="ko">연락처 목록 가입</value>
         <value xml:lang="nl">Aanmelden voor nieuwsbrief</value>
         <value xml:lang="pt-BR">Registre-se na lista de contato</value>
         <value xml:lang="ro">Înscrieți-vă in lista de contacte</value>
@@ -3396,6 +3605,7 @@
         <value xml:lang="fr">S'inscrire aux commentaires de la liste de contacts</value>
         <value xml:lang="it">Autenticarsi per commenti alla lista di contatti</value>
         <value xml:lang="ja">連絡リスト会員登録のコメント</value>
+        <value xml:lang="ko">연락처 목록 가입 비고</value>
         <value xml:lang="nl">Registreren om aan te melden voor nieuwsbrief commentaren</value>
         <value xml:lang="pt-BR">Registre-se para comentar a lista de contatos</value>
         <value xml:lang="ro">Înscrieți-vă pentru comentarii la lista de contacte</value>
@@ -3411,6 +3621,7 @@
         <value xml:lang="fr">S'identifier pour s'inscrire au bulletin d'information</value>
         <value xml:lang="it">Autenticarsi per iscriversi alla lista di contatti</value>
         <value xml:lang="ja">連絡リスト会員登録のログイン</value>
+        <value xml:lang="ko">연락처 목록 가입 로그인</value>
         <value xml:lang="nl">Registreren om aan te melden voor nieuwsbrief</value>
         <value xml:lang="pt-BR">Registre-se para entrar na lista de contatos</value>
         <value xml:lang="ro">Înscrieți-vă in lista de contacte Autentificare</value>
@@ -3425,6 +3636,7 @@
         <value xml:lang="fr">Désolé, article numérique non accessible</value>
         <value xml:lang="it">Spiacente, l'upload di prodotti digitali non è abilitato.</value>
         <value xml:lang="ja">申し訳ございません、ソフトウェア製品のアップロードは許可されていません。</value>
+        <value xml:lang="ko">죄송합니다. 디지털 품목 업로드가 활성화되어 있지 않습니다.</value>
         <value xml:lang="nl">Excusus, het uploaden van digitale producten is gedeactiveerd.</value>
         <value xml:lang="pt-BR">Desculpe, o upload de produtos digitais não está ativado.</value>
         <value xml:lang="ro">Ne pare rău, încărcarea produselor digitale nu este activată.</value>
@@ -3441,6 +3653,7 @@
         <value xml:lang="hi-IN">शुरू तारीख़</value>
         <value xml:lang="it">Data Inizio</value>
         <value xml:lang="ja">開始</value>
+        <value xml:lang="ko">시작</value>
         <value xml:lang="nl">Begindatum</value>
         <value xml:lang="pt-BR">Início</value>
         <value xml:lang="ro">Data Inițială</value>
@@ -3459,6 +3672,7 @@
         <value xml:lang="hi-IN">शुरू तारीख़</value>
         <value xml:lang="it">Data inizio</value>
         <value xml:lang="ja">開始日</value>
+        <value xml:lang="ko">시작일</value>
         <value xml:lang="nl">Begindatum</value>
         <value xml:lang="pt-BR">Data de início</value>
         <value xml:lang="ro">Data inițială</value>
@@ -3475,6 +3689,7 @@
         <value xml:lang="fr">Etape</value>
         <value xml:lang="it">Passo</value>
         <value xml:lang="ja">ステップ</value>
+        <value xml:lang="ko">단계</value>
         <value xml:lang="nl">Stap</value>
         <value xml:lang="pt-BR">Passo</value>
         <value xml:lang="ro">Pas</value>
@@ -3491,6 +3706,7 @@
         <value xml:lang="hi-IN">विषय</value>
         <value xml:lang="it">Soggetto</value>
         <value xml:lang="ja">件名</value>
+        <value xml:lang="ko">제목</value>
         <value xml:lang="nl">Onderwerp</value>
         <value xml:lang="pt-BR">Assunto</value>
         <value xml:lang="ro">Subiect</value>
@@ -3503,6 +3719,7 @@
     <property key="EcommerceSubjectMissing">
         <value xml:lang="en">Subject is missing</value>
         <value xml:lang="ja">件名が正しくありません</value>
+        <value xml:lang="ko">제목이 누락되었습니다.</value>
         <value xml:lang="nl">Onderwerp ontbreekt</value>
         <value xml:lang="ro">Subiectul lipsește</value>
         <value xml:lang="vi">Chủ đề chưa có</value>
@@ -3517,6 +3734,7 @@
         <value xml:lang="fr">S'inscrire</value>
         <value xml:lang="it">Sottoscrivi</value>
         <value xml:lang="ja">申込</value>
+        <value xml:lang="ko">구독</value>
         <value xml:lang="nl">Abonneren</value>
         <value xml:lang="pt-BR">Inscrever-se</value>
         <value xml:lang="ro">Abonare</value>
@@ -3532,6 +3750,7 @@
         <value xml:lang="fr">Vérification d'adresse couriel pour subscription</value>
         <value xml:lang="it">Sottiscrivi verifica email</value>
         <value xml:lang="ja">確認メールの申込</value>
+        <value xml:lang="ko">구독 인증 이메일</value>
         <value xml:lang="nl">Verificatie aanmelden abonnement</value>
         <value xml:lang="pt-BR">E-mail de verificação de inscrição</value>
         <value xml:lang="ro">E-mail de verificare a abonarii</value>
@@ -3548,6 +3767,7 @@
         <value xml:lang="hi-IN">साराशं जानकारी</value>
         <value xml:lang="it">Informazioni sommario</value>
         <value xml:lang="ja">サマリ情報</value>
+        <value xml:lang="ko">요약 정보</value>
         <value xml:lang="nl">Beknopte informatie</value>
         <value xml:lang="pt-BR">Dados do resumo</value>
         <value xml:lang="ro">Sumar Informații</value>
@@ -3566,6 +3786,7 @@
         <value xml:lang="hi-IN">सर्वे</value>
         <value xml:lang="it">Sondaggi</value>
         <value xml:lang="ja">評価</value>
+        <value xml:lang="ko">설문</value>
         <value xml:lang="nl">Enquete</value>
         <value xml:lang="pt-BR">Enquete</value>
         <value xml:lang="ro">Sondaje</value>
@@ -3580,6 +3801,7 @@
         <value xml:lang="en">Tag Cloud</value>
         <value xml:lang="fr">Nuage de mots</value>
         <value xml:lang="ja">クラウドにタグ</value>
+        <value xml:lang="ko">태그 클라우드</value>
         <value xml:lang="nl">Tags</value>
         <value xml:lang="ro">Etichete</value>
         <value xml:lang="vi">Đám mây đánh dấu</value>
@@ -3595,6 +3817,7 @@
         <value xml:lang="hi-IN">सर्वे किजीये</value>
         <value xml:lang="it">Rispondi sondaggio</value>
         <value xml:lang="ja">評価する</value>
+        <value xml:lang="ko">설문 참여</value>
         <value xml:lang="nl">Vul enquete in</value>
         <value xml:lang="pt-BR">Responda a enquete</value>
         <value xml:lang="ro">Răspunde la Sondaj</value>
@@ -3613,6 +3836,7 @@
         <value xml:lang="hi-IN">दोस्त को बताऐं</value>
         <value xml:lang="it">Dillo ad un Amico</value>
         <value xml:lang="ja">友達に教える</value>
+        <value xml:lang="ko">친구에게 알리기</value>
         <value xml:lang="nl">Vertel het aan een kennis</value>
         <value xml:lang="pt-BR">Envie para um amigo</value>
         <value xml:lang="ro">Spune-i unui Amic</value>
@@ -3631,6 +3855,7 @@
         <value xml:lang="hi-IN">माफ किजीये: यह पृष्ठ अपने दोस्त को नहीं भेज सकते, किसी प्रकार या सामान में से भेजें</value>
         <value xml:lang="it">Spiacente, non è possibile inviare questa pagina ad un amico. Per favore seleziona una categoria o un prodotto.</value>
         <value xml:lang="ja">申し訳ございません。このページを友達に教えることはできません。カテゴリか製品を選択してください。</value>
+        <value xml:lang="ko">죄송합니다. 이 페이지는 친구에게 알릴 수 없습니다. 품목 분류 또는 품목을 선택해 주십시오.</value>
         <value xml:lang="nl">Sorry, maar u kan deze pagina niet naar een kennis sturen. Selecteer een categorie of een product.</value>
         <value xml:lang="pt-BR">Desculpe-nos, impossível enviar este e-mail. Selecione outro produto ou categoria.</value>
         <value xml:lang="ro">Ne pare rău, nu este posibilă trimiterea acestei pagini unui amic. Vă rugăm selectați o altă categorie sau produs.</value>
@@ -3649,6 +3874,7 @@
         <value xml:lang="hi-IN">हमसे जुडने के लिए धन्यवाद</value>
         <value xml:lang="it">Grazie per esserti registrato a </value>
         <value xml:lang="ja">登録ありがとうございます</value>
+        <value xml:lang="ko">등록해 주셔서 감사합니다.</value>
         <value xml:lang="nl">Onze dank voor het registeren bij</value>
         <value xml:lang="pt-BR">Obrigado por registrar-se</value>
         <value xml:lang="ro">Multumim pentru că te-ai înregistrat cu </value>
@@ -3667,6 +3893,7 @@
         <value xml:lang="hi-IN">धन्यवाद</value>
         <value xml:lang="it">Grazie</value>
         <value xml:lang="ja">ありがとうございます</value>
+        <value xml:lang="ko">감사합니다.</value>
         <value xml:lang="nl">Dank u</value>
         <value xml:lang="pt-BR">Obrigado</value>
         <value xml:lang="ro">Multumesc</value>
@@ -3685,6 +3912,7 @@
         <value xml:lang="hi-IN">कोट उत्पन्न करने के लिए आग्रह</value>
         <value xml:lang="it">Per creare una richesta di preventivo per il carrello</value>
         <value xml:lang="ja">買い物かごから注文を作成する</value>
+        <value xml:lang="ko">장바구니에서 고객 요청 주문 생성</value>
         <value xml:lang="nl">om een offerte aan te vragen</value>
         <value xml:lang="pt-BR">Para pedir crie uma requisição de cliente pelo carrinho</value>
         <value xml:lang="ro">pentru a crea o cerere pentru cotare</value>
@@ -3704,6 +3932,7 @@
         <value xml:lang="hi-IN">कुल मुल्य</value>
         <value xml:lang="it">Prezzo totale</value>
         <value xml:lang="ja">金額合計</value>
+        <value xml:lang="ko">총액</value>
         <value xml:lang="nl">Totale Prijs</value>
         <value xml:lang="pt-BR">Preço total</value>
         <value xml:lang="pt-PT">Preço Total</value>
@@ -3724,6 +3953,7 @@
         <value xml:lang="hi-IN">ईकाई मुल्य</value>
         <value xml:lang="it">Prezzo unitario</value>
         <value xml:lang="ja">単価</value>
+        <value xml:lang="ko">단가</value>
         <value xml:lang="nl">Prijs per stuk</value>
         <value xml:lang="pt-BR">Preço unitário</value>
         <value xml:lang="pt-PT">Preço Unitário</value>
@@ -3742,6 +3972,7 @@
         <value xml:lang="fr">Se désinscrire</value>
         <value xml:lang="it">Annulla sottoscrizione</value>
         <value xml:lang="ja">登録解除</value>
+        <value xml:lang="ko">구독 해지</value>
         <value xml:lang="nl">Beëindigen abonnement</value>
         <value xml:lang="pt-BR">Encerrar seu registro</value>
         <value xml:lang="ro">Dezabonare</value>
@@ -3760,6 +3991,7 @@
         <value xml:lang="hi-IN">प्रश्न प्रकार वैद्य नहीं</value>
         <value xml:lang="it">Tipo di domanda non suppportata</value>
         <value xml:lang="ja">サポートしていない質問種類</value>
+        <value xml:lang="ko">지원되지 않는 질문 유형</value>
         <value xml:lang="nl">Niet ondersteunde vraag soort</value>
         <value xml:lang="pt-BR">Tipo de pergunta não suportada</value>
         <value xml:lang="ro">Tip de întrebare neacceptat</value>
@@ -3777,6 +4009,7 @@
         <value xml:lang="hi-IN">डिजीटम सामान सुधार किजीये</value>
         <value xml:lang="it">Aggiorna prodotto digitale</value>
         <value xml:lang="ja">ソフトウェア製品を更新</value>
+        <value xml:lang="ko">디지털 품목 수정</value>
         <value xml:lang="nl">Wijzig digitaal product</value>
         <value xml:lang="pt-BR">Atualizar produto digital</value>
         <value xml:lang="ro">Actualizare Produs Digital</value>
@@ -3795,6 +4028,7 @@
         <value xml:lang="hi-IN">सर्वे सुधार किजीये</value>
         <value xml:lang="it">Aggiorna sondaggio</value>
         <value xml:lang="ja">評価を更新</value>
+        <value xml:lang="ko">설문 수정</value>
         <value xml:lang="nl">Wijzig enquete</value>
         <value xml:lang="pt-BR">Atualizar enquete</value>
         <value xml:lang="ro">Actualizeaza Sondaj</value>
@@ -3812,6 +4046,7 @@
         <value xml:lang="fr">Télécharger le nouveau fichier vers le serveur</value>
         <value xml:lang="it">Upload nuovo file</value>
         <value xml:lang="ja">新規ファイルをアップロード</value>
+        <value xml:lang="ko">신규 파일 업로드</value>
         <value xml:lang="nl">Upload nieuw bestand</value>
         <value xml:lang="pt-BR">Fazer upload de um novo arquivo</value>
         <value xml:lang="ro">Incarcă un Fișier nou</value>
@@ -3830,6 +4065,7 @@
         <value xml:lang="hi-IN">ईमेल पता इस्तमाल करें</value>
         <value xml:lang="it">Usa indirizzo Email</value>
         <value xml:lang="ja">Eメールアドレスを使用</value>
+        <value xml:lang="ko">이메일 주소 사용</value>
         <value xml:lang="nl">Gebruik emailadres</value>
         <value xml:lang="pt-BR">Use o endereço de e-mail</value>
         <value xml:lang="ro">Folosește Adresa de Email</value>
@@ -3850,6 +4086,7 @@
         <value xml:lang="hi-IN">अन्तर को टोकरी में</value>
         <value xml:lang="it">di variante di carrello</value>
         <value xml:lang="ja">別型を買い物かごに入れる</value>
+        <value xml:lang="ko">옵션 품목 장바구니 담기</value>
         <value xml:lang="nl">van de variant naar de winkelwagen</value>
         <value xml:lang="pt-BR">Variação do carrinho</value>
         <value xml:lang="pt-PT">Alternativa Para o Cesto</value>
@@ -3868,6 +4105,7 @@
         <value xml:lang="fr">Vérifier son inscription</value>
         <value xml:lang="it">Verifica sottoscrizione</value>
         <value xml:lang="ja">申し込みを確認</value>
+        <value xml:lang="ko">구독 인증</value>
         <value xml:lang="nl">Verifieer abonnement</value>
         <value xml:lang="pt-BR">Verificar inscrição</value>
         <value xml:lang="ro">Verifica Subscrierea</value>
@@ -3886,6 +4124,7 @@
         <value xml:lang="hi-IN">सभी देखें</value>
         <value xml:lang="it">Visualizza tutto</value>
         <value xml:lang="ja">すべて表示</value>
+        <value xml:lang="ko">전체 보기</value>
         <value xml:lang="nl">Alles bekijken</value>
         <value xml:lang="pt-BR">Ver todos</value>
         <value xml:lang="ro">Vezi Tot</value>
@@ -3904,6 +4143,7 @@
         <value xml:lang="hi-IN">सूची देखें</value>
         <value xml:lang="it">Visualizza lista</value>
         <value xml:lang="ja">一覧を表示</value>
+        <value xml:lang="ko">목록 보기</value>
         <value xml:lang="nl">Kijk in de lijst</value>
         <value xml:lang="pt-BR">Visualizar lista</value>
         <value xml:lang="ro">Vezi Lista</value>
@@ -3922,6 +4162,7 @@
         <value xml:lang="hi-IN">मिला हुआ संदेश देखें</value>
         <value xml:lang="it">Visualizza solo ricevuti</value>
         <value xml:lang="ja">受信のみ表示</value>
+        <value xml:lang="ko">수신만 표시 </value>
         <value xml:lang="nl">Bekijken ontvangen berichten</value>
         <value xml:lang="pt-BR">Visualizar apenas mensagens recebidas</value>
         <value xml:lang="ro">Vezi Mesaje Primite</value>
@@ -3940,6 +4181,7 @@
         <value xml:lang="hi-IN">मिला हुआ व भेजा हुआ संदेश देखें</value>
         <value xml:lang="it">Visualizza inviati e ricevuti</value>
         <value xml:lang="ja">送信を表示</value>
+        <value xml:lang="ko">발송 표시</value>
         <value xml:lang="nl">Bekijk verzonden en ontvangen</value>
         <value xml:lang="pt-BR">Visualizar apenas mensagens enviadas</value>
         <value xml:lang="ro">Vezi Trimise</value>
@@ -3953,6 +4195,7 @@
         <value xml:lang="en">Years at address not a valid number: ${parameters.yearsAtAddress}</value>
         <value xml:lang="it">Anni all'indirizzo non è un numero valido: ${parameters.yearsAtAddress}</value>
         <value xml:lang="ja">住所が有効でない年数: ${parameters.yearsAtAddress}</value>
+        <value xml:lang="ko">해당 주소지 거주 기간이 올바른 숫자가 아닙니다: ${parameters.yearsAtAddress}</value>
         <value xml:lang="nl">Jaren op adres niet correct: ${parameters.yearsAtAddress}</value>
         <value xml:lang="ro">Ani la adresa nu este un număr valid: ${parameters.yearsAtAddress}</value>
         <value xml:lang="vi">Số năm không phải là số hợp lệ tại địa chỉ: ${parameters.yearsAtAddress}</value>
@@ -3963,6 +4206,7 @@
         <value xml:lang="en">Years with Employer was not a valid number: ${parameters.yearsWithEmployer}</value>
         <value xml:lang="it">Anni come impiegato non è un numero valido: ${parameters.yearsWithEmployer}</value>
         <value xml:lang="ja">雇用者が有効でない年数: ${parameters.yearsWithEmployer}</value>
+        <value xml:lang="ko">근속 기간이 올바른 숫자가 아닙니다: ${parameters.yearsWithEmployer}</value>
         <value xml:lang="nl">Jaren bij werkgever niet correct: ${parameters.yearsWithEmployer}</value>
         <value xml:lang="ro">Ani cu Angajatorul nu a fost un număr valid: ${parameters.yearsWithEmployer}</value>
         <value xml:lang="vi">Số năm không phải là số hợp lệ với Nhân viên: ${parameters.yearsWithEmployer}</value>
@@ -3978,6 +4222,7 @@
         <value xml:lang="hi-IN">आपके पास है</value>
         <value xml:lang="it">Tu hai</value>
         <value xml:lang="ja">現在</value>
+        <value xml:lang="ko">보유</value>
         <value xml:lang="nl">U heeft</value>
         <value xml:lang="pt-BR">Você tem</value>
         <value xml:lang="ro">Tu ai</value>
@@ -3996,6 +4241,7 @@
         <value xml:lang="hi-IN">आपको भेजा गया है</value>
         <value xml:lang="it">Ti è stato inviato un</value>
         <value xml:lang="ja">送信済</value>
+        <value xml:lang="ko">발송됨</value>
         <value xml:lang="nl">Verzonden naar u; </value>
         <value xml:lang="pt-BR">Você recebeu um</value>
         <value xml:lang="ro">Ți-a fost trimis un</value>
@@ -4015,6 +4261,7 @@
         <value xml:lang="hi-IN">आप इसमें भी इच्छा रख़ते होगें</value>
         <value xml:lang="it">Potresti anche essere interessato a</value>
         <value xml:lang="ja">おすすめ</value>
+        <value xml:lang="ko">추천 품목</value>
         <value xml:lang="nl">Misschien bent u ook geinteresserd in</value>
         <value xml:lang="pt-BR">Talvez isto lhe interesse também:</value>
         <value xml:lang="pt-PT">Também estará interessado neste(s)</value>
@@ -4035,6 +4282,7 @@
         <value xml:lang="hi-IN">आपको पसन्द होगा</value>
         <value xml:lang="it">Ti potrebbe piacere</value>
         <value xml:lang="ja">推奨</value>
+        <value xml:lang="ko">추천</value>
         <value xml:lang="nl">U wilt misschien graag</value>
         <value xml:lang="pt-BR">Você talvez goste:</value>
         <value xml:lang="pt-PT">Também vai gostar</value>
@@ -4052,6 +4300,7 @@
         <value xml:lang="fr">Votre</value>
         <value xml:lang="it">tuo</value>
         <value xml:lang="ja">あなたの</value>
+        <value xml:lang="ko">귀하의</value>
         <value xml:lang="nl">uw</value>
         <value xml:lang="pt-BR">seu</value>
         <value xml:lang="ro">dvs</value>
@@ -4069,6 +4318,7 @@
         <value xml:lang="hi-IN">आपका कार्ड नम्बर:</value>
         <value xml:lang="it">La tua carta numero:</value>
         <value xml:lang="ja">カード番号</value>
+        <value xml:lang="ko">카드 번호</value>
         <value xml:lang="nl">Uw kaartnummer:</value>
         <value xml:lang="pt-BR">O número de seu cartão:</value>
         <value xml:lang="ro">Numărul cardului:</value>
@@ -4087,6 +4337,7 @@
         <value xml:lang="hi-IN">आपका उपहार कार्ड:</value>
         <value xml:lang="it">La tua carta omaggio :</value>
         <value xml:lang="ja">ギフトカード</value>
+        <value xml:lang="ko">기프트 카드 </value>
         <value xml:lang="nl">Uw geschenkkaart :</value>
         <value xml:lang="pt-BR">Seu cartão de presente</value>
         <value xml:lang="ro">Cardul dvs. cadou</value>
@@ -4102,6 +4353,7 @@
         <value xml:lang="fr">Votre carte cadeau est rechargée</value>
         <value xml:lang="it">La tua carta regalo è stata ricaricata</value>
         <value xml:lang="ja">ギフトカードチャージ後</value>
+        <value xml:lang="ko">기프트 카드 재충전 완료</value>
         <value xml:lang="nl">Uw geschenkkaart heeft</value>
         <value xml:lang="pt-BR">Seu cartão de presente recarregado tem</value>
         <value xml:lang="ro">Cardul dvs. cadou a fost reîncărcat</value>
@@ -4113,6 +4365,7 @@
         <value xml:lang="de">Ihre Bestellung wird verarbeitet, dies kann einige Minuten dauern...</value>
         <value xml:lang="en">Your order is being processed, this may take a moment...</value>
         <value xml:lang="ja">注文は処理中です。しばらくお待ちください...</value>
+        <value xml:lang="ko">주문이 처리 중입니다. 잠시만 기다려 주십시오...</value>
         <value xml:lang="nl">Uw opdracht wordt verwerkt</value>
         <value xml:lang="ro">Comanda dvs. este în curs de procesare, aceasta poate dura un moment...</value>
         <value xml:lang="vi">Yêu cầu của bạn đang được xử lý, có thể mất một vài phút...</value>
@@ -4123,6 +4376,7 @@
         <value xml:lang="de">Ihr Name, Telefon und E-Mail</value>
         <value xml:lang="en">Your Name, Phone Number and E-Mail</value>
         <value xml:lang="ja">あなたの名前、電話番号、および電子メール</value>
+        <value xml:lang="ko">성명, 전화번호 및 이메일</value>
         <value xml:lang="nl">Uw gegevens</value>
         <value xml:lang="ro">Numele, numărul de telefon și e-mailul dvs</value>
         <value xml:lang="vi">Tên, số điện thoại và thư điện tử của bạn</value>
@@ -4138,6 +4392,7 @@
         <value xml:lang="hi-IN">आपका पिन नम्बर</value>
         <value xml:lang="it">Il tuo numero di Pin :</value>
         <value xml:lang="ja">PIN番号</value>
+        <value xml:lang="ko">PIN 번호</value>
         <value xml:lang="nl">Uw pinnummer :</value>
         <value xml:lang="pt-BR">Seu número de Pin é:</value>
         <value xml:lang="ro">Pin-ul:</value>
@@ -4158,6 +4413,7 @@
         <value xml:lang="hi-IN">आपकी ख़रीदारी टोकरी ख़ाली है</value>
         <value xml:lang="it">Il tuo carrello è vuoto</value>
         <value xml:lang="ja">買い物かごは何も入っていません</value>
+        <value xml:lang="ko">장바구니 비어 있음</value>
         <value xml:lang="nl">Uw winkelwagen is leeg</value>
         <value xml:lang="pt-BR">Seu carrinho de compras está vazio</value>
         <value xml:lang="pt-PT">O seu Cesto de compras está vazio</value>
@@ -4177,6 +4433,7 @@
         <value xml:lang="hi-IN">अतिरिक्त सूचना</value>
         <value xml:lang="it">Informazioni aggiuntive</value>
         <value xml:lang="ja">追加の情報</value>
+        <value xml:lang="ko">추가 정보</value>
         <value xml:lang="nl">Extra informatie</value>
         <value xml:lang="pt-BR">Dados adicionais</value>
         <value xml:lang="ro">Informații Suplimentare</value>
@@ -4195,6 +4452,7 @@
         <value xml:lang="hi-IN">उत्तर जोड़ें</value>
         <value xml:lang="it">Aggiungi risposta</value>
         <value xml:lang="ja">回答を追加</value>
+        <value xml:lang="ko">답변 추가</value>
         <value xml:lang="nl">Voeg antwoord toe</value>
         <value xml:lang="pt-BR">Adicionar uma resposta</value>
         <value xml:lang="ro">Adaugă Răspuns</value>
@@ -4213,6 +4471,7 @@
         <value xml:lang="hi-IN">बिल की जानकारी</value>
         <value xml:lang="it">Informazioni di fatturazione</value>
         <value xml:lang="ja">請求情報</value>
+        <value xml:lang="ko">청구 정보</value>
         <value xml:lang="nl">Factuur informatie</value>
         <value xml:lang="pt-BR">Dados de cobrança</value>
         <value xml:lang="ro">Informații Facturare</value>
@@ -4232,6 +4491,7 @@
         <value xml:lang="hi-IN">पासवर्ड बदलिये</value>
         <value xml:lang="it">Cambio password</value>
         <value xml:lang="ja">パスワード変更</value>
+        <value xml:lang="ko">비밀번호 변경</value>
         <value xml:lang="nl">Wijzig wachtwoord</value>
         <value xml:lang="pt-BR">Alterar senha</value>
         <value xml:lang="pt-PT">Alterar Senha</value>
@@ -4251,6 +4511,7 @@
         <value xml:lang="fr">Vérification du paiement</value>
         <value xml:lang="it">Verifica del pagamento</value>
         <value xml:lang="ja">チェックアウト確認</value>
+        <value xml:lang="ko">체크아웃 확인</value>
         <value xml:lang="nl">Besteloverzicht</value>
         <value xml:lang="pt-BR">Revisão do pagamento</value>
         <value xml:lang="pt-PT">Revisão de Pagamento</value>
@@ -4269,6 +4530,7 @@
         <value xml:lang="fr">Page de contenu</value>
         <value xml:lang="it">Contenuto pagina</value>
         <value xml:lang="ja">コンテンツページ</value>
+        <value xml:lang="ko">콘텐츠 페이지</value>
         <value xml:lang="nl">Contentpagina</value>
         <value xml:lang="pt-BR">Página de conteúdo</value>
         <value xml:lang="ro">Continut Pagina</value>
@@ -4287,6 +4549,7 @@
         <value xml:lang="hi-IN">डिजीटल सामान सुधारें</value>
         <value xml:lang="it">Aggiorna mio prodotto digitale</value>
         <value xml:lang="ja">私のソフトウェア製品を編集</value>
+        <value xml:lang="ko">디지털 품목 편집</value>
         <value xml:lang="nl">Wijzigen mijn digitale producten</value>
         <value xml:lang="pt-BR">Editar meu produto digital</value>
         <value xml:lang="ro">Actualizeaza Produsul meu Digital</value>
@@ -4305,6 +4568,7 @@
         <value xml:lang="hi-IN">मेरी डिजीटल जानकारी बताइये</value>
         <value xml:lang="it">Lista miei prodotti digitali</value>
         <value xml:lang="ja">私のソフトウェア製品一覧</value>
+        <value xml:lang="ko">디지털 품목 목록</value>
         <value xml:lang="nl">Toon mijn digitale producten</value>
         <value xml:lang="pt-BR">Listar meus produtos digitais</value>
         <value xml:lang="ro">Listeaza Produsele mele Digitale</value>
@@ -4322,6 +4586,7 @@
         <value xml:lang="fr">Éditer/Ajouter le contenu</value>
         <value xml:lang="it">Aggiorna/Aggiungi contenuto</value>
         <value xml:lang="ja">コンテンツの編集/追加</value>
+        <value xml:lang="ko">콘텐츠 편집/추가</value>
         <value xml:lang="nl">Verander/voeg content toe</value>
         <value xml:lang="pt-BR">Editar/adicionar conteúdo</value>
         <value xml:lang="ro">Actualizeaza/Adauga Continut</value>
@@ -4340,6 +4605,7 @@
         <value xml:lang="hi-IN">चित्र बदलिये/जोडिये</value>
         <value xml:lang="it">Aggiorna/Aggiungi immagine</value>
         <value xml:lang="ja">画像の編集/追加/</value>
+        <value xml:lang="ko">이미지 편집/추가</value>
         <value xml:lang="nl">Verander/voeg plaatje toe</value>
         <value xml:lang="pt-BR">Editar/adicionar conteúdo</value>
         <value xml:lang="ro">Actualizeaza/Adauga Imagine</value>
@@ -4358,6 +4624,7 @@
         <value xml:lang="fr">Modification des coordonnées</value>
         <value xml:lang="it">Aggiorna contatto</value>
         <value xml:lang="ja">連絡方法を編集</value>
+        <value xml:lang="ko">연락 수단 편집</value>
         <value xml:lang="nl">Verander de contactmethode</value>
         <value xml:lang="pt-BR">Editar mecanismo de contato</value>
         <value xml:lang="pt-PT">Editar Mecanismo de Contacto</value>
@@ -4377,6 +4644,7 @@
         <value xml:lang="hi-IN">EFT ख़ाता बदलिये</value>
         <value xml:lang="it">Aggiorna conto EFT </value>
         <value xml:lang="ja">電子取引(EFT)アカウントを編集</value>
+        <value xml:lang="ko">EFT 계정 편집</value>
         <value xml:lang="nl">Wijzgen bankrekening</value>
         <value xml:lang="pt-BR">Editar conta EFT</value>
         <value xml:lang="pt-PT">Editar Conta EFT</value>
@@ -4395,6 +4663,7 @@
         <value xml:lang="fr">Modifier l'information contenue dans le forum</value>
         <value xml:lang="it">Aggiorna informazioni contenuto forum</value>
         <value xml:lang="ja">フォーラムコンテンツ情報を編集</value>
+        <value xml:lang="ko">포럼 콘텐츠 정보 편집</value>
         <value xml:lang="nl">Pas de foruminhoud aan</value>
         <value xml:lang="pt-BR">Editar dados de conteúdo do Forum</value>
         <value xml:lang="ro">Actualizeaza Informatii Continut Forum</value>
@@ -4414,6 +4683,7 @@
         <value xml:lang="hi-IN">व्यक्ति बदलिये</value>
         <value xml:lang="it">Aggiorna persona</value>
         <value xml:lang="ja">人を編集</value>
+        <value xml:lang="ko">개인 편집</value>
         <value xml:lang="nl">Wijzigen persoonsgegevens</value>
         <value xml:lang="pt-BR">Editar Pessoa</value>
         <value xml:lang="pt-PT">Editar Indivíduo</value>
@@ -4432,6 +4702,7 @@
         <value xml:lang="fr">Article du forum</value>
         <value xml:lang="it">Articoli forum</value>
         <value xml:lang="ja">フォーラム記事</value>
+        <value xml:lang="ko">포럼 게시글</value>
         <value xml:lang="nl">Forum bericht</value>
         <value xml:lang="pt-BR">Artigo do forum</value>
         <value xml:lang="ro">Articole Forum</value>
@@ -4449,6 +4720,7 @@
         <value xml:lang="fr">Réponse du forum</value>
         <value xml:lang="it">Risposte forum</value>
         <value xml:lang="ja">フォーラム回答</value>
+        <value xml:lang="ko">포럼 답변</value>
         <value xml:lang="nl">Forum antwoord</value>
         <value xml:lang="pt-BR">Resposta do forum</value>
         <value xml:lang="ro">Raspunsuri Forum</value>
@@ -4466,6 +4738,7 @@
         <value xml:lang="fr">Sommaire du forum</value>
         <value xml:lang="it">Sommario forum</value>
         <value xml:lang="ja">フォーラムサマリ</value>
+        <value xml:lang="ko">포럼 요약</value>
         <value xml:lang="nl">Forum overzicht</value>
         <value xml:lang="pt-BR">Resumo do forum</value>
         <value xml:lang="ro">Sumar Forum</value>
@@ -4485,6 +4758,7 @@
         <value xml:lang="hi-IN">अन्त माल देख़िये</value>
         <value xml:lang="it">Ultimi prodotti visti</value>
         <value xml:lang="ja">最近表示した製品</value>
+        <value xml:lang="ko">최근 조회 품목</value>
         <value xml:lang="nl">Laatst bekeken producten</value>
         <value xml:lang="pt-BR">Últimos produtos visualizados</value>
         <value xml:lang="pt-PT">Últimos Produtos Consultados</value>
@@ -4502,6 +4776,7 @@
         <value xml:lang="fr">Liste des devis</value>
         <value xml:lang="it">Lista preventivi</value>
         <value xml:lang="ja">見積一覧</value>
+        <value xml:lang="ko">견적 목록</value>
         <value xml:lang="nl">Lijst offertes</value>
         <value xml:lang="pt-BR">Listar citações</value>
         <value xml:lang="ro">Lista Oferte</value>
@@ -4517,6 +4792,7 @@
         <value xml:lang="fr">Liste des demandes</value>
         <value xml:lang="it">Lista richieste</value>
         <value xml:lang="ja">リクエスト一覧</value>
+        <value xml:lang="ko">요청 목록</value>
         <value xml:lang="nl">Lijst aanvragen</value>
         <value xml:lang="pt-BR">Listar requisições</value>
         <value xml:lang="ro">Lista cererilor</value>
@@ -4534,6 +4810,7 @@
         <value xml:lang="hi-IN">सूचना विवरण</value>
         <value xml:lang="it">Dettagli messaggio</value>
         <value xml:lang="ja">メッセージ詳細</value>
+        <value xml:lang="ko">메시지 상세</value>
         <value xml:lang="nl">Bericht detail</value>
         <value xml:lang="pt-BR">Detalhe da mensagem</value>
         <value xml:lang="ro">Detalii Mesaj</value>
@@ -4552,6 +4829,7 @@
         <value xml:lang="hi-IN">सूचना सूची</value>
         <value xml:lang="it">Lista messaggi</value>
         <value xml:lang="ja">メッセージ一覧</value>
+        <value xml:lang="ko">메시지 목록</value>
         <value xml:lang="nl">Berichtenlijst</value>
         <value xml:lang="pt-BR">Lista de mensagens</value>
         <value xml:lang="ro">Listă Mesaje</value>
@@ -4571,6 +4849,7 @@
         <value xml:lang="hi-IN">नया ग्राहक</value>
         <value xml:lang="it">Nuovo soggetto</value>
         <value xml:lang="ja">新規顧客</value>
+        <value xml:lang="ko">신규 고객</value>
         <value xml:lang="nl">Nieuwe klant</value>
         <value xml:lang="pt-BR">Novo cliente</value>
         <value xml:lang="pt-PT">Novo Cliente</value>
@@ -4590,6 +4869,7 @@
         <value xml:lang="hi-IN">नयी सूचना</value>
         <value xml:lang="it">Nuovo messaggio</value>
         <value xml:lang="ja">新規メッセージ</value>
+        <value xml:lang="ko">신규 메시지</value>
         <value xml:lang="nl">Nieuw bericht</value>
         <value xml:lang="pt-BR">Nova mensagem</value>
         <value xml:lang="ro">Mesaj Nou</value>
@@ -4606,6 +4886,7 @@
         <value xml:lang="fr">Confirmation du retour de commande</value>
         <value xml:lang="it">Conferma restituzione ordine</value>
         <value xml:lang="ja">注文取り寄せ通知</value>
+        <value xml:lang="ko">주문 이월 통지</value>
         <value xml:lang="nl">Notificatie bestelling retour</value>
         <value xml:lang="pt-BR">Notificação de pedido a ser processado</value>
         <value xml:lang="ro">Notificare de comandă în așteptare</value>
@@ -4621,6 +4902,7 @@
         <value xml:lang="fr">Confirmation du changement de votre commande</value>
         <value xml:lang="it">Conferma modifica ordine</value>
         <value xml:lang="ja">注文変更通知</value>
+        <value xml:lang="ko">주문 변경 통지</value>
         <value xml:lang="nl">Notificatie bestelling gewijzigd</value>
         <value xml:lang="pt-BR">Notificação de alteração de pedido</value>
         <value xml:lang="ro">Notificare de modificare a comenzii</value>
@@ -4637,6 +4919,7 @@
         <value xml:lang="hi-IN">आर्डर खत्म होने पर नोटिस</value>
         <value xml:lang="it">Notifica ordine completato</value>
         <value xml:lang="ja">注文完了通知</value>
+        <value xml:lang="ko">주문 완료 통지</value>
         <value xml:lang="nl">Notificatie bestelling gereed</value>
         <value xml:lang="pt-BR">Notificação de encerramento de pedido</value>
         <value xml:lang="ro">Notificare comandă Completată</value>
@@ -4654,6 +4937,7 @@
         <value xml:lang="fr">Confirmation de commande</value>
         <value xml:lang="it">Conferma ordine</value>
         <value xml:lang="ja">注文の確認</value>
+        <value xml:lang="ko">주문 확인</value>
         <value xml:lang="nl">Bevestiging bestelling</value>
         <value xml:lang="pt-BR">Confirmação de pedido</value>
         <value xml:lang="ro">Confirmare Comandă</value>
@@ -4670,6 +4954,7 @@
         <value xml:lang="fr">Avis de confirmation de commande</value>
         <value xml:lang="it">Avviso di conferma ordine</value>
         <value xml:lang="ja">注文確認通知</value>
+        <value xml:lang="ko">주문 확인 통지</value>
         <value xml:lang="nl">Notificatie bestelling bevestigd</value>
         <value xml:lang="pt-BR">Notificação de confirmação de pedido</value>
         <value xml:lang="ro">Notificare de confirmare a comenzii</value>
@@ -4687,6 +4972,7 @@
         <value xml:lang="hi-IN">आर्डर इतिहास</value>
         <value xml:lang="it">Storia ordini</value>
         <value xml:lang="ja">注文履歴</value>
+        <value xml:lang="ko">주문 이력</value>
         <value xml:lang="nl">Bestelhistorie</value>
         <value xml:lang="pt-BR">Histórico de pedidos</value>
         <value xml:lang="pt-PT">Historial de Encomendas</value>
@@ -4704,6 +4990,7 @@
         <value xml:lang="fr">Nouvel essai de paiement</value>
         <value xml:lang="it">Nuovo tentativo di pagamento</value>
         <value xml:lang="ja">支払再試行通知</value>
+        <value xml:lang="ko">결제 재시도 통지</value>
         <value xml:lang="nl">Notificatie nieuwe poging betaling</value>
         <value xml:lang="pt-BR">Notificação de nova tentativa de pagamento</value>
         <value xml:lang="ro">Notificare de reîncercare a plății</value>
@@ -4722,6 +5009,7 @@
         <value xml:lang="hi-IN">आर्डर सूचना</value>
         <value xml:lang="it">Stato ordine</value>
         <value xml:lang="ja">注文状況</value>
+        <value xml:lang="ko">주문 상태</value>
         <value xml:lang="nl">Bestelling status</value>
         <value xml:lang="pt-BR">Estado do pedido</value>
         <value xml:lang="pt-PT">Estado das Encomendas</value>
@@ -4742,6 +5030,7 @@
         <value xml:lang="hi-IN">आर्डर विवरण - आर्डर के लिए धन्यवाद !</value>
         <value xml:lang="it">Sommario ordine - Grazie per il tuo ordine!</value>
         <value xml:lang="ja">注文サマリ - ご注文ありがとうございます</value>
+        <value xml:lang="ko">주문 요약 - 주문해 주셔서 감사합니다!</value>
         <value xml:lang="nl">Bestelling overzicht - We danken u voor uw bestelling!</value>
         <value xml:lang="pt-BR">Resumo do pedido - Muito Obrigado por seu pedido</value>
         <value xml:lang="pt-PT">Resumo das Encomendas - Gratos pela sua encomenda!</value>
@@ -4761,6 +5050,7 @@
         <value xml:lang="fr">Revue d'article</value>
         <value xml:lang="it">Recensione del prodotto</value>
         <value xml:lang="ja">製品レビュー</value>
+        <value xml:lang="ko">품목 리뷰</value>
         <value xml:lang="nl">Product overzicht</value>
         <value xml:lang="pt-BR">Resenha do produto</value>
         <value xml:lang="pt-PT">Revisão do Produto</value>
@@ -4781,6 +5071,7 @@
         <value xml:lang="fr">Profil : sondage</value>
         <value xml:lang="it">Quadro Generale</value>
         <value xml:lang="ja">プロファイル評価</value>
+        <value xml:lang="ko">프로필 설문</value>
         <value xml:lang="nl">Profiel enquete</value>
         <value xml:lang="pt-BR">Perfil da enquete</value>
         <value xml:lang="ro">Sondaj profil</value>
@@ -4801,6 +5092,7 @@
         <value xml:lang="fr">Demande de retour</value>
         <value xml:lang="it">Richiesta di reso</value>
         <value xml:lang="ja">返品リクエスト</value>
+        <value xml:lang="ko">반품 요청</value>
         <value xml:lang="nl">Retour aanvragen</value>
         <value xml:lang="pt-BR">Solicitação de devolução</value>
         <value xml:lang="pt-PT">Pedido De Devolução</value>
@@ -4820,6 +5112,7 @@
         <value xml:lang="hi-IN">साइट देखिये</value>
         <value xml:lang="it">Siti di ricerca</value>
         <value xml:lang="ja">サイトを検索</value>
+        <value xml:lang="ko">사이트 검색</value>
         <value xml:lang="nl">Zoek sites</value>
         <value xml:lang="pt-BR">Procurar sites</value>
         <value xml:lang="ro">Caută Site-uri</value>
@@ -4838,6 +5131,7 @@
         <value xml:lang="hi-IN">भेजा हुआ सन्देश</value>
         <value xml:lang="it">Messaggi inviati</value>
         <value xml:lang="ja">送信メッセージ</value>
+        <value xml:lang="ko">발송 메시지</value>
         <value xml:lang="nl">Verzonden berichten</value>
         <value xml:lang="pt-BR">Mensagens enviadas</value>
         <value xml:lang="ro">Trimite Mesaje</value>
@@ -4854,6 +5148,7 @@
         <value xml:lang="fr">Avis de Livraison</value>
         <value xml:lang="it">Notifica di spedizione completata</value>
         <value xml:lang="ja">発送完了通知</value>
+        <value xml:lang="ko">출하 완료 통지</value>
         <value xml:lang="nl">Notificatie verzending gereed</value>
         <value xml:lang="pt-BR">Notificação de envio efetuado</value>
         <value xml:lang="ro">Notificare de finalizare a expedierii</value>
@@ -4871,6 +5166,7 @@
         <value xml:lang="hi-IN">भेजने का विवरण</value>
         <value xml:lang="it">Spedizione</value>
         <value xml:lang="ja">発送先情報</value>
+        <value xml:lang="ko">배송 정보</value>
         <value xml:lang="nl">Verzendinformatie</value>
         <value xml:lang="pt-BR">Dados de envio</value>
         <value xml:lang="ro">Informații livrare</value>
@@ -4889,6 +5185,7 @@
         <value xml:lang="hi-IN">भेजने के उपाय</value>
         <value xml:lang="it">Opzioni di spedizione</value>
         <value xml:lang="ja">発送オプション</value>
+        <value xml:lang="ko">배송 옵션</value>
         <value xml:lang="nl">Verzendopties</value>
         <value xml:lang="pt-BR">Opções de envio</value>
         <value xml:lang="ro">Opțiuni Livrare</value>
@@ -4909,6 +5206,7 @@
         <value xml:lang="hi-IN">खरीदारी टोकरी</value>
         <value xml:lang="it">Carrello</value>
         <value xml:lang="ja">買い物かご</value>
+        <value xml:lang="ko">장바구니</value>
         <value xml:lang="nl">Winkelwagen</value>
         <value xml:lang="pt-BR">Carrinho</value>
         <value xml:lang="pt-PT">Cesto De Compras</value>
@@ -4927,6 +5225,7 @@
         <value xml:lang="fr">Dissocier les articles lors de l'expédition</value>
         <value xml:lang="it">Dividi gli articoli per spedizioni</value>
         <value xml:lang="ja">発送時にアイテムを分割</value>
+        <value xml:lang="ko">배송용 품목 분할</value>
         <value xml:lang="nl">Splits items op voor verzending</value>
         <value xml:lang="pt-BR">Dividir itens em grupos para o envio</value>
         <value xml:lang="ro">Împarte articolele în mai multe livrări</value>
@@ -4941,6 +5240,7 @@
         <value xml:lang="en">Tag results</value>
         <value xml:lang="fr">Résultats de la recherche par étiquette</value>
         <value xml:lang="ja">タグ結果</value>
+        <value xml:lang="ko">태그 결과</value>
         <value xml:lang="nl">Zoekresultaat tags</value>
         <value xml:lang="ro">Rezultate eticheta</value>
         <value xml:lang="vi">Đánh dấu (Tag) kết quả</value>
@@ -4955,6 +5255,7 @@
         <value xml:lang="fr">Voir le blog</value>
         <value xml:lang="it">Mostra blog</value>
         <value xml:lang="ja">ブログの表示</value>
+        <value xml:lang="ko">블로그 보기</value>
         <value xml:lang="nl">Bekijk blog</value>
         <value xml:lang="pt-BR">Visualizar Blog</value>
         <value xml:lang="ro">Afiseaza Blog</value>
@@ -4973,6 +5274,7 @@
         <value xml:lang="fr">Visualisation du profil</value>
         <value xml:lang="it">Mostra profilo</value>
         <value xml:lang="ja">プロファイルの表示</value>
+        <value xml:lang="ko">프로필 보기</value>
         <value xml:lang="nl">Bekijk profiel</value>
         <value xml:lang="pt-BR">Visualizar perfil</value>
         <value xml:lang="pt-PT">Ver Perfil</value>
@@ -4989,6 +5291,7 @@
         <value xml:lang="fr">Voir les devis</value>
         <value xml:lang="it">Mostra preventivo</value>
         <value xml:lang="ja">見積の表示</value>
+        <value xml:lang="ko">견적 보기</value>
         <value xml:lang="nl">Bekijk offerte</value>
         <value xml:lang="pt-BR">Visualizar citação</value>
         <value xml:lang="ro">Vezi oferta</value>
@@ -4998,6 +5301,7 @@
     </property>
     <property key="ThankYouForContactingUs">
         <value xml:lang="en">Thank You for contacting us.</value>
+        <value xml:lang="ko">문의해 주셔서 감사합니다.</value>
         <value xml:lang="nl">Bedankt dat u contact met ons opnam.</value>
         <value xml:lang="ro">Vă mulțumim că ne-ați contactat.</value>
         <value xml:lang="zh">感谢您与我们联系！</value>
@@ -5006,180 +5310,216 @@
         <value xml:lang="en">Enter your 6-digit authenticator code or an 8-character backup recovery code.</value>
         <value xml:lang="fr">Saisissez votre code d'authentification à 6 chiffres ou un code de récupération de secours à 8 caractères.</value>
         <value xml:lang="hi-IN">अपना 6-अंकों का प्रमाणीकरण कोड या 8-वर्णों का बैकअप रिकवरी कोड दर्ज करें।</value>
+        <value xml:lang="ko">6자리 인증기 코드 또는 8자리 백업 복구 코드를 입력하십시오.</value>
     </property>
     <property key="EcommerceMfaCodePlaceholder">
         <value xml:lang="en">123456 or abcd-efgh</value>
         <value xml:lang="fr">123456 ou abcd-efgh</value>
         <value xml:lang="hi-IN">123456 या abcd-efgh</value>
+        <value xml:lang="ko">123456 or abcd-efgh</value>
     </property>
     <property key="EcommerceMfaBackupCodesGeneratedTitle">
         <value xml:lang="en">Your Backup Recovery Codes</value>
         <value xml:lang="fr">Vos codes de récupération de secours</value>
         <value xml:lang="hi-IN">आपके बैकअप रिकवरी कोड</value>
+        <value xml:lang="ko">백업 복구 코드</value>
     </property>
     <property key="EcommerceMfaBackupCodesWarning">
         <value xml:lang="en">Save these recovery codes now. If you lose access to your authenticator app, these codes are the ONLY way to recover your account. Each code can be used only once. You will not be able to view these codes again!</value>
         <value xml:lang="fr">Enregistrez ces codes de récupération maintenant. Si vous perdez l'accès à votre application d'authentification, ces codes sont le SEUL moyen de récupérer votre compte. Chaque code ne peut être utilisé qu'une seule fois.</value>
         <value xml:lang="hi-IN">इन रिकवरी कोड्स को अभी सुरक्षित सहेज लें। यदि आप अपने ऑथेंटिकेटर ऐप तक पहुंच खो देते हैं, तो ये कोड आपके खाते को पुनर्प्राप्त करने का एकमात्र तरीका हैं। प्रत्येक कोड केवल एक बार उपयोग किया जा सकता है।</value>
+        <value xml:lang="ko">이 복구 코드를 지금 저장하십시오. 인증기 앱에 접근할 수 없게 되면, 이 코드는 계정을 복구할 수 있는 유일한 방법입니다. 각 코드는 한 번만 사용할 수 있습니다. 이 코드는 다시 조회할 수 없습니다!</value>
     </property>
     <property key="EcommerceMfaCopyCodes">
         <value xml:lang="en">Copy Codes</value>
         <value xml:lang="fr">Copier les codes</value>
         <value xml:lang="hi-IN">कोड कॉपी करें</value>
+        <value xml:lang="ko">코드 복사</value>
     </property>
     <property key="EcommerceMfaBackupCodesCopied">
         <value xml:lang="en">Backup codes copied to clipboard!</value>
         <value xml:lang="fr">Codes de secours copiés dans le presse-papiers !</value>
         <value xml:lang="hi-IN">बैकअप कोड क्लिपबोर्ड पर कॉपी हो गए!</value>
+        <value xml:lang="ko">백업 코드가 클립보드에 복사되었습니다!</value>
     </property>
     <property key="EcommerceMfaPrintCodes">
         <value xml:lang="en">Print / Save as PDF</value>
         <value xml:lang="fr">Imprimer / Enregistrer en PDF</value>
         <value xml:lang="hi-IN">प्रिंट / पीडीएफ के रूप में सहेजें</value>
+        <value xml:lang="ko">인쇄 / PDF로 저장</value>
     </property>
     <property key="EcommerceMfaBackupCodesTitle">
         <value xml:lang="en">Backup Recovery Codes</value>
         <value xml:lang="fr">Codes de récupération de secours</value>
         <value xml:lang="hi-IN">बैकअप रिकवरी कोड</value>
+        <value xml:lang="ko">백업 복구 코드</value>
     </property>
     <property key="EcommerceMfaBackupCodesRemaining">
         <value xml:lang="en">codes remaining</value>
         <value xml:lang="fr">codes restants</value>
         <value xml:lang="hi-IN">कोड शेष</value>
+        <value xml:lang="ko">개 코드 남음</value>
     </property>
     <property key="EcommerceMfaBackupCodesDescription">
         <value xml:lang="en">Backup recovery codes let you access your account if you lose your phone or authenticator app. Each code is single-use.</value>
         <value xml:lang="fr">Les codes de récupération de secours vous permettent d'accéder à votre compte si vous perdez votre téléphone. Chaque code est à usage unique.</value>
         <value xml:lang="hi-IN">यदि आपका फ़ोन या ऑथेंटिकेटर ऐप खो जाता है, तो बैकअप रिकवरी कोड आपको अपने खाते में लॉगिन करने की सुविधा देते हैं। प्रत्येक कोड एकल-उपयोग है।</value>
+        <value xml:lang="ko">백업 복구 코드는 휴대폰 또는 인증기 앱을 분실한 경우 계정에 접근할 수 있도록 해줍니다. 각 코드는 1회용입니다.</value>
     </property>
     <property key="EcommerceMfaGenerateNewBackupCodes">
         <value xml:lang="en">Generate New Backup Codes</value>
         <value xml:lang="fr">Générer de nouveaux codes de secours</value>
         <value xml:lang="hi-IN">नए बैकअप कोड जनरेट करें</value>
+        <value xml:lang="ko">신규 백업 코드 생성</value>
     </property>
     <property key="EcommerceMfaRegenerateWarning">
         <value xml:lang="en">Generating new codes will invalidate any existing unused codes. Continue?</value>
         <value xml:lang="fr">La génération de nouveaux codes invalidera tous les codes existants non utilisés. Continuer ?</value>
         <value xml:lang="hi-IN">नए कोड जनरेट करने से मौजूदा अप्रयुक्त कोड अमान्य हो जाएंगे। क्या जारी रखें?</value>
+        <value xml:lang="ko">새 코드를 생성하면 기존의 미사용 코드는 모두 무효화됩니다. 계속하시겠습니까?</value>
     </property>
     <property key="EcommerceMfaChallengeTitle">
         <value xml:lang="en">Two-Factor Authentication</value>
         <value xml:lang="fr">Authentification à deux facteurs</value>
         <value xml:lang="hi-IN">दो-कारक प्रमाणीकरण</value>
+        <value xml:lang="ko">2단계 인증</value>
     </property>
     <property key="EcommerceMfaChallengeDescription">
         <value xml:lang="en">Enter the 6-digit verification code from your authenticator application.</value>
         <value xml:lang="fr">Entrez le code de vérification à 6 chiffres de votre application d'authentification.</value>
         <value xml:lang="hi-IN">अपने प्रमाणीकरण ऐप से 6 अंकों का सत्यापन कोड दर्ज करें।</value>
+        <value xml:lang="ko">인증기 애플리케이션에 표시된 6자리 인증 코드를 입력하십시오.</value>
     </property>
     <property key="EcommerceMfaVerificationCode">
         <value xml:lang="en">Verification Code</value>
         <value xml:lang="fr">Code de vérification</value>
         <value xml:lang="hi-IN">सत्यापन कोड</value>
+        <value xml:lang="ko">인증 코드</value>
     </property>
     <property key="EcommerceMfaReverifyTitle">
         <value xml:lang="en">Confirm Your Identity</value>
         <value xml:lang="fr">Confirmez votre identité</value>
         <value xml:lang="hi-IN">अपनी पहचान की पुष्टि करें</value>
+        <value xml:lang="ko">본인 확인</value>
     </property>
     <property key="EcommerceMfaReverifyDescription">
         <value xml:lang="en">For your security, re-enter your authenticator code or a backup recovery code to continue.</value>
         <value xml:lang="fr">Pour votre sécurité, saisissez à nouveau votre code d'authentification ou un code de récupération de secours pour continuer.</value>
         <value xml:lang="hi-IN">आपकी सुरक्षा के लिए, जारी रखने हेतु अपना प्रमाणीकरण कोड या बैकअप रिकवरी कोड पुनः दर्ज करें।</value>
+        <value xml:lang="ko">보안을 위해 계속하려면 인증기 코드 또는 백업 복구 코드를 다시 입력하십시오.</value>
     </property>
     <property key="EcommerceMfaVerifyAndContinue">
         <value xml:lang="en">Verify and Continue</value>
         <value xml:lang="fr">Vérifier et continuer</value>
         <value xml:lang="hi-IN">सत्यापित करें और जारी रखें</value>
+        <value xml:lang="ko">인증 후 계속</value>
     </property>
     <property key="EcommerceMfaSetUpAuthenticator">
         <value xml:lang="en">Set Up Authenticator</value>
         <value xml:lang="fr">Configurer l'authentificateur</value>
         <value xml:lang="hi-IN">प्रमाणीकरणकर्ता सेट करें</value>
+        <value xml:lang="ko">인증기 설정</value>
     </property>
     <property key="EcommerceMfaEnrollmentScanPrompt">
         <value xml:lang="en">Scan this QR code using Google Authenticator, Microsoft Authenticator, or 2FAS on your mobile device.</value>
         <value xml:lang="fr">Scannez ce code QR à l'aide de Google Authenticator, Microsoft Authenticator ou 2FAS sur votre appareil mobile.</value>
         <value xml:lang="hi-IN">अपने मोबाइल डिवाइस पर Google Authenticator, Microsoft Authenticator, या 2FAS का उपयोग करके इस QR कोड को स्कैन करें।</value>
+        <value xml:lang="ko">모바일 기기에서 Google Authenticator, Microsoft Authenticator 또는 2FAS를 사용하여 이 QR 코드를 스캔하십시오.</value>
     </property>
     <property key="EcommerceMfaManualEntryKey">
         <value xml:lang="en">Manual Entry Key</value>
         <value xml:lang="fr">Clé de saisie manuelle</value>
         <value xml:lang="hi-IN">मैन्युअल प्रविष्टि कुंजी</value>
+        <value xml:lang="ko">수동 입력 키</value>
     </property>
     <property key="EcommerceMfaManualEntryHelp">
         <value xml:lang="en">If you cannot scan the QR code, enter this key manually into your authenticator app.</value>
         <value xml:lang="fr">Si vous ne pouvez pas scanner le code QR, entrez cette clé manuellement dans votre application d'authentification.</value>
         <value xml:lang="hi-IN">यदि आप QR कोड स्कैन नहीं कर सकते हैं, तो अपने प्रमाणीकरण ऐप में इस कुंजी को मैन्युअल रूप से दर्ज करें।</value>
+        <value xml:lang="ko">QR 코드를 스캔할 수 없는 경우 이 키를 인증기 앱에 수동으로 입력하십시오.</value>
     </property>
     <property key="EcommerceMfaEnterCodeToActivate">
         <value xml:lang="en">Enter the 6-digit code displayed in your authenticator app to activate.</value>
         <value xml:lang="fr">Entrez le code à 6 chiffres affiché dans votre application d'authentification pour l'activer.</value>
         <value xml:lang="hi-IN">सक्रिय करने के लिए अपने प्रमाणीकरण ऐप में प्रदर्शित 6 अंकों का कोड दर्ज करें।</value>
+        <value xml:lang="ko">활성화하려면 인증기 앱에 표시된 6자리 코드를 입력하십시오.</value>
     </property>
     <property key="EcommerceMfaActivateAuthenticator">
         <value xml:lang="en">Activate Authenticator</value>
         <value xml:lang="fr">Activer l'authentificateur</value>
         <value xml:lang="hi-IN">प्रमाणीकरणकर्ता सक्रिय करें</value>
+        <value xml:lang="ko">인증기 활성화</value>
     </property>
     <property key="EcommerceMfaTitle">
         <value xml:lang="en">Multi-Factor Authentication</value>
         <value xml:lang="fr">Authentification multi-facteurs</value>
         <value xml:lang="hi-IN">बहु-कारक प्रमाणीकरण</value>
+        <value xml:lang="ko">다단계 인증</value>
     </property>
     <property key="EcommerceMfaSetup">
         <value xml:lang="en">MFA Setup</value>
         <value xml:lang="fr">Configuration MFA</value>
         <value xml:lang="hi-IN">MFA सेटअप</value>
+        <value xml:lang="ko">MFA 설정</value>
     </property>
     <property key="EcommerceMfaManageDescription">
         <value xml:lang="en">Manage time-based one-time password (TOTP) authenticators for your account.</value>
         <value xml:lang="fr">Gérez les authentificateurs de mot de passe à usage unique (TOTP) pour votre compte.</value>
         <value xml:lang="hi-IN">अपने खाते के लिए समय-आधारित वन-टाइम पासवर्ड (TOTP) प्रमाणीकरणकर्ताओं का प्रबंधन करें।</value>
+        <value xml:lang="ko">계정의 시간 기반 일회용 비밀번호(TOTP) 인증기를 관리합니다.</value>
     </property>
     <property key="EcommerceMfaAddAuthenticator">
         <value xml:lang="en">Add Authenticator</value>
         <value xml:lang="fr">Ajouter un authentificateur</value>
         <value xml:lang="hi-IN">प्रमाणीकरणकर्ता जोड़ें</value>
+        <value xml:lang="ko">인증기 추가</value>
     </property>
     <property key="EcommerceMfaDeviceLabel">
         <value xml:lang="en">Device Label</value>
         <value xml:lang="fr">Libellé de l'appareil</value>
         <value xml:lang="hi-IN">डिवाइस लेबल</value>
+        <value xml:lang="ko">기기 라벨</value>
     </property>
     <property key="EcommerceMfaDeviceLabelHelp">
         <value xml:lang="en">A name to identify this device (e.g. Mobile Phone).</value>
         <value xml:lang="fr">Un nom pour identifier cet appareil (ex. Téléphone mobile).</value>
         <value xml:lang="hi-IN">इस डिवाइस को पहचानने के लिए एक नाम (जैसे मोबाइल फोन)।</value>
+        <value xml:lang="ko">이 기기를 식별하기 위한 이름입니다(예: 휴대폰).</value>
     </property>
     <property key="EcommerceMfaCurrentPasswordRequiredHelp">
         <value xml:lang="en">Your current login password is required to add an authenticator.</value>
         <value xml:lang="fr">Votre mot de passe de connexion actuel est requis pour ajouter un authentificateur.</value>
         <value xml:lang="hi-IN">प्रमाणीकरणकर्ता जोड़ने के लिए आपका वर्तमान लॉगिन पासवर्ड आवश्यक है।</value>
+        <value xml:lang="ko">인증기를 추가하려면 현재 로그인 비밀번호가 필요합니다.</value>
     </property>
     <property key="EcommerceMfaActiveAuthenticators">
         <value xml:lang="en">Active Authenticators</value>
         <value xml:lang="fr">Authentificateurs actifs</value>
         <value xml:lang="hi-IN">सक्रिय प्रमाणीकरणकर्ता</value>
+        <value xml:lang="ko">활성 인증기</value>
     </property>
     <property key="EcommerceMfaEnrolledDate">
         <value xml:lang="en">Enrolled Date</value>
         <value xml:lang="fr">Date d'enregistrement</value>
         <value xml:lang="hi-IN">नामांकन की तारीख</value>
+        <value xml:lang="ko">등록일</value>
     </property>
     <property key="EcommerceMfaRemoveAuthenticator">
         <value xml:lang="en">Remove Authenticator</value>
         <value xml:lang="fr">Supprimer l'authentificateur</value>
         <value xml:lang="hi-IN">प्रमाणीकरणकर्ता हटाएं</value>
+        <value xml:lang="ko">인증기 제거</value>
     </property>
     <property key="EcommerceMfaRevoke">
         <value xml:lang="en">Revoke</value>
         <value xml:lang="fr">Révoquer</value>
         <value xml:lang="hi-IN">रद्द करें</value>
+        <value xml:lang="ko">해제</value>
     </property>
     <property key="EcommerceMfaNoAuthenticators">
         <value xml:lang="en">No authenticators currently enrolled.</value>
         <value xml:lang="fr">Aucun authentificateur actuellement enregistré.</value>
         <value xml:lang="hi-IN">वर्तमान में कोई प्रमाणीकरणकर्ता नामांकित नहीं है।</value>
+        <value xml:lang="ko">현재 등록된 인증기가 없습니다.</value>
     </property>
 </resource>
