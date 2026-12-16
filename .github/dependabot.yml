@@ -68,6 +68,31 @@ updates:
         update-types:
           - "version-update:semver-major"
 
+  - package-ecosystem: "gradle"
+    directories:
+      - "/ai-agent-skills"
+      - "/cachebus-redis"
+      - "/example"
+      - "/lucene"
+      - "/secretshub"
+    target-branch: "release26.11"
+    labels:
+      - "dependencies"
+      - "java"
+      - "release_branch"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 20
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
   - package-ecosystem: "npm"
     directory: "example/vite-react-app"
     schedule:
@@ -94,6 +119,21 @@ updates:
           - "patch"
 
   - package-ecosystem: "npm"
+    directory: "example/vite-react-app"
+    target-branch: "release26.11"
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "release_branch"
+    schedule:
+      interval: "weekly"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "npm"
     directory: "projectmgr/webapp/projectmgr"
     schedule:
       interval: "weekly"
@@ -106,6 +146,21 @@ updates:
   - package-ecosystem: "npm"
     directory: "projectmgr/webapp/projectmgr"
     target-branch: "release24.09"
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "release_branch"
+    schedule:
+      interval: "weekly"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "npm"
+    directory: "projectmgr/webapp/projectmgr"
+    target-branch: "release26.11"
     labels:
       - "dependencies"
       - "javascript"
