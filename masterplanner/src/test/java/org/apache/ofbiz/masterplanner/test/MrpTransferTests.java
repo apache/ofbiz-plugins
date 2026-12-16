@@ -1009,7 +1009,10 @@ public final class MrpTransferTests extends MrpTransferFixture {
         assertEquals(1, events(DC, "TRANSFER_REQ_REQ").size(), "the centre plans it as consuming-only demand");
     }
 
-    /** TCASE-18: a proposal left by an earlier run is wiped up front and never read as a claim. */
+    /**
+     * TCASE-18: a proposal left by an earlier run is wiped up front and never read as a claim. The earlier run planned
+     * under the store's own rule: a run replaces only the plan of its rule (Scenario Planning).
+     */
     @Test
     @Order(56)
     public void testAnEarlierRunsProposalIsNeverAClaim() throws Exception {
@@ -1017,7 +1020,9 @@ public final class MrpTransferTests extends MrpTransferFixture {
         stock(S1, SKATE, 0, 0, 0);
         stock(S3, SKATE, 0, 0, 0);
         stock(DC, SKATE, 200, 50, 1);
-        transferRequirement("REQ_PROPOSED", S3, DC, SKATE, 150, 5, 8, false);
+        String earlier = transferRequirement("REQ_PROPOSED", S3, DC, SKATE, 150, 5, 8, false);
+        untrackedDelegator().storeByCondition("Requirement", UtilMisc.toMap("mrpRuleId", PREFIX + "R_XFER"),
+                EntityCondition.makeCondition("requirementId", earlier));
         salesOrder(S1, SKATE, 100, 10);
         salesOrder(S3, SKATE, 100, 10);
         runGroup(NET);
