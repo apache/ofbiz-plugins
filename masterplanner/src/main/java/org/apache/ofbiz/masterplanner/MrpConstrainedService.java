@@ -280,6 +280,10 @@ public final class MrpConstrainedService {
             // against the rest.
             MrpConstrainedPlanner planner = new MrpConstrainedPlanner(delegator, dispatcher, userLogin, material,
                     capacity, now, facilityId);
+            // Routing tasks run on their alternate resources only where this facility's rule says so; the
+            // resources a task needs together with its machine are held either way.
+            planner.useAlternateResources(MrpRuleInForce.flagIsSet(delegator, activeRuleId,
+                    MrpRuleInForce.SETTING_USE_ALT_RES, false, now), now);
             // The purchase and transfer requirements the facility proposes, merged while it plans (OFBIZ-13832).
             MrpRequirementMerges merges = null;
             if (requirementAggregation.merges()) {
@@ -792,6 +796,7 @@ public final class MrpConstrainedService {
                 }
             }
             EntityCondition ofBatch = EntityCondition.makeCondition("requirementId", EntityOperator.IN, batch);
+            delegator.removeByCondition(MrpRequirementResources.ENTITY, ofBatch);
             delegator.removeByCondition(MrpPegging.CONSTRAINT_ENTITY, ofBatch);
             delegator.removeByCondition(MrpPegging.ENTITY, ofBatch);
         }
@@ -1620,7 +1625,8 @@ public final class MrpConstrainedService {
                 BigDecimal quantity = requirement.getBigDecimal("quantity");
                 Timestamp requiredBy = requirement.getTimestamp("requiredByDate") != null
                         ? requirement.getTimestamp("requiredByDate") : now;
-                Timestamp completion = planner.bookApprovedProductionRunRequirement(productId, quantity, requiredBy);
+                Timestamp completion = planner.bookApprovedProductionRunRequirement(
+                        requirement.getString("requirementId"), productId, quantity, requiredBy);
                 if (completion == null) {
                     // No routing or no tracked machine, so there is no placement to date it from. Treated as
                     // available when it was wanted rather than dropped: the decision to make it still stands.
@@ -2361,6 +2367,10 @@ public final class MrpConstrainedService {
             if (requirementId != null) {
                 count++;
                 requirementIdByProduct.put(so.getProductId(), requirementId);
+                if (so.isManufactured()) {
+                    // What each routing task was booked on, written with the pegging once the facility is planned.
+                    pegging.addAll(MrpRequirementResources.rows(delegator, requirementId, so.getResourceBookings()));
+                }
             }
             // Supply receipt: positive quantity, dated when the supply actually lands under this plan (the same
             // date the requirement carries, so the event view and the requirement agree), and flagged late when
