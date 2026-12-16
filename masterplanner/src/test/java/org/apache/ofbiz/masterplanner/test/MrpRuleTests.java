@@ -107,6 +107,8 @@ public final class MrpRuleTests implements JupiterTestHelper {
                 .where("facilityId", FACILITY).queryList();
         // Their pegging first: a requirement's pegging names its parent requirement.
         for (GenericValue requirement : fixtureRequirements) {
+            delegator.removeByAnd("RequirementFixedAsset",
+                    UtilMisc.toMap("requirementId", requirement.getString("requirementId")));
             delegator.removeByAnd("RequirementPeggingConstraint",
                     UtilMisc.toMap("requirementId", requirement.getString("requirementId")));
             delegator.removeByAnd("RequirementPegging",
@@ -193,11 +195,12 @@ public final class MrpRuleTests implements JupiterTestHelper {
     @Test
     @Order(1)
     public void testRuleVocabularyIsSeeded() throws Exception {
-        assertEquals(12,
+        assertEquals(13,
                 EntityQuery.use(delegator)
                         .from("Enumeration").where("enumTypeId", "MRP_RULE_SETTING").queryCount(),
                 "three rule-model settings, three transfer settings, three substitution settings, two"
-                        + " aggregation settings and the time fence setting, all honoured by this build");
+                        + " aggregation settings, the time fence setting and the alternate resources setting, all honoured"
+                        + " by this build");
         assertEquals(7,
                 EntityQuery.use(delegator).from("MrpEventType")
                         .where("mrpEventClassEnumId", MrpDemandPriority.DEMAND_CLASS).queryCount(),
