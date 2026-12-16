@@ -35,7 +35,8 @@ GenericValue userLogin = userLogin ?: parameters.temporaryAnonymousUserLogin
 // This is another special case, when Order is placed by anonymous user
 // from ecommerce and then Order is completed by admin(or any user) from Order Manager
 // then userLogin is not found when Order Complete Mail is send to user.
-if (!userLogin && orderHeader) {
+// this fallback applies only when the screen is rendered without a web request (the order notice emails)
+if (!userLogin && orderHeader && !context.request) {
     List orderStatuses = orderHeader.getRelated('OrderStatus', null, null, false)
 
     // Handled the case of OFFLINE payment method. In case of OFFLINE payment 'ORDER_CREATED' status must be checked.
