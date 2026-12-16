@@ -36,37 +36,22 @@ if (!userLogin) {
     userLogin = parameters.temporaryAnonymousUserLogin
     // This is another special case, when Order is placed by anonymous user from ecommerce and then Order is completed by admin(or any user) from Order Manager
     // then userLogin is not found when Order Complete Mail is send to user.
-    if (!userLogin) {
-        if (orderId) {
-            orderHeader = from("OrderHeader").where("orderId", orderId).queryOne()
-            orderStatuses = orderHeader.getRelated("OrderStatus", null, null, false)
-            filteredOrderStatusList = []
-            extOfflineModeExists = false
-            
-            // Handled the case of OFFLINE payment method. In case of OFFLINE payment "ORDER_CREATED" status must be checked.
-            orderPaymentPreferences = orderHeader.getRelated("OrderPaymentPreference", null, UtilMisc.toList("orderPaymentPreferenceId"), false)
-            filteredOrderPaymentPreferences = EntityUtil.filterByCondition(orderPaymentPreferences, EntityCondition.makeCondition("paymentMethodTypeId", EntityOperator.IN, ["EXT_OFFLINE"]))
-            if (filteredOrderPaymentPreferences) {
-                extOfflineModeExists = true
-            }
-            if (extOfflineModeExists) {
-                filteredOrderStatusList = EntityUtil.filterByCondition(orderStatuses, EntityCondition.makeCondition("statusId", EntityOperator.IN, ["ORDER_COMPLETED", "ORDER_APPROVED", "ORDER_CREATED"]))
-            } else {
-                filteredOrderStatusList = EntityUtil.filterByCondition(orderStatuses, EntityCondition.makeCondition("statusId", EntityOperator.IN, ["ORDER_COMPLETED", "ORDER_APPROVED"]))
-            }            
-            if (filteredOrderStatusList) {
-                if (filteredOrderStatusList.size() < 2) {
-                    statusUserLogin = EntityUtil.getFirst(filteredOrderStatusList).statusUserLogin
-                    userLogin = from("UserLogin").where("userLoginId", statusUserLogin).queryOne()
-                } else {
-                    filteredOrderStatusList.each { orderStatus ->
-                        if ("ORDER_COMPLETED".equals(orderStatus.statusId)) {
-                            statusUserLogin = orderStatus.statusUserLogin
-                            userLogin = from("UserLogin").where("userLoginId", statusUserLogin).queryOne()
-                        }
-                    }
-                }
-            }
+    // this fallback applies only when the screen is rendered without a web request (the order notice emails)
+    if (!userLogin && !context.request && orderId) {
+        orderHeader = from("OrderHeader").where("orderId", orderId).queryOne()
+        orderStatuses = orderHeader.getRelated("OrderStatus", null, null, false)
+
+        // Handle the OFFLINE payment method case: for OFFLINE payment the "ORDER_CREATED" status must also be considered.
+        orderPaymentPreferences = orderHeader.getRelated("OrderPaymentPreference", null, UtilMisc.toList("orderPaymentPreferenceId"), false)
+        offlineOrderPayments = EntityUtil.filterByCondition(orderPaymentPreferences, EntityCondition.makeCondition("paymentMethodTypeId", EntityOperator.IN, ["EXT_OFFLINE"]))
+        statusIds = offlineOrderPayments ? ["ORDER_COMPLETED", "ORDER_APPROVED", "ORDER_CREATED"] : ["ORDER_COMPLETED", "ORDER_APPROVED"]
+        filteredOrderStatusList = EntityUtil.filterByCondition(orderStatuses, EntityCondition.makeCondition("statusId", EntityOperator.IN, statusIds))
+
+        orderStatus = filteredOrderStatusList.size() < 2
+                ? EntityUtil.getFirst(filteredOrderStatusList)
+                : filteredOrderStatusList.reverse().find { "ORDER_COMPLETED".equals(it.statusId) }
+        if (orderStatus) {
+            userLogin = from("UserLogin").where("userLoginId", orderStatus.statusUserLogin).queryOne()
         }
     }
     context.userLogin = userLogin
