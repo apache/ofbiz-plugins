@@ -29,6 +29,7 @@ under the License.
                 <set field="viewIndex" from-field="parameters.VIEW_INDEX" type="Integer"/>
                 <set field="viewSizeDefaultValue" value="${groovy: modelTheme.getDefaultViewSize()}" type="Integer"/>
                 <set field="viewSize" from-field="parameters.VIEW_SIZE" type="Integer" default-value="${viewSizeDefaultValue}"/>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/FindRequirementsBatches.groovy"/>
                 <set field="asm_multipleSelectForm" value="FindRequirements"/>
                 <set field="statusId.asm_multipleSelect" value="FindRequirements_statusId"/>
                 <set field="statusId.asm_sortable" value="true"/>

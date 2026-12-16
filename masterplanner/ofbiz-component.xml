@@ -37,6 +37,9 @@ under the License.
     <entity-resource type="data" reader-name="seed" loader="main" location="data/MasterPlannerSeedData.xml"/>
     <entity-resource type="data" reader-name="demo" loader="main" location="data/MasterPlannerDemoData.xml"/>
 
+    <!-- Views over stock entities for the plugin's screens; no table. -->
+    <entity-resource type="model" reader-name="main" loader="main" location="entitydef/entitymodel_view.xml"/>
+
     <!-- An example planning rule; no facility takes it as its default, so loading it changes no plan. -->
     <entity-resource type="data" reader-name="demo" loader="main" location="data/MrpRuleDemoData.xml"/>
     <!-- The transfer demo network builds on the manufacturing demo data (MFG_PLANT, DCGAPSOSR12, the Company party and
