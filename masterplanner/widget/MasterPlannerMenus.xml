@@ -34,8 +34,14 @@ under the License.
 
     <!-- Planning Setup: what the runs read about facilities, facility groups, their lanes and products. -->
     <menu name="PlanningSetupTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml">
+        <menu-item name="FindFacility" title="${uiLabelMap.ProductFacilities}">
+            <link target="FindFacility"/>
+        </menu-item>
         <menu-item name="EditFacilityPlanning" title="${uiLabelMap.MrpFacilityPlanning}">
             <link target="EditFacilityPlanning"/>
+        </menu-item>
+        <menu-item name="FindFacilityGroup" title="${uiLabelMap.ProductFacilityGroups}">
+            <link target="FindFacilityGroup"/>
         </menu-item>
         <menu-item name="EditFacilityGroupPlanning" title="${uiLabelMap.MrpFacilityGroupPlanning}">
             <link target="EditFacilityGroupPlanning"/>
@@ -46,11 +52,32 @@ under the License.
         <menu-item name="FindFacilityGroupAssoc" title="${uiLabelMap.ProductFacilityGroupAssociations}">
             <link target="FindFacilityGroupAssoc"/>
         </menu-item>
+        <menu-item name="FindProduct" title="${uiLabelMap.ProductProducts}">
+            <link target="FindProduct"/>
+        </menu-item>
+        <menu-item name="EditProductFacilities" title="${uiLabelMap.MrpProductFacilities}">
+            <link target="EditProductFacilities"/>
+        </menu-item>
         <menu-item name="EditProductFacilityAssocs" title="${uiLabelMap.MrpProductPlanning}">
             <link target="EditProductFacilityAssocs"/>
         </menu-item>
-        <menu-item name="FindWorkEffortFixedAssetAssoc" title="${uiLabelMap.ManufacturingMrpRoutingTaskFixedAsset}">
-            <link target="FindWorkEffortFixedAssetAssoc"/>
+        <menu-item name="EditProductSuppliers" title="${uiLabelMap.MrpSupplierProducts}">
+            <link target="EditProductSuppliers"/>
+        </menu-item>
+        <menu-item name="FindBom" title="${uiLabelMap.ManufacturingBillOfMaterials}">
+            <link target="FindBom"/>
+        </menu-item>
+        <menu-item name="FindRouting" title="${uiLabelMap.ManufacturingRoutings}">
+            <link target="FindRouting"/>
+        </menu-item>
+        <menu-item name="FindRoutingTask" title="${uiLabelMap.ManufacturingRoutingTasks}">
+            <link target="FindRoutingTask"/>
+        </menu-item>
+        <menu-item name="FindFixedAsset" title="${uiLabelMap.ManufacturingMrpFixedAssets}">
+            <link target="FindFixedAsset"/>
+        </menu-item>
+        <menu-item name="FindCalendar" title="${uiLabelMap.ManufacturingCalendars}">
+            <link target="FindCalendar"/>
         </menu-item>
     </menu>
 
@@ -71,6 +98,212 @@ under the License.
         </menu-item>
         <menu-item name="FindRequirements" title="${uiLabelMap.OrderRequirements}">
             <link target="FindRequirements"/>
+        </menu-item>
+    </menu>
+    <!-- Manufacturing's routing, routing task and calendar tab bars, copied as they are except the routing task's
+         Fixed Assets tab, which nothing reads, plus the routing task's alternate and simultaneous resources. They select on subTabButtonItem, since tabButtonItem selects the
+         Planning Setup tab bar above them. -->
+    <menu name="RoutingTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="editRouting" title="${uiLabelMap.ManufacturingEditRouting}">
+            <link target="EditRouting">
+                <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="routingTaskAssoc" title="${uiLabelMap.ManufacturingEditRoutingTaskAssoc}">
+            <link target="EditRoutingTaskAssoc">
+                <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="routingProductLink" title="${uiLabelMap.ManufacturingEditRoutingProductLink}">
+            <link target="EditRoutingProductLink">
+                <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <menu name="RoutingTaskTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="editRoutingTask" title="${uiLabelMap.ManufacturingEditRoutingTask}">
+            <link target="EditRoutingTask">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="editRoutingTaskCosts" title="${uiLabelMap.ManufacturingRoutingTaskCosts}">
+            <link target="EditRoutingTaskCosts">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="listRoutingTaskProducts" title="${uiLabelMap.ManufacturingListProducts}">
+            <link target="ListRoutingTaskProducts">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="editRoutingTaskParties" title="${uiLabelMap.WorkEffortParties}">
+            <link target="EditRoutingTaskParties">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="editRoutingTaskSkills" title="${uiLabelMap.WorkEffortSkills}">
+            <link target="EditRoutingTaskSkills">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="FindWorkEffortFixedAssetAssoc" title="${uiLabelMap.ManufacturingMrpRoutingTaskFixedAsset}">
+            <link target="FindWorkEffortFixedAssetAssoc">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <menu name="CalendarTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="Calendar" title="${uiLabelMap.ManufacturingCalendars}">
+            <link target="FindCalendar"/>
+        </menu-item>
+        <menu-item name="CalendarWeek" title="${uiLabelMap.ManufacturingCalendarWeeks}">
+            <link target="ListCalendarWeek"/>
+        </menu-item>
+
+        <menu-item name="calendar" title="${uiLabelMap.CommonEdit}">
+            <condition>
+                <not><if-empty field="techDataCalendar"/></not>
+            </condition>
+            <link target="EditCalendar">
+                <parameter param-name="calendarId" from-field="techDataCalendar.calendarId"/>
+            </link>
+        </menu-item>
+        <menu-item name="calendarExceptionDay" title="${uiLabelMap.ManufacturingCalendarExceptionDate}">
+            <condition>
+                <not><if-empty field="techDataCalendar"/></not>
+            </condition>
+            <link target="EditCalendarExceptionDay">
+                <parameter param-name="calendarId" from-field="techDataCalendar.calendarId"/>
+            </link>
+        </menu-item>
+        <menu-item name="calendarExceptionWeek" title="${uiLabelMap.ManufacturingCalendarExceptionWeek}">
+            <condition>
+                <not><if-empty field="techDataCalendar"/></not>
+            </condition>
+            <link target="EditCalendarExceptionWeek">
+                <parameter param-name="calendarId" from-field="techDataCalendar.calendarId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <!-- Manufacturing's bill of materials tab bar, copied as it is. It selects on subTabButtonItem, since tabButtonItem
+         selects the Planning Setup tab bar above it. -->
+    <menu name="BomTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="findBom" title="${uiLabelMap.CommonFind}">
+            <link target="FindBom"/>
+        </menu-item>
+        <menu-item name="bomSimulation" title="${uiLabelMap.ManufacturingBomSimulation}">
+            <link target="BomSimulation"/>
+        </menu-item>
+        <menu-item name="EditProductBom" title="${uiLabelMap.ManufacturingEditProductBom}">
+            <link target="EditProductBom"/>
+        </menu-item>
+    </menu>
+    <!-- Facility's facility action bar and tab bar, copied as they are with only the tabs Planning Setup shows: the
+         facility's own record, its groups and its locations. The action bar keeps only Create New, leaving out the link
+         to Work Effort's calendar. The tab bar selects on subTabButtonItem, since tabButtonItem selects the Planning
+         Setup tab bar above it. -->
+    <menu name="FacilityActionBar" menu-container-style="button-bar button-style-2" default-selected-style="selected">
+        <menu-item name="createNewFacility" title="${uiLabelMap.ProductNewFacility}">
+            <condition>
+                <if-service-permission service-name="facilityGenericPermission" main-action="CREATE"/>
+            </condition>
+            <link target="EditFacility" text="${uiLabelMap.ProductNewFacility}" style="buttontext create"/>
+        </menu-item>
+    </menu>
+    <menu name="FacilityTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+          default-menu-item-name="EditFacility" selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="EditFacility" title="${uiLabelMap.ProductFacility}">
+            <link target="EditFacility">
+                <parameter param-name="facilityId"/>
+            </link>
+        </menu-item>
+        <menu-item name="EditFacilityGroups" title="${uiLabelMap.ProductGroups}">
+            <link target="EditFacilityGroups">
+                <parameter param-name="facilityId"/>
+            </link>
+        </menu-item>
+        <menu-item name="FindFacilityLocation" title="${uiLabelMap.ProductLocations}">
+            <link target="FindFacilityLocation">
+                <parameter param-name="facilityId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <!-- Facility's facility group tab bar, copied as it is without the Roles tab. -->
+    <menu name="FacilityGroupTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="EditFacilityGroup" title="${uiLabelMap.ProductFacilityGroup}">
+            <link target="EditFacilityGroup">
+                <parameter param-name="facilityGroupId" from-field="facilityGroupId"/>
+            </link>
+        </menu-item>
+        <menu-item name="EditFacilityGroupRollup" title="${uiLabelMap.ProductRollups}">
+            <link target="EditFacilityGroupRollup">
+                <parameter param-name="facilityGroupId" from-field="facilityGroupId"/>
+            </link>
+        </menu-item>
+        <menu-item name="EditFacilityGroupMembers" title="${uiLabelMap.ProductFacilities}">
+            <link target="EditFacilityGroupMembers">
+                <parameter param-name="facilityGroupId" from-field="facilityGroupId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <!-- Catalog's action menu, product tab bar and product sub tab bar, copied as they are with only Create New, the
+         product's own record, its associations and the Expand All and Collapse All buttons of its form: their other
+         entries lead to Catalog pages Planning Setup does not show. -->
+    <menu name="MainActionMenu" menu-container-style="button-bar button-style-2" default-selected-style="selected">
+        <menu-item name="newProduct" title="${uiLabelMap.ProductCreateNewProduct}">
+            <condition>
+                <and>
+                    <or>
+                        <if-has-permission permission="CATALOG" action="_CREATE"/>
+                    </or>
+                </and>
+            </condition>
+            <link target="EditProduct"/>
+        </menu-item>
+    </menu>
+    <menu name="ProductTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
+            selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="EditProduct" title="${uiLabelMap.ProductProduct}">
+            <link target="EditProduct">
+                <parameter param-name="productId"/>
+            </link>
+        </menu-item>
+        <menu-item name="EditProductAssoc" title="${uiLabelMap.ProductAssociations}">
+            <link target="EditProductAssoc">
+                <parameter param-name="productId"/>
+            </link>
+        </menu-item>
+    </menu>
+    <menu name="ProductSubTabBar" menu-container-style="button-bar button-style-2" default-selected-style="selected">
+        <menu-item name="ExpandAll" title="${uiLabelMap.CommonExpandAll}" widget-style="buttontext expand-all">
+            <condition>
+                <and>
+                    <if-compare operator="equals" value="EditProduct" field="subTabButtonItem"/>
+                </and>
+            </condition>
+            <link target="javascript:expandAll(true);" url-mode="plain"/>
+        </menu-item>
+        <menu-item name="CollapseAll" title="${uiLabelMap.CommonCollapseAll}" widget-style="buttontext collapse-all">
+            <condition>
+                <and>
+                    <if-compare operator="equals" value="EditProduct" field="subTabButtonItem"/>
+                </and>
+            </condition>
+            <link target="javascript:expandAll(false);" url-mode="plain"/>
+        </menu-item>
+    </menu>
+    <!-- A fixed asset's tab bar. -->
+    <menu name="FixedAssetTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml" selected-menuitem-context-field-name="subTabButtonItem">
+        <menu-item name="EditFixedAsset" title="${uiLabelMap.CommonEdit}">
+            <link target="EditFixedAsset"><parameter param-name="fixedAssetId" from-field="fixedAsset.fixedAssetId"/></link>
+        </menu-item>
+        <menu-item name="ListFixedAssetMembers" title="${uiLabelMap.ManufacturingMrpFixedAssetMembers}">
+            <link target="ListFixedAssetMembers"><parameter param-name="fixedAssetId" from-field="fixedAsset.fixedAssetId"/></link>
         </menu-item>
     </menu>
 </menus>

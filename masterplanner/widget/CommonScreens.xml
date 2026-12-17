@@ -86,7 +86,149 @@ under the License.
         </section>
     </screen>
 
-    <!-- The Planning Setup tab, with its own tab bar: settings for facilities, facility groups and products. -->
+    <!-- The decorator of the routing, routing task and calendar screens copied from Manufacturing: their pages sit under
+         Planning Setup, behind Manufacturing's own view permission, with the labels Manufacturing loads for them. -->
+    <screen name="CommonManufacturingDecorator">
+        <section>
+            <actions>
+                <property-map resource="WorkEffortUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="PartyUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="AccountingUiLabels" map-name="uiLabelMap" global="true"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonPlanningSetupDecorator">
+                    <decorator-section name="body">
+                        <section>
+                            <condition>
+                                <if-has-permission permission="MANUFACTURING" action="_VIEW"/>
+                            </condition>
+                            <widgets>
+                                <decorator-section-include name="body"/>
+                            </widgets>
+                            <fail-widgets>
+                                <label style="h3">${uiLabelMap.ManufacturingViewPermissionError}</label>
+                            </fail-widgets>
+                        </section>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+    <!-- In place of Facility's main decorator, for the facility and facility group screens copied from Facility: their
+         pages sit under Planning Setup, with the labels Facility loads for them, and each keeps Facility's own view
+         permission check. The pre-body section, where Facility draws a tab bar, is drawn above the body. -->
+    <screen name="FacilityMainDecorator">
+        <section>
+            <actions>
+                <property-map resource="ProductErrorUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="PartyUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="AccountingUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="WebtoolsUiLabels" map-name="uiLabelMap" global="true"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonPlanningSetupDecorator">
+                    <decorator-section name="body">
+                        <decorator-section-include name="pre-body"/>
+                        <decorator-section-include name="body"/>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+    <!-- Facility's own facility decorator (applications/product/widget/facility/CommonScreens.xml), copied as it is for
+         the facility screens copied from Facility: only the decorator and the menu selection field differ. -->
+    <screen name="CommonFacilityDecorator">
+        <section>
+            <actions>
+                <set field="tabButtonItem" value="FindFacility"/>
+                <set field="facilityId" from-field="parameters.facilityId"/>
+                <entity-one entity-name="Facility" value-field="facility"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="FacilityMainDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="pre-body">
+                        <section>
+                            <condition>
+                                <if-service-permission service-name="facilityGenericPermission" main-action="VIEW"/>
+                            </condition>
+                            <widgets>
+                                <section>
+                                    <condition>
+                                        <or>
+                                            <not><if-empty field="facility"/></not>
+                                            <not><if-empty field="displayWithNoFacility"/></not>
+                                        </or>
+                                    </condition>
+                                    <widgets>
+                                        <include-menu name="FacilityTabBar" location="${parameters.mainMenuLocation}"/>
+                                    </widgets>
+                                    <fail-widgets>
+                                        <label style="h3">${uiLabelMap.ProductErrorFacilityIdNotFound}</label>
+                                    </fail-widgets>
+                                </section>
+                            </widgets>
+                            <fail-widgets>
+                                <label style="h3">${uiLabelMap.ProductFacilityViewPermissionError}</label>
+                            </fail-widgets>
+                        </section>
+                    </decorator-section>
+                    <decorator-section name="body">
+                        <section>
+                            <condition>
+                                <if-service-permission service-name="facilityGenericPermission" main-action="VIEW"/>
+                            </condition>
+                            <widgets>
+                                <include-menu name="FacilityActionBar" location="${parameters.mainMenuLocation}"/>
+                                <section>
+                                    <condition>
+                                        <or>
+                                            <not><if-empty field="facility"/></not>
+                                            <not><if-empty field="displayWithNoFacility"/></not>
+                                        </or>
+                                    </condition>
+                                    <widgets>
+                                        <decorator-section-include name="body"/>
+                                    </widgets>
+                                    <fail-widgets>
+                                        <label style="h3">${uiLabelMap.ProductErrorFacilityIdNotFound}</label>
+                                    </fail-widgets>
+                                </section>
+                            </widgets>
+                            <fail-widgets>
+                                <label style="h3">${uiLabelMap.ProductFacilityViewPermissionError}</label>
+                            </fail-widgets>
+                        </section>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+    <!-- In place of Catalog's main decorator, for the product screens copied from Catalog: their pages sit under
+         Planning Setup, with the labels Catalog loads for them, and each keeps Catalog's own view permission check. The
+         pre-body section, where Catalog draws its action menu, is drawn above the body. -->
+    <screen name="CatalogMainDecorator">
+        <section>
+            <actions>
+                <property-map resource="WorkEffortUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="PartyUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="AccountingUiLabels" map-name="uiLabelMap" global="true"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonPlanningSetupDecorator">
+                    <decorator-section name="body">
+                        <decorator-section-include name="pre-body"/>
+                        <decorator-section-include name="body"/>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+    <!-- The Planning Setup tab, with its own tab bar: settings for facilities, facility groups, products and the
+         resources a Constrained run plans against. -->
     <screen name="CommonPlanningSetupDecorator">
         <section>
             <actions>
