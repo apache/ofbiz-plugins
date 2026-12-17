@@ -19,7 +19,9 @@ under the License.
 -->
 
 <screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
+        xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd
+        http://ofbiz.apache.org/Widget-Content http://ofbiz.apache.org/dtds/widget-content.xsd"
+        xmlns:content="http://ofbiz.apache.org/Widget-Content">
 
     <!-- Column Included Screens -->
     <screen name="forums">
@@ -135,7 +137,7 @@ under the License.
                             <condition><not><if-empty field="publishedContentId"/></not></condition>
                             <widgets>
                                 <container style="blogcontentwrapper">
-                                <content content-id="${publishedContentId}"/>
+                                <content:content content-id="${publishedContentId}"/>
                                 </container>
                             </widgets>
                             <fail-widgets><label style="blogheader">${uiLabelMap.CommonNoRecordFound}</label></fail-widgets>
