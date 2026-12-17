@@ -19,7 +19,9 @@
   -->
 
 <screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
+         xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd
+        http://ofbiz.apache.org/Widget-Content http://ofbiz.apache.org/dtds/widget-content.xsd"
+        xmlns:content="http://ofbiz.apache.org/Widget-Content">
 
     <screen name="CommonBlogTitle">
         <section>
@@ -127,7 +129,7 @@
                                             </link>
                                         -->
                                         <container style="card-body">
-                                            <sub-content map-key="SUMMARY" content-id="${blog.contentId}"/>
+                                            <content:sub-content map-key="SUMMARY" content-id="${blog.contentId}"/>
                                         </container>
                                     </container>
                                 </widgets>
@@ -210,7 +212,7 @@
                     <widgets>
                         <decorator-screen name="CommonBlog" location="${parameters.mainDecoratorLocation}">
                             <decorator-section name="body">
-                                <sub-content content-id="${parameters.contentId}" map-key="IMAGE"/>
+                                <content:sub-content content-id="${parameters.contentId}" map-key="IMAGE"/>
                                 <include-form name="EditArticle" location="component://content/widget/forum/BlogForms.xml"/>
                             </decorator-section>
                         </decorator-screen>
@@ -275,7 +277,7 @@
                             <section>
                                 <condition><not><if-empty field="publishedContentId"/></not></condition>
                                 <widgets>
-                                    <content content-id="${articleContentId}"/>
+                                    <content:content content-id="${articleContentId}"/>
                                 </widgets>
                                 <fail-widgets><label text="${uiLabelMap.EcommerceBlogContentNotFound}" style="blogtitle"/></fail-widgets>
                             </section>
@@ -370,7 +372,7 @@
                             <section>
                                 <condition><not><if-empty field="publishedContentId"/></not></condition>
                                 <widgets>
-                                    <content content-id="${contentId}"/>
+                                    <content:content content-id="${contentId}"/>
                                 </widgets>
                                 <fail-widgets><label text="${uiLabelMap.EcommerceBlogContentNotFound}" style="blogtitle"/></fail-widgets>
                             </section>
@@ -420,7 +422,7 @@
             <actions/>
 
             <widgets>
-                <content content-id="${contentId}"/>
+                <content:content content-id="${contentId}"/>
             </widgets>
         </section>
     </screen>

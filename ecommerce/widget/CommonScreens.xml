@@ -19,7 +19,9 @@ under the License.
 -->
 
 <screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
+        xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd
+        http://ofbiz.apache.org/Widget-Content http://ofbiz.apache.org/dtds/widget-content.xsd"
+        xmlns:content="http://ofbiz.apache.org/Widget-Content">
     <screen name="main-decorator">
         <section>
             <actions>
@@ -418,8 +420,8 @@ under the License.
             <widgets>
                 <decorator-screen name="main-decorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
-                        <sub-content content-id="WebStoreCONTENT" map-key="policies"/>
-                        <sub-content content-id="WebStoreCONTENT" map-key="policies2"/>
+                        <content:sub-content content-id="WebStoreCONTENT" map-key="policies"/>
+                        <content:sub-content content-id="WebStoreCONTENT" map-key="policies2"/>
                     </decorator-section>
                 </decorator-screen>
             </widgets>
@@ -431,7 +433,7 @@ under the License.
             <widgets>
                 <decorator-screen name="main-decorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
-                        <sub-content content-id="WebStoreCONTENT" map-key="cookiePolicy"/>
+                        <content:sub-content content-id="WebStoreCONTENT" map-key="cookiePolicy"/>
                     </decorator-section>
                 </decorator-screen>
             </widgets>
