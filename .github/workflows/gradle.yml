@@ -1,0 +1,116 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# This repository cannot be built on its own: it is built from within ofbiz-framework. This workflow
+# checks out ofbiz-framework as the build root, places the sources of this repository (the merge ref on
+# a pull request) in plugins/ and those of ofbiz-applications in applications/, then runs the same checks and tests
+# as the workflow of ofbiz-framework. A failure can therefore come from any of the three repositories:
+# each checkout step logs the commit it uses. When a pull request needs a change of another repository,
+# merge that one first, then run this build again.
+#
+# Changes to this file must comply with the ASF policy for GitHub Actions:
+# https://infra.apache.org/github-actions-policy.html
+
+name: Java CI with Gradle
+
+on:
+  pull_request:
+    branches: [ trunk, release* ]
+    # Changes that cannot affect the build or the tests (documentation, IDE setup, other workflows...)
+    # don't trigger it: the ubuntu-latest runners are a limited resource shared by all the ASF projects.
+    # GitHub evaluates these patterns in order, so a later pattern can re-include a path that an
+    # earlier "!" pattern excluded.
+    paths:
+      - '**'
+      - '!**.md'
+      - '!**.adoc'
+      - '!**/src/docs/**'
+      - '!docs/**'
+      - '!**.bat'
+      - '!LICENSE'
+      - '!NOTICE'
+      - '!.asf.yaml'
+      - '!.gitattributes'
+      - '!.gitignore'
+      - '!.github/**'
+      - '.github/workflows/gradle.yml'
+  # Commits are built and tested by BuildBot, so there is no push trigger. The daily build of trunk
+  # keeps the Gradle cache that pull requests reuse up to date, as they can only read the cache of
+  # their own branch and of the default branch.
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
+
+# A new push to a pull request makes its previous, still running or queued build useless.
+# The other builds get their own group (run_id) and are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Well above the usual duration (less than 10 minutes), instead of the 6 hours allowed by default.
+    timeout-minutes: 30
+
+    steps:
+    # github.base_ref is the target branch of a pull request and is empty for the other builds,
+    # where github.ref_name is the branch being built. This file does not suit release24.09 and
+    # release26.11 as it is: their applications are still in ofbiz-framework.
+    - name: Check out ofbiz-framework (build root)
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: apache/ofbiz-framework
+        ref: ${{ github.base_ref || github.ref_name }}
+        persist-credentials: false
+
+    - name: Check out this repository into plugins/
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        path: plugins
+
+    - name: Check out ofbiz-applications into applications/
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: apache/ofbiz-applications
+        ref: ${{ github.base_ref || github.ref_name }}
+        persist-credentials: false
+        path: applications
+
+    - name: Set up JDK 25
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: 25
+        distribution: temurin
+        cache: 'gradle'
+
+    - name: Initialize Gradle wrapper
+      run: ./gradle/init-gradle-wrapper.sh
+
+    - name: Build with Gradle
+      run: ./gradlew check
+
+    - name: Prepare Javadocs with Gradle
+      run: ./gradlew javadoc
+
+    - name: Load demo and test data with Gradle
+      run: ./gradlew loadAll
+
+    - name: Run integration tests with Gradle
+      run: ./gradlew testIntegration
