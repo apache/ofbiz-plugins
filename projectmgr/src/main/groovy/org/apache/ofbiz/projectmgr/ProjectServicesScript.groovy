@@ -141,8 +141,11 @@ Map createProjectTask() {
 
     // optionally enter estimated time and required skill -->
     if (parameters.estimatedHours) {
+        // createWorkEffortSkillStandard requires WORKEFFORTMGR; createProjectTask only requires PROJECTMGR_CREATE
+        GenericValue systemUserLogin = getSystemUserLogin()
         run service: 'createWorkEffortSkillStandard', with: [*: serviceMap,
-                                                             estimatedDuration: parameters.estimatedHours]
+                                                             estimatedDuration: parameters.estimatedHours,
+                                                             userLogin: systemUserLogin]
     }
     return success([workEffortId: serviceMap.workEffortId])
 }
@@ -166,7 +169,9 @@ Map updateTaskAndRelatedInfo() {
                 .where(workEffortId: parameters.workEffortId,
                         skillTypeId: serviceMap.skillTypeId)
                 .queryCount() > 0) ? 'update' : 'create'
-        run service: "${actionNeed}WorkEffortSkillStandard", with: serviceMap
+        // create/updateWorkEffortSkillStandard require WORKEFFORTMGR; updateTaskAndRelatedInfo only requires projectMgrPermission VIEW
+        GenericValue systemUserLogin = getSystemUserLogin()
+        run service: "${actionNeed}WorkEffortSkillStandard", with: [*: serviceMap, userLogin: systemUserLogin]
     }
     return success()
 }
@@ -233,7 +238,7 @@ Map updateTaskStatusToComplete(String workEffortId) {
 
         // check for related customer request, set these too to completed, as the system user since this is a
         // side effect of completing the task
-        GenericValue systemUserLogin = from('UserLogin').where(userLoginId: 'system').cache().queryOne()
+        GenericValue systemUserLogin = getSystemUserLogin()
         from('CustRequestWorkEffort')
                 .where(workEffortId: workEffortId)
                 .queryList()
@@ -1104,4 +1109,12 @@ private Map combineDatesAndPlannedHoursInfo(Map highInfo) {
         highInfo.actualStartDate = timeEntriesInfo.actualEntryStartDate
     }
     return highInfo
+}
+
+/**
+ * Look up the 'system' UserLogin, used to run internal service calls that need a permission floor
+ * stricter than the calling service's own
+ */
+private GenericValue getSystemUserLogin() {
+    return from('UserLogin').where(userLoginId: 'system').cache().queryOne()
 }
