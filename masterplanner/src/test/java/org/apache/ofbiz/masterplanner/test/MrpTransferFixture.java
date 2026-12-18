@@ -323,8 +323,9 @@ public abstract class MrpTransferFixture implements JupiterTestHelper {
     }
 
     /**
-     * A sales forecast at the facility's owning organisation for the period starting fromInDays (FC-DC-80). The run
-     * reads forecasts by the facility's ownerPartyId, so the facility is given the fixture's own organisation.
+     * A sales forecast line at the facility given, of the fixture's own organisation, for the period starting
+     * fromInDays (FC-DC-80). The facility is given that organisation too, so it owns the forecast as a real
+     * facility's organisation would.
      */
     protected final void forecast(String facilityId, String productId, long quantity, int fromInDays)
             throws GenericEntityException {
@@ -341,7 +342,7 @@ public abstract class MrpTransferFixture implements JupiterTestHelper {
         create("SalesForecast", "salesForecastId", forecastId, "organizationPartyId", ORG,
                 "customTimePeriodId", periodId);
         create("SalesForecastDetail", "salesForecastId", forecastId, "salesForecastDetailId", "00001",
-                "productId", productId, "quantity", BigDecimal.valueOf(quantity));
+                "productId", productId, "quantity", BigDecimal.valueOf(quantity), "facilityId", facilityId);
     }
 
     // ---- rules -------------------------------------------------------------------------------------------------
