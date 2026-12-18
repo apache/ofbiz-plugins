@@ -534,69 +534,40 @@ public class MrpServices {
         }
 
         // ----------------------------------------
-        // SALES FORECASTS
+        // SALES FORECASTS: only the lines at this facility; a line without a facility is reported, not planned
         // ----------------------------------------
-        GenericValue facility = null;
+        MrpForecastLines forecastLines;
         try {
-            facility = EntityQuery.use(delegator).from("Facility").where("facilityId", facilityId).queryOne();
+            forecastLines = MrpForecastLines.read(delegator, facilityId, now);
         } catch (GenericEntityException e) {
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventFindError", locale));
+            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCannotFindSalesForecastDetails", locale));
         }
-        String partyId = (String) facility.get("ownerPartyId");
-        try {
-            resultList = EntityQuery.use(delegator).from("SalesForecast")
-                    .where("organizationPartyId", partyId)
-                    .queryList();
-        } catch (GenericEntityException e) {
-            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCannotFindSalesForecasts", locale));
-        }
-        for (GenericValue genericResult : resultList) {
-            String customTimePeriodId = genericResult.getString("customTimePeriodId");
-            GenericValue customTimePeriod = null;
+        for (MrpForecastLines.Line line : forecastLines.planned()) {
+            GenericValue sfd = line.detail();
+            String productId = sfd.getString("productId");
+            BigDecimal eventQuantityTmp = sfd.getBigDecimal("quantity");
+            if (UtilValidate.isEmpty(productId) || eventQuantityTmp == null) {
+                continue;
+            }
+            eventQuantityTmp = eventQuantityTmp.negate();
+            // A forecast without a period is due on the day of the run, as minimum stock is.
+            Timestamp dueDate = line.dueDate() != null ? line.dueDate() : now;
+            parameters = UtilMisc.toMap("mrpId", mrpId, "productId", productId, "eventDate", dueDate,
+                    "mrpEventTypeId", "SALES_FORECAST");
             try {
-                customTimePeriod = EntityQuery.use(delegator).from("CustomTimePeriod").where("customTimePeriodId", customTimePeriodId).queryOne();
+                InventoryEventPlannedServices.createOrUpdateMrpEvent(parameters, eventQuantityTmp, null, sfd.getString(
+                        "salesForecastDetailId"), false, delegator);
             } catch (GenericEntityException e) {
-                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCannotFindCustomTimePeriod", locale));
+                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventProblemInitializing",
+                        UtilMisc.toMap("mrpEventTypeId", "SALES_FORECAST"), locale));
             }
-            if (customTimePeriod != null) {
-                if (UtilValidate.isNotEmpty(customTimePeriod.getTimestamp("thruDate"))
-                        && customTimePeriod.getTimestamp("thruDate").before(UtilDateTime.nowTimestamp())) {
-                    continue;
-                } else {
-                    List<GenericValue> salesForecastDetails = null;
-                    try {
-                        salesForecastDetails = EntityQuery.use(delegator).from("SalesForecastDetail")
-                                .where("salesForecastId", genericResult.get("salesForecastId"))
-                                .queryList();
-                    } catch (GenericEntityException e) {
-                        return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpCannotFindSalesForecastDetails", locale));
-                    }
-                    for (GenericValue sfd : salesForecastDetails) {
-                        String productId = sfd.getString("productId");
-                        BigDecimal eventQuantityTmp = sfd.getBigDecimal("quantity");
-                        if (productId == null || eventQuantityTmp == null) {
-                            continue;
-                        }
-                        eventQuantityTmp = eventQuantityTmp.negate();
-                        parameters = UtilMisc.toMap("mrpId", mrpId, "productId", productId, "eventDate", customTimePeriod.getTimestamp("fromDate"),
-                                "mrpEventTypeId", "SALES_FORECAST");
-                        try {
-                            InventoryEventPlannedServices.createOrUpdateMrpEvent(parameters, eventQuantityTmp, null, sfd.getString(
-                                    "salesForecastDetailId"), false, delegator);
-                        } catch (GenericEntityException e) {
-                            return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpEventProblemInitializing",
-                                    UtilMisc.toMap("mrpEventTypeId", "SALES_FORECAST"), locale));
-                        }
-                        ledger.addDemand(productId, customTimePeriod.getTimestamp("fromDate"), "SALES_FORECAST",
-                                eventQuantityTmp.negate(), MrpPegging.salesForecastLine(sfd.getString("salesForecastId"),
-                                        sfd.getString("salesForecastDetailId")));
-                    }
-                }
-            }
+            ledger.addDemand(productId, dueDate, "SALES_FORECAST", eventQuantityTmp.negate(),
+                    MrpPegging.salesForecastLine(sfd.getString("salesForecastId"), sfd.getString("salesForecastDetailId")));
         }
         Map<String, Object> result = new HashMap<>();
         result.put(ModelService.RESPONSE_MESSAGE, ModelService.RESPOND_SUCCESS);
         result.put("demandLedger", ledger);
+        result.put("forecastMessages", forecastLines.messages(locale));
         Debug.logInfo("return from initMrpEvent", MODULE);
         return result;
     }
@@ -990,6 +961,11 @@ public class MrpServices {
         // serves: no quantity or date of the plan depends on it.
         MrpUnconstrainedPegging.Ledger ledger = result.get("demandLedger") instanceof MrpUnconstrainedPegging.Ledger
                 ? (MrpUnconstrainedPegging.Ledger) result.get("demandLedger") : new MrpUnconstrainedPegging.Ledger();
+        // The forecast lines without a facility, which no run plans: said in this run's messages, as the Constrained run does.
+        List<Object> forecastMessages = new LinkedList<>();
+        if (result.get("forecastMessages") instanceof List) {
+            forecastMessages.addAll(UtilGenerics.cast(result.get("forecastMessages")));
+        }
         MrpUnconstrainedPegging.Netting netting = null;
         Set<String> primaryTaken = new HashSet<>();
         long bomLevel = 0;
@@ -1263,7 +1239,7 @@ public class MrpServices {
         }
 
         result = new HashMap<>();
-        List<Object> msgResult = new LinkedList<>();
+        List<Object> msgResult = new LinkedList<>(forecastMessages);
         result.put("msgResult", msgResult);
         result.put("mrpId", mrpId);
         result.put(ModelService.RESPONSE_MESSAGE, ModelService.RESPOND_SUCCESS);
