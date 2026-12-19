@@ -195,12 +195,12 @@ public final class MrpRuleTests implements JupiterTestHelper {
     @Test
     @Order(1)
     public void testRuleVocabularyIsSeeded() throws Exception {
-        assertEquals(13,
+        assertEquals(14,
                 EntityQuery.use(delegator)
                         .from("Enumeration").where("enumTypeId", "MRP_RULE_SETTING").queryCount(),
                 "three rule-model settings, three transfer settings, three substitution settings, two"
-                        + " aggregation settings, the time fence setting and the alternate resources setting, all honoured"
-                        + " by this build");
+                        + " aggregation settings, the time fence setting and the two alternate resources settings, all"
+                        + " honoured by this build");
         assertEquals(7,
                 EntityQuery.use(delegator).from("MrpEventType")
                         .where("mrpEventClassEnumId", MrpDemandPriority.DEMAND_CLASS).queryCount(),

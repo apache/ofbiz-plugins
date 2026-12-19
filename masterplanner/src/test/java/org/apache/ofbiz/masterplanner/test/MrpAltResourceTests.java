@@ -68,6 +68,11 @@ public class MrpAltResourceTests extends MrpTransferFixture {
     private static final String CAL_8H = PREFIX + "CAL_8H";
     private static final String CAL_PM = PREFIX + "CAL_PM";
     private static final String CAL_WEEKEND = PREFIX + "CAL_WE";
+    private static final String CAL_2H_DAILY = PREFIX + "CAL_2HD";
+    private static final String CAL_8H_DAILY = PREFIX + "CAL_8HD";
+    private static final String CAL_10H_DAILY = PREFIX + "CAL_10HD";
+    private static final String[] EVERY_DAY = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+        "sunday"};
     private static final String ALTERNATE = "FA_ASSOC_ALTERNATE";
     private static final String SIMULTANEOUS = "FA_ASSOC_SIMULT";
     private static final long HOUR = 3600000L;
@@ -125,6 +130,25 @@ public class MrpAltResourceTests extends MrpTransferFixture {
 
     private void useAlternates() throws GenericEntityException {
         rule(RULE_ON, PLANTS, 1, "MRS_USE_ALT_RES", "Y");
+    }
+
+    private void useAlternates(String split) throws GenericEntityException {
+        rule(RULE_ON, PLANTS, 1, "MRS_USE_ALT_RES", "Y", "MRS_SPLIT_ALT_RES", split);
+    }
+
+    /**
+     * P1 and P2 both working two hours every day, P2 the alternate at 80 seconds a plate, and 800 plates due in five
+     * days. Five days hold 600 plates on P1 and 450 on P2, so neither makes the date alone and both together do,
+     * whatever the day and the hour the suite runs.
+     */
+    private void sharedPresses(String split) throws Exception {
+        calendar(CAL_2H_DAILY, "08:30:00", 2L * HOUR, EVERY_DAY);
+        plate(CAL_2H_DAILY);
+        asset(P2, CAL_2H_DAILY);
+        row(P1, P2, ALTERNATE, 1L, 80000d);
+        useAlternates(split);
+        salesOrder(PLANT, PLATE, 800, 5);
+        runAlone(PLANT);
     }
 
     /** The one proposed production requirement at the plant. */
@@ -359,12 +383,98 @@ public class MrpAltResourceTests extends MrpTransferFixture {
     }
 
     /**
+     * TCASE-12: with splitting on, the 800 plates are shared: one requirement, booked on P1 and on P2, each at its
+     * own time per plate, the two shares making the 800, on time.
+     */
+    @Test
+    @Order(11)
+    public void testSplitSharesThePrimaryAndTheAlternate() throws Exception {
+        sharedPresses("Y");
+        GenericValue requirement = plateRequirement();
+        List<GenericValue> rows = resources(requirement);
+        assertEquals(2, rows.size());
+        GenericValue primary = P1.equals(rows.get(0).getString("fixedAssetId")) ? rows.get(0) : rows.get(1);
+        GenericValue alternate = primary == rows.get(0) ? rows.get(1) : rows.get(0);
+        assertEquals(P1, primary.getString("fixedAssetId"));
+        assertNull(primary.getString("fixedAssetAssocTypeId"));
+        assertEquals(P2, alternate.getString("fixedAssetId"));
+        assertEquals(ALTERNATE, alternate.getString("fixedAssetAssocTypeId"));
+        double plates = primary.getDouble("estimatedMilliSeconds") / 60000d
+                + alternate.getDouble("estimatedMilliSeconds") / 80000d;
+        assertEquals(800d, plates, 0.01d);
+        assertFalse(late(pegOf(requirement)), "on time when shared");
+    }
+
+    /** TCASE-13: with splitting off, the same 800 plates stay whole on one press, Late. */
+    @Test
+    @Order(12)
+    public void testWithoutSplittingTheOrderStaysOnOnePress() throws Exception {
+        sharedPresses("N");
+        GenericValue requirement = plateRequirement();
+        assertEquals(1, resources(requirement).size());
+        assertTrue(late(pegOf(requirement)), "late on one press");
+    }
+
+    /**
+     * TCASE-14: approving a shared requirement gives one Production Run whose task stays on P1 at P1's time, with P1
+     * and P2 both assigned to it.
+     */
+    @Test
+    @Order(13)
+    public void testSharedRequirementApprovedOntoOneRun() throws Exception {
+        sharedPresses("Y");
+        GenericValue requirement = plateRequirement();
+        Map<String, Object> out = getDispatcher().runSync("updateRequirement", UtilMisc.toMap("requirementId",
+                requirement.getString("requirementId"), "requirementTypeId", "INTERNAL_REQUIREMENT",
+                "statusId", "REQ_APPROVED", "userLogin", userLogin()));
+        assertFalse(ServiceUtil.isError(out), ServiceUtil.getErrorMessage(out));
+        GenericValue made = EntityQuery.use(delegator()).from("WorkEffortGoodStandard")
+                .where("productId", PLATE, "workEffortGoodStdTypeId", "PRUN_PROD_DELIV").queryFirst();
+        assertNotNull(made, "a Production Run was made");
+        String productionRunId = made.getString("workEffortId");
+        try {
+            GenericValue task = EntityQuery.use(delegator()).from("WorkEffort")
+                    .where("workEffortParentId", productionRunId, "workEffortTypeId", "PROD_ORDER_TASK").queryFirst();
+            assertEquals(P1, task.getString("fixedAssetId"));
+            assertEquals(60000d, task.getDouble("estimatedMilliSeconds"), 0.5d);
+            List<String> assigned = EntityQuery.use(delegator()).from("WorkEffortFixedAssetAssign")
+                    .where("workEffortId", task.getString("workEffortId")).orderBy("fixedAssetId")
+                    .getFieldList("fixedAssetId");
+            assertEquals(List.of(P1, P2), assigned);
+        } finally {
+            removeProductionRun(productionRunId);
+        }
+    }
+
+    /**
+     * TCASE-15: P1 works ten hours a day and its die DIE1 eight. The 600 plates, ten hours of work, are booked inside
+     * the hours DIE1 works, on time, instead of being refused for the two hours DIE1 is not there.
+     */
+    @Test
+    @Order(14)
+    public void testMachineWorksItsDiesHours() throws Exception {
+        calendar(CAL_10H_DAILY, "08:30:00", 10L * HOUR, EVERY_DAY);
+        calendar(CAL_8H_DAILY, "08:30:00", 8L * HOUR, EVERY_DAY);
+        plate(CAL_10H_DAILY);
+        asset(DIE1, CAL_8H_DAILY);
+        row(P1, DIE1, SIMULTANEOUS, null, null);
+        salesOrder(PLANT, PLATE, 600, 3);
+        runAlone(PLANT);
+        GenericValue requirement = plateRequirement();
+        List<GenericValue> rows = resources(requirement);
+        assertEquals(2, rows.size());
+        assertEquals(P1, rows.get(0).getString("fixedAssetId"));
+        assertEquals(DIE1, rows.get(1).getString("fixedAssetId"));
+        assertFalse(late(pegOf(requirement)), "on time inside the die's hours");
+    }
+
+    /**
      * TCASE-11: the Unconstrained run reads none of the rows and records no planned resources, even with the switch
      * on. It is run on the plant's group, since the classic engine run on a single facility clears every facility.
      * The classic engine reads only reserved sales orders, so its demand here is the plate's minimum stock.
      */
     @Test
-    @Order(11)
+    @Order(15)
     public void testUnconstrainedUnchanged() throws Exception {
         plate(CAL_1H);
         asset(P2, CAL_8H);
