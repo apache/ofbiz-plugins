@@ -104,6 +104,12 @@ public final class MrpRuleInForce {
      * before. The resources a task needs together with its machine (FA_ASSOC_SIMULT) are held either way.
      */
     public static final String SETTING_USE_ALT_RES = "MRS_USE_ALT_RES";
+    /**
+     * Whether a routing task may be shared between its primary resource and its alternates when no single one of them
+     * can make the date, each machine making part of the quantity. Absent means N: the whole task runs on one
+     * resource. Read only when {@link #SETTING_USE_ALT_RES} is Y.
+     */
+    public static final String SETTING_SPLIT_ALT_RES = "MRS_SPLIT_ALT_RES";
 
     /** The remainder no source can cover is made or bought at the destination. */
     public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
@@ -142,7 +148,7 @@ public final class MrpRuleInForce {
                 SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL,
                 SETTING_ALLOW_SUBSTITUTES, SETTING_SUBSTITUTE_KEEPS_MINIMUM, SETTING_SUBSTITUTE_WHOLE_ONLY,
                 SETTING_DEMAND_AGGREGATION, SETTING_REQUIREMENT_AGGREGATION, SETTING_HONOR_PLAN_FENCE,
-                SETTING_USE_ALT_RES)));
+                SETTING_USE_ALT_RES, SETTING_SPLIT_ALT_RES)));
     }
 
     /**
