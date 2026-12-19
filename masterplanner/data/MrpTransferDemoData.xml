@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<entity-engine-xml>
+    <!-- A supply network around the manufacturing demo. Every lane points OUTWARD from MFG_PLANT, so a run of the
+         plant on its own reproduces the plan validated for OFBIZ-13462; only a run of MFGX_NETWORK changes it, by
+         design, when the stores' and the centre's residuals reach it. Groups are prefixed MFGX_ so they cannot
+         collide with a network a planner has built. Nothing is attached to the demo bill of material.
+         It needs the manufacturing demo data of plugins/manufacturing-demo (MFG_PLANT, DCGAPSOSR12, Company, the
+         SUP_00n suppliers), so it is on a reader of its own and loaded after that data, as a second step:
+           ./gradlew "ofbiz -l readers=seed,seed-initial,manufacturingDemo"
+           ./gradlew "ofbiz -l readers=mrpTransferDemo" -->
+    <Facility facilityId="MFG_DC" facilityTypeId="WAREHOUSE" facilityName="Regional Distribution Centre"
+            description="Holds decks and finished skateboards for the stores" ownerPartyId="Company"
+            defaultInventoryItemTypeId="NON_SERIAL_INV_ITEM" defaultWeightUomId="WT_lb" defaultDaysToShip="1"/>
+    <Facility facilityId="MFG_STORE1" facilityTypeId="RETAIL_STORE" facilityName="Store 1"
+            description="Draws on the DC, then on Stores 2 and 3" ownerPartyId="Company"
+            defaultInventoryItemTypeId="NON_SERIAL_INV_ITEM" defaultWeightUomId="WT_lb" defaultDaysToShip="0"/>
+    <Facility facilityId="MFG_STORE2" facilityTypeId="RETAIL_STORE" facilityName="Store 2"
+            description="Draws on the DC, then on Store 3" ownerPartyId="Company"
+            defaultInventoryItemTypeId="NON_SERIAL_INV_ITEM" defaultWeightUomId="WT_lb" defaultDaysToShip="0"/>
+    <Facility facilityId="MFG_STORE3" facilityTypeId="RETAIL_STORE" facilityName="Store 3"
+            description="Draws on the DC only: planned last of the stores" ownerPartyId="Company"
+            defaultInventoryItemTypeId="NON_SERIAL_INV_ITEM" defaultWeightUomId="WT_lb" defaultDaysToShip="0"/>
+    <Facility facilityId="MFG_STORE4" facilityTypeId="RETAIL_STORE" facilityName="Store 4"
+            description="In no lane group: its own FacilityAssoc lane to the DC" ownerPartyId="Company"
+            defaultInventoryItemTypeId="NON_SERIAL_INV_ITEM" defaultWeightUomId="WT_lb" defaultDaysToShip="0"/>
+
+    <!-- A picking location at each facility. Needed because the service that eventually moves the stock walks
+         picking locations before bulk ones, so a facility with none would plan transfers it could not fulfil. -->
+    <FacilityLocation facilityId="MFG_DC" locationSeqId="PICK01" locationTypeEnumId="FLT_PICKLOC"
+            areaId="A" aisleId="01" sectionId="01" levelId="01" positionId="01"/>
+    <FacilityLocation facilityId="MFG_DC" locationSeqId="BULK01" locationTypeEnumId="FLT_BULK"
+            areaId="B" aisleId="01" sectionId="01" levelId="01" positionId="01"/>
+    <FacilityLocation facilityId="MFG_STORE1" locationSeqId="PICK01" locationTypeEnumId="FLT_PICKLOC"
+            areaId="A" aisleId="01" sectionId="01" levelId="01" positionId="01"/>
+    <FacilityLocation facilityId="MFG_STORE2" locationSeqId="PICK01" locationTypeEnumId="FLT_PICKLOC"
+            areaId="A" aisleId="01" sectionId="01" levelId="01" positionId="01"/>
+    <FacilityLocation facilityId="MFG_STORE3" locationSeqId="PICK01" locationTypeEnumId="FLT_PICKLOC"
+            areaId="A" aisleId="01" sectionId="01" levelId="01" positionId="01"/>
+    <FacilityLocation facilityId="MFG_STORE4" locationSeqId="PICK01" locationTypeEnumId="FLT_PICKLOC"
+            areaId="A" aisleId="01" sectionId="01" levelId="01" positionId="01"/>
+
+    <!-- Stocking policy. The stores hold no stock and want 100 each, so a below-minimum demand arises without
+         needing any order data - which is what makes the scenario runnable on its own. The DC's minimum of 50
+         is the hard floor a transfer may never draw it below: holding 200, it can give away 150 and no more. -->
+    <ProductFacility productId="DCGAPSOSR12" facilityId="MFG_DC" minimumStock="50" reorderQuantity="100" daysToShip="1"/>
+    <ProductFacility productId="DCGAPSOSR12" facilityId="MFG_STORE1" minimumStock="100" reorderQuantity="100" daysToShip="0"/>
+    <ProductFacility productId="DCGAPSOSR12" facilityId="MFG_STORE2" minimumStock="40" reorderQuantity="50" daysToShip="0"/>
+    <ProductFacility productId="DCGAPSOSR12" facilityId="MFG_STORE3" minimumStock="100" reorderQuantity="100" daysToShip="0"/>
+    <ProductFacilityLocation productId="DCGAPSOSR12" facilityId="MFG_DC" locationSeqId="PICK01"/>
+    <ProductFacilityLocation productId="DCGAPSOSR12" facilityId="MFG_STORE1" locationSeqId="PICK01"/>
+    <ProductFacilityLocation productId="DCGAPSOSR12" facilityId="MFG_STORE2" locationSeqId="PICK01"/>
+    <ProductFacilityLocation productId="DCGAPSOSR12" facilityId="MFG_STORE3" locationSeqId="PICK01"/>
+
+    <!-- The DC's 200 units deliberately sit in FOUR inventory items rather than one. An InventoryTransfer
+         records a single item and carries no quantity, so one movement of a product becomes several rows and
+         the quantity has to be summed from the items - splitting the stock here is what exercises that. -->
+    <InventoryItem inventoryItemId="MFGX9001" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DCGAPSOSR12"
+            facilityId="MFG_DC" locationSeqId="PICK01" ownerPartyId="Company" currencyUomId="USD" unitCost="20.0"
+            datetimeReceived="2026-01-05 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9001" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-05 08:00:00.000"
+            availableToPromiseDiff="40" quantityOnHandDiff="40" accountingQuantityDiff="40"/>
+    <InventoryItem inventoryItemId="MFGX9002" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DCGAPSOSR12"
+            facilityId="MFG_DC" locationSeqId="PICK01" ownerPartyId="Company" currencyUomId="USD" unitCost="20.0"
+            datetimeReceived="2026-01-12 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9002" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-12 08:00:00.000"
+            availableToPromiseDiff="50" quantityOnHandDiff="50" accountingQuantityDiff="50"/>
+    <InventoryItem inventoryItemId="MFGX9003" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DCGAPSOSR12"
+            facilityId="MFG_DC" locationSeqId="PICK01" ownerPartyId="Company" currencyUomId="USD" unitCost="20.0"
+            datetimeReceived="2026-01-19 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9003" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-19 08:00:00.000"
+            availableToPromiseDiff="30" quantityOnHandDiff="30" accountingQuantityDiff="30"/>
+    <InventoryItem inventoryItemId="MFGX9004" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DCGAPSOSR12"
+            facilityId="MFG_DC" locationSeqId="PICK01" ownerPartyId="Company" currencyUomId="USD" unitCost="20.0"
+            datetimeReceived="2026-01-26 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9004" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-26 08:00:00.000"
+            availableToPromiseDiff="80" quantityOnHandDiff="80" accountingQuantityDiff="80"/>
+
+    <!-- Store 2 holds 60 against a minimum of 40, so it has 20 to spare - enough to be a real peer source,
+         and little enough that it cannot cover Store 1 on its own. -->
+    <InventoryItem inventoryItemId="MFGX9005" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DCGAPSOSR12"
+            facilityId="MFG_STORE2" locationSeqId="PICK01" ownerPartyId="Company" currencyUomId="USD" unitCost="20.0"
+            datetimeReceived="2026-01-05 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9005" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-05 08:00:00.000"
+            availableToPromiseDiff="60" quantityOnHandDiff="60" accountingQuantityDiff="60"/>
+
+    <!-- ================================================================================================
+         Glue, a bought component of the skateboard, for the case where no source can cover the whole
+         shortfall.
+
+         Existing components are used rather than invented parts: the demo builds only on the manufacturing
+         demo's own products. Glue and the sticker below are stocked here only at the facilities named, so
+         they are sourced through the group lanes (their ProductFacility rows at MFG_PLANT are unchanged).
+
+         Store 1 wants 100 and holds none. The DC holds 40 against a minimum of 10, so it can spare 30 -
+         too little to cover the 100 - and the plant holds none to spare. Under the stores' rule (remainder
+         to the last source) the whole 100 therefore goes as a residual to the plant, the last source on
+         the stores' lanes that stocks glue. The plant serves what it can spare and buys the rest itself;
+         a residual is never passed on. So a network run adds that glue to the plant's purchase plan,
+         while a run of MFG_PLANT alone is unchanged.
+         ================================================================================================ -->
+    <ProductFacility productId="DRGAMBSK8II" facilityId="MFG_STORE1" minimumStock="100" reorderQuantity="100" daysToShip="0"/>
+    <ProductFacility productId="DRGAMBSK8II" facilityId="MFG_DC" minimumStock="10" reorderQuantity="50" daysToShip="1"/>
+    <ProductFacilityLocation productId="DRGAMBSK8II" facilityId="MFG_DC" locationSeqId="PICK01"/>
+    <ProductFacilityLocation productId="DRGAMBSK8II" facilityId="MFG_STORE1" locationSeqId="PICK01"/>
+    <InventoryItem inventoryItemId="MFGX9006" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DRGAMBSK8II"
+            facilityId="MFG_DC" locationSeqId="PICK01" ownerPartyId="Company" currencyUomId="USD" unitCost="22.5"
+            datetimeReceived="2026-01-05 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9006" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-05 08:00:00.000"
+            availableToPromiseDiff="40" quantityOnHandDiff="40" accountingQuantityDiff="40"/>
+
+    <!-- ================================================================================================
+         The skateboard's sticker, for the case that shows a transfer is used even where buying would be
+         faster.
+
+         Among Store 1's candidates only Store 2 holds any (the plant stocks it but holds none): 110 against
+         a minimum of 10, so it can cover Store 1's 100 whole - but over the eight-day Store 2 to Store 1
+         lane. No candidate is in time, so Store 2 sends the 100, Late, although the supplier would deliver
+         sooner, and nothing is bought.
+         ================================================================================================ -->
+    <ProductFacility productId="DCSPPUSA" facilityId="MFG_STORE1" minimumStock="100" reorderQuantity="100" daysToShip="0"/>
+    <ProductFacility productId="DCSPPUSA" facilityId="MFG_STORE2" minimumStock="10" reorderQuantity="50" daysToShip="0"/>
+    <ProductFacilityLocation productId="DCSPPUSA" facilityId="MFG_STORE1" locationSeqId="PICK01"/>
+    <ProductFacilityLocation productId="DCSPPUSA" facilityId="MFG_STORE2" locationSeqId="PICK01"/>
+    <InventoryItem inventoryItemId="MFGX9007" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DCSPPUSA"
+            facilityId="MFG_STORE2" locationSeqId="PICK01" ownerPartyId="Company" currencyUomId="USD" unitCost="0.35"
+            datetimeReceived="2026-01-05 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9007" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-05 08:00:00.000"
+            availableToPromiseDiff="110" quantityOnHandDiff="110" accountingQuantityDiff="110"/>
+
+    <!-- Store 4 stocks the skateboard but is in no lane group, so its FacilityAssoc row is its lane. -->
+    <ProductFacility productId="DCGAPSOSR12" facilityId="MFG_STORE4" minimumStock="20" reorderQuantity="20" daysToShip="0"/>
+    <ProductFacilityLocation productId="DCGAPSOSR12" facilityId="MFG_STORE4" locationSeqId="PICK01"/>
+
+    <!-- The network's shape: three levelled groups and the group a network run plans. -->
+    <FacilityGroup facilityGroupId="MFGX_PLANTS" facilityGroupName="Demo plants" facilityGroupLevel="0"/>
+    <FacilityGroup facilityGroupId="MFGX_DCS" facilityGroupName="Demo distribution centres" facilityGroupLevel="1"/>
+    <FacilityGroup facilityGroupId="MFGX_STORES" facilityGroupName="Demo stores" facilityGroupLevel="2"/>
+    <FacilityGroup facilityGroupId="MFGX_NETWORK" facilityGroupName="Demo supply network"
+            description="What a network run plans: every facility, planned by level, then in this order"/>
+    <FacilityGroupMember facilityGroupId="MFGX_PLANTS" facilityId="MFG_PLANT" fromDate="2026-01-01 00:00:00.000" sequenceNum="1"/>
+    <FacilityGroupMember facilityGroupId="MFGX_DCS" facilityId="MFG_DC" fromDate="2026-01-01 00:00:00.000" sequenceNum="1"/>
+    <FacilityGroupMember facilityGroupId="MFGX_STORES" facilityId="MFG_STORE1" fromDate="2026-01-01 00:00:00.000" sequenceNum="1"/>
+    <FacilityGroupMember facilityGroupId="MFGX_STORES" facilityId="MFG_STORE2" fromDate="2026-01-01 00:00:00.000" sequenceNum="2"/>
+    <FacilityGroupMember facilityGroupId="MFGX_STORES" facilityId="MFG_STORE3" fromDate="2026-01-01 00:00:00.000" sequenceNum="3"/>
+    <FacilityGroupMember facilityGroupId="MFGX_NETWORK" facilityId="MFG_STORE4" fromDate="2026-01-01 00:00:00.000" sequenceNum="1"/>
+    <FacilityGroupMember facilityGroupId="MFGX_NETWORK" facilityId="MFG_STORE1" fromDate="2026-01-01 00:00:00.000" sequenceNum="2"/>
+    <FacilityGroupMember facilityGroupId="MFGX_NETWORK" facilityId="MFG_STORE2" fromDate="2026-01-01 00:00:00.000" sequenceNum="3"/>
+    <FacilityGroupMember facilityGroupId="MFGX_NETWORK" facilityId="MFG_STORE3" fromDate="2026-01-01 00:00:00.000" sequenceNum="4"/>
+    <FacilityGroupMember facilityGroupId="MFGX_NETWORK" facilityId="MFG_DC" fromDate="2026-01-01 00:00:00.000" sequenceNum="5"/>
+    <FacilityGroupMember facilityGroupId="MFGX_NETWORK" facilityId="MFG_PLANT" fromDate="2026-01-01 00:00:00.000" sequenceNum="6"/>
+
+    <!-- Who may source from whom: peers first, then the centre, then the plant; the centre from the plant.
+         facilityGroupAssocTypeId BACKUP_FACILITY is a FacilityGroupAssocType row seeded in MrpTransferTypeData.xml. -->
+    <FacilityGroupAssoc facilityGroupId="MFGX_DCS" facilityGroupIdTo="MFGX_STORES" facilityGroupAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" sequenceNum="20"/>
+    <FacilityGroupAssoc facilityGroupId="MFGX_STORES" facilityGroupIdTo="MFGX_STORES" facilityGroupAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" sequenceNum="10"/>
+    <FacilityGroupAssoc facilityGroupId="MFGX_PLANTS" facilityGroupIdTo="MFGX_STORES" facilityGroupAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" sequenceNum="30"/>
+    <FacilityGroupAssoc facilityGroupId="MFGX_PLANTS" facilityGroupIdTo="MFGX_DCS" facilityGroupAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" sequenceNum="10"/>
+
+    <!-- Transit per pair and direction. Store 3's pairs to Stores 1 and 2 are deliberately absent: zero carriage,
+         reported by the run. Store 4's row is also its lane, since no group lane reaches it. -->
+    <FacilityAssoc facilityId="MFG_DC" facilityIdTo="MFG_STORE1" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="2"/>
+    <FacilityAssoc facilityId="MFG_DC" facilityIdTo="MFG_STORE2" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="2"/>
+    <FacilityAssoc facilityId="MFG_DC" facilityIdTo="MFG_STORE3" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="2"/>
+    <FacilityAssoc facilityId="MFG_STORE2" facilityIdTo="MFG_STORE1" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="8"/>
+    <FacilityAssoc facilityId="MFG_PLANT" facilityIdTo="MFG_DC" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="3"/>
+    <FacilityAssoc facilityId="MFG_PLANT" facilityIdTo="MFG_STORE1" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="5"/>
+    <FacilityAssoc facilityId="MFG_PLANT" facilityIdTo="MFG_STORE2" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="5"/>
+    <FacilityAssoc facilityId="MFG_PLANT" facilityIdTo="MFG_STORE3" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" transitTime="5"/>
+    <FacilityAssoc facilityId="MFG_DC" facilityIdTo="MFG_STORE4" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00.000" sequenceNum="1" transitTime="2"/>
+
+    <!-- A shipping calendar at the DC but deliberately NOT at Store 2, so both the working-day walk and the
+         plain-day fallback are exercised. The SHIPPING calendar itself already ships with OFBIZ-13462. -->
+    <FacilityCalendar facilityId="MFG_DC" calendarId="SHIPPING" facilityCalendarTypeId="SHIPPING"
+            fromDate="2026-01-01 00:00:00.000"/>
+
+    <!-- Two example rules, in demo data only: transfers on, and the remainder sent to a source. -->
+    <MrpRule mrpRuleId="MFGX_XFER_STORE" ruleName="Stores: transfers, remainder to the last source"
+            description="Transfer sourcing on; what no source can cover is planned by the last source on the stores' lanes, the plant"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="01" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_ORDER_SHIP" sequenceNum="10"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="02" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="MANUF_ORDER_REQ" sequenceNum="20"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="03" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="INTERNAL_REQ_REQ" sequenceNum="30"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="04" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="INV_XFER_REQ" sequenceNum="40"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="09" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="TRANSFER_REQ_REQ" sequenceNum="50"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="05" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="REQUIRED_MRP" sequenceNum="60"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="06" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_FORECAST" sequenceNum="70"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="07" settingEnumId="MRS_GEN_XFER_REQ" settingValue="Y"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="08" settingEnumId="MRS_XFER_KEEP_MINSTK" settingValue="Y"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_STORE" mrpRuleSettingSeqId="10" settingEnumId="MRS_XFER_RESID_ENUM" settingValue="MRP_RESID_SOURCE"/>
+    <MrpRule mrpRuleId="MFGX_XFER_DC" ruleName="Distribution centre: transfers, remainder to the plant"
+            description="Transfer sourcing on; what the plant's surplus cannot cover is made by the plant"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="01" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_ORDER_SHIP" sequenceNum="10"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="02" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="MANUF_ORDER_REQ" sequenceNum="20"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="03" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="INTERNAL_REQ_REQ" sequenceNum="30"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="04" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="INV_XFER_REQ" sequenceNum="40"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="09" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="TRANSFER_REQ_REQ" sequenceNum="50"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="05" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="REQUIRED_MRP" sequenceNum="60"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="06" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_FORECAST" sequenceNum="70"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="07" settingEnumId="MRS_GEN_XFER_REQ" settingValue="Y"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="08" settingEnumId="MRS_XFER_KEEP_MINSTK" settingValue="Y"/>
+    <MrpRuleSetting mrpRuleId="MFGX_XFER_DC" mrpRuleSettingSeqId="10" settingEnumId="MRS_XFER_RESID_ENUM" settingValue="MRP_RESID_SOURCE"/>
+    <!-- The two rules are the default rules of the demo's own facilities: the stores' at each store, Store 4
+         included, and the centre's at the centre, set here because a rule has to exist before it can be one. The
+         plant and the groups carry none, so the plant plans as it did, and loading this file changes no existing
+         facility's rule. -->
+    <Facility facilityId="MFG_STORE1" defaultMrpRuleId="MFGX_XFER_STORE"/>
+    <Facility facilityId="MFG_STORE2" defaultMrpRuleId="MFGX_XFER_STORE"/>
+    <Facility facilityId="MFG_STORE3" defaultMrpRuleId="MFGX_XFER_STORE"/>
+    <Facility facilityId="MFG_STORE4" defaultMrpRuleId="MFGX_XFER_STORE"/>
+    <Facility facilityId="MFG_DC" defaultMrpRuleId="MFGX_XFER_DC"/>
+
+    <!-- The demo store sells from the centre and the stores, so an order can be entered against any of them. -->
+    <ProductStoreFacility productStoreId="9000" facilityId="MFG_DC" fromDate="2026-01-01 00:00:00"/>
+    <ProductStoreFacility productStoreId="9000" facilityId="MFG_STORE1" fromDate="2026-01-01 00:00:00"/>
+    <ProductStoreFacility productStoreId="9000" facilityId="MFG_STORE2" fromDate="2026-01-01 00:00:00"/>
+    <ProductStoreFacility productStoreId="9000" facilityId="MFG_STORE3" fromDate="2026-01-01 00:00:00"/>
+    <ProductStoreFacility productStoreId="9000" facilityId="MFG_STORE4" fromDate="2026-01-01 00:00:00"/>
+</entity-engine-xml>
