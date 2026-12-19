@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<!-- Fixed assets on Planning Setup: a find and members list limited to what planning reads, and Accounting's own
+     create and edit form. -->
+<screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
+    <screen name="CommonFixedAssetDecorator">
+        <section>
+            <actions>
+                <set field="tabButtonItem" value="FindFixedAsset"/>
+                <property-map resource="AccountingUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="PartyUiLabels" map-name="uiLabelMap" global="true"/>
+                <entity-one entity-name="FixedAsset" value-field="fixedAsset">
+                    <field-map field-name="fixedAssetId" from-field="parameters.fixedAssetId"/>
+                </entity-one>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonPlanningSetupDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <section>
+                            <condition>
+                                <if-service-permission service-name="manufacturingPermissionService" main-action="VIEW"/>
+                            </condition>
+                            <widgets>
+                                <section>
+                                    <condition><not><if-empty field="fixedAsset"/></not></condition>
+                                    <widgets>
+                                        <label style="h1">${uiLabelMap.ManufacturingMrpPlannedResource}: ${fixedAsset.fixedAssetName} [${fixedAsset.fixedAssetId}]</label>
+                                        <include-menu name="FixedAssetTabBar" location="${parameters.mainMenuLocation}"/>
+                                    </widgets>
+                                </section>
+                                <decorator-section-include name="body"/>
+                            </widgets>
+                            <fail-widgets>
+                                <label style="h3">${uiLabelMap.ManufacturingViewPermissionError}</label>
+                            </fail-widgets>
+                        </section>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+    <screen name="FindFixedAsset">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ManufacturingMrpFixedAssets"/>
+                <set field="viewIndex" from-field="parameters.VIEW_INDEX" type="Integer" default-value="0"/>
+                <set field="viewSizeDefaultValue" value="${groovy: modelTheme.getDefaultViewSize()}" type="Integer"/>
+                <set field="viewSize" from-field="parameters.VIEW_SIZE" type="Integer" default-value="${viewSizeDefaultValue}"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonFixedAssetDecorator">
+                    <decorator-section name="body">
+                        <container style="button-bar">
+                            <link target="EditFixedAsset" text="${uiLabelMap.ManufacturingMrpNewFixedAsset}" style="buttontext create"/>
+                        </container>
+                        <decorator-screen name="FindScreenDecorator" location="component://common/widget/CommonScreens.xml">
+                            <decorator-section name="search-options">
+                                <include-form name="FindFixedAssets" location="component://masterplanner/widget/FixedAssetForms.xml"/>
+                            </decorator-section>
+                            <decorator-section name="search-results">
+                                <include-grid name="ListFixedAssets" location="component://masterplanner/widget/FixedAssetForms.xml"/>
+                            </decorator-section>
+                        </decorator-screen>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+    <screen name="EditFixedAsset">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ManufacturingMrpFixedAssets"/>
+                <set field="subTabButtonItem" value="EditFixedAsset"/>
+                <!-- Loaded here, not only in the decorator: the body is drawn with this screen's own context, so the
+                     form sees only what this screen loads. -->
+                <set field="fixedAssetId" from-field="parameters.fixedAssetId"/>
+                <entity-one entity-name="FixedAsset" value-field="fixedAsset"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonFixedAssetDecorator">
+                    <decorator-section name="body">
+                        <screenlet title="${groovy: fixedAsset ? uiLabelMap.CommonEdit : uiLabelMap.ManufacturingMrpNewFixedAsset}">
+                            <include-form name="EditFixedAsset" location="component://masterplanner/widget/FixedAssetForms.xml"/>
+                        </screenlet>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+    <screen name="ListFixedAssetMembers">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ManufacturingMrpFixedAssetMembers"/>
+                <set field="subTabButtonItem" value="ListFixedAssetMembers"/>
+                <entity-and entity-name="FixedAsset" list="fixedAssetMembers">
+                    <field-map field-name="parentFixedAssetId" from-field="parameters.fixedAssetId"/>
+                    <order-by field-name="fixedAssetId"/>
+                </entity-and>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonFixedAssetDecorator">
+                    <decorator-section name="body">
+                        <screenlet title="${uiLabelMap.ManufacturingMrpFixedAssetMembers}">
+                            <label text="${uiLabelMap.ManufacturingMrpFixedAssetMembersHelp}"/>
+                            <include-grid name="ListFixedAssetMembers" location="component://masterplanner/widget/FixedAssetForms.xml"/>
+                        </screenlet>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+</screens>

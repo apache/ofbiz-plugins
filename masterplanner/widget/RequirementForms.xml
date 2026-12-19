@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Form" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Form http://ofbiz.apache.org/dtds/widget-form.xsd">
+    <form name="FindRequirements" type="single" target="FindRequirements" title="" default-map-name="parameters"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="noConditionFind"><hidden value="Y"/><!-- if this isn't there then with all fields empty no query will be done --></field>
+        <field name="requirementId"><text-find/></field>
+        <field name="requirementTypeId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="RequirementType"/>
+            </drop-down>
+        </field>
+        <field name="statusId">
+            <drop-down allow-multiple="true">
+                <entity-options entity-name="StatusItem">
+                    <entity-constraint name="statusTypeId" operator="equals" value="REQUIREMENT_STATUS"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="facilityId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Facility" description="${facilityId}"/>
+            </drop-down>
+        </field>
+        <field name="productId">
+            <lookup target-form-name="LookupProduct"/>
+        </field>
+        <field name="description"><text-find/></field>
+        <field name="requirementStartDate" title="${uiLabelMap.OrderRequirementStartDate}"><date-find type="date"/></field>
+        <field name="requiredByDate" title="${uiLabelMap.OrderRequirementByDate}"><date-find type="date"/></field>
+        <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Enumeration" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" operator="equals" value="MRP_MODE"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="MrpRule" key-field-name="mrpRuleId" description="${ruleName} [${mrpRuleId}]">
+                    <entity-order-by field-name="ruleName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <!-- The run that proposed it, e.g. one simulation (Scenario Planning), newest first. -->
+        <field name="mrpId" title="${uiLabelMap.ManufacturingMrpId}">
+            <drop-down allow-empty="true">
+                <list-options list-name="mrpRuns" key-name="mrpId" description="${description}"/>
+            </drop-down>
+        </field>
+        <!-- A whole Facility Group run, e.g. a group simulation: every member's run is under its batch. -->
+        <field name="mrpBatchId" title="${uiLabelMap.ManufacturingMrpBatch}">
+            <drop-down allow-empty="true">
+                <list-options list-name="mrpBatches" key-name="mrpBatchId" description="${description}"/>
+            </drop-down>
+        </field>
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityGroup" key-field-name="facilityGroupId"
+                        description="${facilityGroupName} [${facilityGroupId}]">
+                    <entity-order-by field-name="facilityGroupName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <!-- Transfer planning (OFBIZ-7356): a transfer's source, the residual marker, and the two flags that say a
+             requirement needs attention (design 12.1, 12.2, 12.5). -->
+        <field name="facilityIdFrom" title="${uiLabelMap.ManufacturingMrpSourceFacility}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]">
+                    <entity-order-by field-name="facilityName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="isXferResidual" title="${uiLabelMap.ManufacturingMrpIsXferResidual}">
+            <drop-down allow-empty="true"><option key="Y" description="${uiLabelMap.CommonY}"/><option key="N" description="${uiLabelMap.CommonN}"/></drop-down>
+        </field>
+        <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}">
+            <drop-down allow-empty="true"><option key="Y" description="${uiLabelMap.CommonY}"/><option key="N" description="${uiLabelMap.CommonN}"/></drop-down>
+        </field>
+        <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}">
+            <drop-down allow-empty="true"><option key="Y" description="${uiLabelMap.CommonY}"/><option key="N" description="${uiLabelMap.CommonN}"/></drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonFind}" widget-style="smallSubmit">
+            <submit button-type="button"/>
+        </field>
+    </form>
+    <form name="ListRequirements" type="list" target="" title="" list-name="listIt" paginate-target="FindRequirements"
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <actions>
+            <!-- Through the summary of each requirement's pegging, so a requirement is shown late or short when a
+                 demand it serves is, and found by the run that proposed it (the plugin's own view). -->
+            <service service-name="performFind" result-map="result" result-map-list="listIt">
+                <field-map field-name="inputFields" from-field="requestParameters"/>
+                <field-map field-name="entityName" value="MrpRequirementAndRun"/>
+                <field-map field-name="orderBy" value="statusId"/>
+                <field-map field-name="viewIndex" from-field="viewIndex"/>
+                <field-map field-name="viewSize" from-field="viewSize"/>
+            </service>
+        </actions>
+        <row-actions>
+            <set field="lookupProductId" value="${groovy: productId == null? '_NA_' : productId}" type="String"/>
+            <set field="lookupFacilityId" value="${groovy: facilityId == null? '_NA_' : facilityId}" type="String"/>
+            <service service-name="getInventoryAvailableByFacility" result-map="resultQoh">
+                <field-map field-name="productId" from-field="lookupProductId"/>
+                <field-map field-name="facilityId" from-field="lookupFacilityId"/>
+            </service>
+            <service service-name="getProductInventoryAvailable" result-map="resultQohTotal">
+                <field-map field-name="productId" from-field="lookupProductId"/>
+            </service>
+            <set field="facilityQuantityOnHandTotal" from-field="resultQoh.quantityOnHandTotal"/>
+            <set field="quantityOnHandTotal" from-field="resultQohTotal.quantityOnHandTotal"/>
+        </row-actions>
+        <field name="requirementId" widget-style="buttontext">
+            <hyperlink description="${requirementId}" target="EditRequirement">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+        <field name="statusId"><display-entity entity-name="StatusItem"/></field>
+        <field name="requirementTypeId">
+            <display-entity entity-name="RequirementType"/>
+        </field>
+        <field name="facilityId"><display/></field>
+        <field name="productId">
+            <display-entity entity-name="Product" key-field-name="productId" description="${productId} - ${internalName}"/>
+        </field>
+        <field name="requirementStartDate"><display/></field>
+        <field name="requiredByDate"><display/></field>
+        <field name="quantity" title="${uiLabelMap.CommonQuantity}"><display type="number" format="quantity"/></field>
+        <!-- The MRP mode that proposed it, then how the demands it serves fared, which only a Constrained run pegs. -->
+        <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
+            <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
+        </field>
+        <!-- Empty for an Unconstrained requirement or one planned under the engine's defaults. -->
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" widget-style="buttontext"
+                use-when="mrpRuleId!=null">
+            <hyperlink description="${mrpRuleId}" target="EditMrpRule">
+                <parameter param-name="mrpRuleId"/>
+            </hyperlink>
+        </field>
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" use-when="mrpRuleId==null"><display/></field>
+        <!-- Empty for a single-facility run and for a requirement MRP did not propose. -->
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}"><display/></field>
+        <!-- The run that proposed it, opened in the MRP Log; empty for a requirement with no pegging. -->
+        <field name="mrpId" title="${uiLabelMap.ManufacturingMrpId}" widget-style="buttontext" use-when="mrpId!=null">
+            <hyperlink description="${mrpId}" target="FindMrpEventPlan">
+                <parameter param-name="lookupFlag" value="Y"/>
+                <parameter param-name="mrpId"/>
+            </hyperlink>
+        </field>
+        <field name="mrpId" title="${uiLabelMap.ManufacturingMrpId}" use-when="mrpId==null"><display/></field>
+        <!-- Empty for a run of one facility. -->
+        <field name="mrpBatchId" title="${uiLabelMap.ManufacturingMrpBatch}"><display/></field>
+        <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}"><display/></field>
+        <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}"><display/></field>
+        <field name="unmetQuantity" title="${uiLabelMap.ManufacturingMrpUnmetQuantity}">
+            <display type="number" format="quantity"/>
+        </field>
+        <field name="idealRequiredByDate" title="${uiLabelMap.ManufacturingMrpIdealRequiredByDate}">
+            <display/>
+        </field>
+        <field name="facilityIdFrom" title="${uiLabelMap.ManufacturingMrpSourceFacility}">
+            <display-entity entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]"/>
+        </field>
+        <field name="isXferResidual" title="${uiLabelMap.ManufacturingMrpIsXferResidual}"><display/></field>
+        <field name="facilityQuantityOnHandTotal"><display type="number" format="quantity"/></field>
+        <field name="quantityOnHandTotal"><display type="number" format="quantity"/></field>
+        <!-- A requirement's requests, its orders and its removal are Order's, so these links open Order. -->
+        <field name="requestsLink" widget-style="buttontext">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.OrderRequests}" target="/ordermgr/control/ListRequirementCustRequests">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+        <field name="ordersLink" widget-style="buttontext">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.CommonOrders}" target="/ordermgr/control/ListRequirementOrders">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+        <field name="deleteLink" widget-style="buttontext" title=" ">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.CommonRemove}" target="/ordermgr/control/deleteRequirement">
+                <parameter param-name="requirementId"/>
+            </hyperlink>
+        </field>
+    </form>
+    <!-- A requirement as the run proposed it, read only: it is approved, changed or removed in Order. -->
+    <form name="RequirementHeader" type="single" title="" default-map-name="requirement"
+        header-row-style="header-row" default-table-style="basic-table">
+        <auto-fields-entity entity-name="Requirement" default-field-type="display"/>
+        <field name="statusId"><display-entity entity-name="StatusItem"/></field>
+        <field name="requirementTypeId"><display-entity entity-name="RequirementType"/></field>
+        <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
+            <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
+        </field>
+        <field name="orderRequirementLink" title=" " widget-style="buttontext">
+            <hyperlink target-type="inter-app" description="${uiLabelMap.OrderRequirement}" target="/ordermgr/control/EditRequirement">
+                <parameter param-name="requirementId" from-field="requirement.requirementId"/>
+            </hyperlink>
+        </field>
+    </form>
+    <!-- The source of a transfer, chosen from the facilities with the drop-down the stack gave Order's EditRequirement
+         form, saved through stock updateRequirement. The residual marker stays read only, in the header. -->
+    <form name="EditRequirementSource" type="single" target="updateRequirementSource" title="" default-map-name="requirement"
+        header-row-style="header-row" default-table-style="basic-table">
+        <field name="requirementId"><hidden/></field>
+        <field name="facilityIdFrom" title="${uiLabelMap.ManufacturingMrpSourceFacility}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Facility" key-field-name="facilityId" description="${facilityName} [${facilityId}]">
+                    <entity-order-by field-name="facilityName"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
+    </form>
+    <!-- The demands a requirement proposed by a Constrained MRP run serves, and how each fared at its level. -->
+    <form name="ListRequirementPeggings" type="list" list-name="requirementPeggings" title=""
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="peggingSeqId"><display/></field>
+        <field name="planningSequenceNum" title="${uiLabelMap.ManufacturingMrpPlanningSequence}"><display/></field>
+        <field name="mrpEventTypeId" title="${uiLabelMap.ManufacturingMrpDemandType}">
+            <display-entity entity-name="MrpEventType" description="${eventTypeName}"/>
+        </field>
+        <field name="orderId" title="${uiLabelMap.OrderOrderId}" widget-style="buttontext" use-when="orderId!=null">
+            <hyperlink target-type="inter-app" description="${orderId}" target="/ordermgr/control/orderview">
+                <parameter param-name="orderId"/>
+            </hyperlink>
+        </field>
+        <field name="orderId" title="${uiLabelMap.OrderOrderId}" use-when="orderId==null"><display/></field>
+        <field name="shipGroupSeqId" title="${uiLabelMap.OrderShipGroup}"><display/></field>
+        <field name="orderItemSeqId"><display/></field>
+        <field name="workEffortId" title="${uiLabelMap.ManufacturingProductionRunId}"><display/></field>
+        <field name="fromRequirementId" title="${uiLabelMap.ManufacturingMrpFromRequirement}" widget-style="buttontext"
+                use-when="fromRequirementId!=null">
+            <hyperlink description="${fromRequirementId}" target="EditRequirement">
+                <parameter param-name="requirementId" from-field="fromRequirementId"/>
+            </hyperlink>
+        </field>
+        <field name="fromRequirementId" title="${uiLabelMap.ManufacturingMrpFromRequirement}" use-when="fromRequirementId==null">
+            <display/>
+        </field>
+        <field name="salesForecastId"><display/></field>
+        <field name="salesForecastDetailId"><display/></field>
+        <field name="parentRequirementId" title="${uiLabelMap.ManufacturingMrpParentRequirement}" widget-style="buttontext"
+                use-when="parentRequirementId!=null">
+            <hyperlink description="${parentRequirementId}" target="EditRequirement">
+                <parameter param-name="requirementId" from-field="parentRequirementId"/>
+            </hyperlink>
+        </field>
+        <field name="parentRequirementId" title="${uiLabelMap.ManufacturingMrpParentRequirement}"
+                use-when="parentRequirementId==null"><display/></field>
+        <field name="quantity" title="${uiLabelMap.CommonQuantity}"><display type="number" format="quantity"/></field>
+        <field name="idealRequiredByDate" title="${uiLabelMap.ManufacturingMrpIdealRequiredByDate}"><display/></field>
+        <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}"><display/></field>
+        <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}"><display/></field>
+        <field name="unmetQuantity" title="${uiLabelMap.ManufacturingMrpUnmetQuantity}">
+            <display type="number" format="quantity"/>
+        </field>
+    </form>
+    <!-- Every constraint met by the demands of a requirement at its level, the main one of a demand marked. -->
+    <form name="ListRequirementPeggingConstraints" type="list" list-name="requirementPeggingConstraints" title=""
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="peggingSeqId"><display/></field>
+        <field name="isPrimary" title="${uiLabelMap.ManufacturingMrpConstraintIsPrimary}"><display/></field>
+        <field name="constraintReasonEnumId" title="${uiLabelMap.ManufacturingMrpConstraintReason}">
+            <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
+        </field>
+        <field name="constraintProductId" title="${uiLabelMap.ProductProductId}"><display/></field>
+        <field name="constraintFixedAssetId" title="${uiLabelMap.ManufacturingMrpConstraintWorkCenter}"><display/></field>
+        <field name="constraintCalendarId" title="${uiLabelMap.ManufacturingCalendar}"><display/></field>
+    </form>
+</forms>
