@@ -33,7 +33,7 @@ under the License.
     <theme-properties>
 
         <property name="VT_HDR_JAVASCRIPT['add']" value="/common/js/node_modules/jquery-validation/dist/additional-methods.min.js"/>
-        <property name="VT_HDR_JAVASCRIPT['add']" value="/common/js/node_modules/readmore-js/readmore.js"/>
+        <property name="VT_HDR_JAVASCRIPT['add']" value="/common/js/node_modules/readmore-js/dist/readmore.js"/>
         <property name="VT_HDR_JAVASCRIPT['add']" value="/common/js/node_modules/jgrowl/jquery.jgrowl.min.js"/>
         <property name="VT_HDR_JAVASCRIPT['add']" value="/ecommerce/js/bootstrap/js/bootstrap.bundle-4.3.1.min.js"/>
         <property name="VT_HDR_JAVASCRIPT['add']" value="/ecommerce/js/bsgdprcookies/jquery.bs.gdpr.cookies.min.js"/>
