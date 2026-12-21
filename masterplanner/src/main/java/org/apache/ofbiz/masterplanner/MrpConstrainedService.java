@@ -282,8 +282,11 @@ public final class MrpConstrainedService {
                     capacity, now, facilityId);
             // Routing tasks run on their alternate resources only where this facility's rule says so; the
             // resources a task needs together with its machine are held either way.
-            planner.useAlternateResources(MrpRuleInForce.flagIsSet(delegator, activeRuleId,
-                    MrpRuleInForce.SETTING_USE_ALT_RES, false, now), now);
+            boolean useAltRes = MrpRuleInForce.flagIsSet(delegator, activeRuleId, MrpRuleInForce.SETTING_USE_ALT_RES, false,
+                    now);
+            boolean splitAltRes = MrpRuleInForce.flagIsSet(delegator, activeRuleId, MrpRuleInForce.SETTING_SPLIT_ALT_RES,
+                    false, now);
+            planner.useAlternateResources(useAltRes, splitAltRes, now);
             // The purchase and transfer requirements the facility proposes, merged while it plans (OFBIZ-13832).
             MrpRequirementMerges merges = null;
             if (requirementAggregation.merges()) {

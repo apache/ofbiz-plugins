@@ -91,6 +91,8 @@ public final class MrpConstrainedPlanner {
     private final Timestamp referenceDate;
     /** The Planning Rule setting MRS_USE_ALT_RES: whether routing tasks may run on their alternate resources. */
     private boolean useAlternateResources;
+    /** The Planning Rule setting MRS_SPLIT_ALT_RES, in force only together with MRS_USE_ALT_RES. */
+    private boolean splitAmongAlternates;
     /** The moment a routing task's resource rows must be in force at. */
     private Timestamp resourcesAsOf = UtilDateTime.nowTimestamp();
     /** Each routing task's options, by its workEffortId, read once a run. */
@@ -283,6 +285,12 @@ public final class MrpConstrainedPlanner {
                 pinned.add(load);
                 continue;
             }
+            List<TaskLoad.Alternative> shared = sharedAmong(rows, task, quantity, load);
+            if (shared.size() > 1) {
+                // Planned shared among several resources: re-booked on those, shared again where the rule splits.
+                pinned.add(load.withAlternatives(shared));
+                continue;
+            }
             List<MrpTaskResources.Companion> companions = new ArrayList<>();
             String alternateId = null;
             for (MrpTaskResources.Booking b : rows) {
@@ -310,6 +318,34 @@ public final class MrpConstrainedPlanner {
             pinned.add(onIt.withAlternatives(List.of(new TaskLoad.Alternative(option, onIt))));
         }
         return pinned;
+    }
+
+    /**
+     * The options of a task an approved requirement recorded more than one machine on, a task shared among its
+     * resources: the primary when it had a piece, then each alternate that had one, as the routing defines them now,
+     * with their own times and the resources each needs beside it. Empty or a single option for any other task.
+     */
+    private List<TaskLoad.Alternative> sharedAmong(List<MrpTaskResources.Booking> rows, GenericValue task,
+            BigDecimal quantity, TaskLoad primaryLoad) {
+        Set<String> machines = new HashSet<>();
+        boolean onPrimary = false;
+        for (MrpTaskResources.Booking b : rows) {
+            if (b.assocTypeId() == null) {
+                onPrimary = true;
+            } else if (MrpTaskResources.ALTERNATE.equals(b.assocTypeId())) {
+                machines.add(b.fixedAssetId());
+            }
+        }
+        List<TaskLoad.Alternative> shared = new ArrayList<>();
+        if (machines.isEmpty()) {
+            return shared;
+        }
+        for (MrpTaskResources.Option option : MrpTaskResources.optionsOf(delegator, task, resourcesAsOf, true)) {
+            if (option.isPrimary() ? onPrimary : machines.contains(option.fixedAssetId())) {
+                shared.add(new TaskLoad.Alternative(option, loadOn(task, option, quantity, primaryLoad)));
+            }
+        }
+        return shared;
     }
 
     /**
@@ -1654,14 +1690,14 @@ public final class MrpConstrainedPlanner {
         MrpCapacityLedger ledger = capacityContext.getLedger();
         int horizon = ledger.getHorizonDays();
         // Each made level's operations that book machine time, in routing order: {asset, setup, per unit}.
-        Map<String, List<Object[]>> operations = new HashMap<>();
+        Map<String, List<SizingOp>> operations = new HashMap<>();
         // Each machine's time per unit of the demand's own product, per level using it.
         Map<String, Map<String, Double>> loadByAsset = new HashMap<>();
         for (PlanNode node : nodes) {
             if (!node.manufactured || UtilValidate.isEmpty(node.taskWorkEfforts)) {
                 continue;
             }
-            List<Object[]> steps = new ArrayList<>();
+            List<SizingOp> steps = new ArrayList<>();
             for (GenericValue task : node.taskWorkEfforts) {
                 // A task with alternates is sized on the one able to make the most, as the order can run there.
                 MrpTaskResources.Option option = bestForSizing(task, capacityContext.getRunStartDate(), false);
@@ -1675,7 +1711,8 @@ public final class MrpConstrainedPlanner {
                 if (!ledger.isTracked(fixedAssetId) || (setup <= 0L && perUnit <= 0L)) {
                     continue;
                 }
-                steps.add(new Object[] {fixedAssetId, setup, perUnit});
+                steps.add(new SizingOp(fixedAssetId, setup, perUnit, splitAmongAlternates
+                        ? alternatesAtTheRateOf(task, perUnit) : Map.of()));
                 double perRootUnit = perUnit * (node.ratioPerFg == null ? 1d : node.ratioPerFg.doubleValue());
                 loadByAsset.computeIfAbsent(fixedAssetId, k -> new HashMap<>()).merge(node.productId, perRootUnit,
                         Double::sum);
@@ -1695,17 +1732,47 @@ public final class MrpConstrainedPlanner {
         return MrpChainSizer.size(top, horizon);
     }
 
+    /**
+     * A task's tracked alternates, each with the factor turning its free time into the primary's: the primary's time
+     * per unit over the alternate's, so an hour on a slower machine counts for less than an hour on the primary.
+     */
+    private Map<String, Double> alternatesAtTheRateOf(GenericValue task, long primaryPerUnit) {
+        Map<String, Double> alternates = new LinkedHashMap<>();
+        for (MrpTaskResources.Option option : optionsFor(task)) {
+            if (option.isPrimary()) {
+                continue;
+            }
+            capacityContext.ensureAsset(option.fixedAssetId());
+            long perUnit = timesOn(task, option)[1];
+            if (capacityContext.getLedger().isTracked(option.fixedAssetId()) && perUnit > 0L && primaryPerUnit > 0L) {
+                alternates.put(option.fixedAssetId(), (double) primaryPerUnit / perUnit);
+            }
+        }
+        return alternates;
+    }
+
+    /**
+     * One operation of a made level as the chain sizing reads it.
+     *
+     * @param assetId the machine it is sized on
+     * @param setup its setup time, in milliseconds
+     * @param perUnit its time per unit, in milliseconds
+     * @param alternates the resources it may be shared with, each at its rate relative to the machine's; empty when
+     *        it is not shared
+     */
+    private record SizingOp(String assetId, long setup, long perUnit, Map<String, Double> alternates) { }
+
     /** One level of {@link #chainSizing} and, under it, its components. */
     private MrpChainSizer.Level chainLevel(PlanNode node, Map<String, List<PlanNode>> childrenByParent,
-            Map<String, List<Object[]>> operations, Map<String, Map<String, Double>> loadByAsset,
+            Map<String, List<SizingOp>> operations, Map<String, Map<String, Double>> loadByAsset,
             Map<String, PlanNode> byProduct, Map<String, double[]> freeByAsset, MrpCapacityLedger ledger,
             int horizon) {
         double stock = node.availableBefore == null ? 0d : node.availableBefore.doubleValue();
         MrpChainSizer.Level level;
         if (node.manufactured) {
             List<MrpChainSizer.Step> steps = new ArrayList<>();
-            for (Object[] op : operations.getOrDefault(node.productId, List.of())) {
-                String asset = (String) op[0];
+            for (SizingOp op : operations.getOrDefault(node.productId, List.of())) {
+                String asset = op.assetId();
                 double[] free = freeByAsset.computeIfAbsent(asset, a -> {
                     double[] perDay = new double[horizon];
                     for (int d = 0; d < horizon; d++) {
@@ -1715,13 +1782,20 @@ public final class MrpConstrainedPlanner {
                 });
                 double share = shareOfMachine(node, asset, loadByAsset, byProduct);
                 double[] scaled = free;
-                if (share < 1d) {
+                Map<String, Double> alternates = op.alternates();
+                if (share < 1d || !alternates.isEmpty()) {
                     scaled = new double[horizon];
                     for (int d = 0; d < horizon; d++) {
                         scaled[d] = free[d] * share;
                     }
+                    // A task shared among its resources also has their free time, at the primary's rate.
+                    for (Map.Entry<String, Double> alternate : alternates.entrySet()) {
+                        for (int d = 0; d < horizon; d++) {
+                            scaled[d] += ledger.usable(alternate.getKey(), d) * alternate.getValue();
+                        }
+                    }
                 }
-                steps.add(new MrpChainSizer.Step((Long) op[1], (Long) op[2], scaled));
+                steps.add(new MrpChainSizer.Step(op.setup(), op.perUnit(), scaled));
             }
             level = MrpChainSizer.Level.made(node.productId, stock, steps);
         } else {
@@ -2006,9 +2080,36 @@ public final class MrpConstrainedPlanner {
             if (maxUnits == Long.MAX_VALUE) {
                 continue;
             }
+            if (splitAmongAlternates) {
+                // Shared among its resources, the task can make what all of them make together.
+                maxUnits = unitsOnEveryOption(task, notBefore, ifFree);
+            }
             unitsByAsset.merge(fixedAssetId, maxUnits, Math::min);
         }
         return unitsByAsset;
+    }
+
+    /**
+     * What a task can make from {@code notBefore} to the horizon's end when it may be shared among its resources: the
+     * sum of what each of them can make, each paying its own setup.
+     */
+    private long unitsOnEveryOption(GenericValue task, Timestamp notBefore, boolean ifFree) {
+        long units = 0L;
+        for (MrpTaskResources.Option option : optionsFor(task)) {
+            capacityContext.ensureAsset(option.fixedAssetId());
+            if (!capacityContext.getLedger().isTracked(option.fixedAssetId())) {
+                continue;
+            }
+            long[] times = timesOn(task, option);
+            long usable = ifFree ? capacityContext.windowGrossFrom(option.fixedAssetId(), notBefore)
+                    : capacityContext.windowUsableFrom(option.fixedAssetId(), notBefore);
+            long onIt = MrpCapacityScheduler.maxUnitsSchedulable(usable, times[0], times[1]);
+            if (onIt == Long.MAX_VALUE) {
+                return Long.MAX_VALUE;
+            }
+            units += onIt;
+        }
+        return units;
     }
 
     /** The fewest units any machine of a routing can make, or null when capacity binds on none of them. */
@@ -2048,16 +2149,20 @@ public final class MrpConstrainedPlanner {
     }
 
     /**
-     * Whether routing tasks may run on their alternate resources in this run: the Planning Rule setting
-     * MRS_USE_ALT_RES. Simultaneous resources are honoured either way.
+     * Whether routing tasks may run on their alternate resources in this run, the Planning Rule setting
+     * MRS_USE_ALT_RES, and whether a task may be shared between its primary and its alternates, the setting
+     * MRS_SPLIT_ALT_RES, read only when alternates are used at all. Simultaneous resources are honoured either way.
      *
-     * @param on the setting's value
+     * @param on the value of MRS_USE_ALT_RES
+     * @param split the value of MRS_SPLIT_ALT_RES
      * @param asOf the moment the resource rows must be in force at
      */
-    public void useAlternateResources(boolean on, Timestamp asOf) {
+    public void useAlternateResources(boolean on, boolean split, Timestamp asOf) {
         this.useAlternateResources = on;
+        this.splitAmongAlternates = on && split;
         this.resourcesAsOf = asOf;
         optionsByTask.clear();
+        capacityContext.splitAmongAlternates(this.splitAmongAlternates);
     }
 
     /** A routing task's options, best first: empty when it names no machine. */
@@ -2106,6 +2211,15 @@ public final class MrpConstrainedPlanner {
      * @return null when none of the task's machines is tracked
      */
     private MrpTaskResources.Option bestForSizing(GenericValue task, Timestamp notBefore, boolean ifFree) {
+        if (splitAmongAlternates) {
+            // Shared among its resources, the task is sized on all of them together, counted on its own machine.
+            for (MrpTaskResources.Option option : optionsFor(task)) {
+                capacityContext.ensureAsset(option.fixedAssetId());
+                if (option.isPrimary() && capacityContext.getLedger().isTracked(option.fixedAssetId())) {
+                    return option;
+                }
+            }
+        }
         MrpTaskResources.Option best = null;
         long bestUnits = -1L;
         for (MrpTaskResources.Option option : optionsFor(task)) {

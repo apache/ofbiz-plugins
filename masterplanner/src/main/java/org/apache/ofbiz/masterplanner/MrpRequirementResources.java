@@ -85,8 +85,11 @@ public final class MrpRequirementResources {
                             "workEffortId", runTask.getString("workEffortId"), "fixedAssetId", b.fixedAssetId(),
                             "fromDate", b.start(), "thruDate", b.end(), "statusId", "FA_ASGN_ASSIGNED")));
                 }
+                // A task shared between its primary and an alternate stays on the primary, at the primary's times,
+                // with the alternate assigned beside it; only a task wholly on an alternate is moved to it.
+                boolean onPrimary = rows.stream().anyMatch(row -> row.assocTypeId() == null);
                 for (MrpTaskResources.Booking b : rows) {
-                    if (MrpTaskResources.ALTERNATE.equals(b.assocTypeId())) {
+                    if (!onPrimary && MrpTaskResources.ALTERNATE.equals(b.assocTypeId())) {
                         switchToAlternate(delegator, runTask, template.getString("workEffortIdFrom"), b);
                         break;
                     }

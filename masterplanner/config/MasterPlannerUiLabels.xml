@@ -184,6 +184,12 @@
     <property key="ManufacturingMrpRuleTransferResidualHelp">
         <value xml:lang="en">Where the quantity the sources cannot cover from stock is planned. Read from the destination's rule; when the rule does not set it, the destination makes or buys it.</value>
     </property>
+    <property key="ManufacturingMrpRuleSplitAltRes">
+        <value xml:lang="en">Split Among Alternate Resources</value>
+    </property>
+    <property key="ManufacturingMrpRuleSplitAltResHelp">
+        <value xml:lang="en">When Yes, a routing task that no single resource can finish by its date is shared between its primary resource and its alternates, which run side by side, each paying its own setup. It stays one requirement and one production run. Read only when Use Alternate Resources is Yes.</value>
+    </property>
     <property key="ManufacturingMrpRuleUseAltRes">
         <value xml:lang="en">Use Alternate Resources</value>
     </property>
@@ -705,6 +711,12 @@
     </property>
     <property key="ManufacturingMrpPlanningSequence">
         <value xml:lang="en">Planning Sequence</value>
+    </property>
+    <property key="ManufacturingMrpSplitAltResNo">
+        <value xml:lang="en">No: a routing task runs wholly on one resource</value>
+    </property>
+    <property key="ManufacturingMrpSplitAltResYes">
+        <value xml:lang="en">Yes: a routing task may be shared between its primary and alternate resources</value>
     </property>
     <property key="ManufacturingMrpUseAltResNo">
         <value xml:lang="en">No: routing tasks run on their primary resource only</value>

@@ -66,6 +66,14 @@ public final class MrpCapacityContext {
     /** Local midnight of each day offset, 0..horizonDays inclusive; see {@link #dayStartMillis(int)}. */
     private final long[] dayStarts;
     private final int horizonDays;
+    /** The Planning Rule setting MRS_SPLIT_ALT_RES for this run; off unless the planner turns it on. */
+    private boolean splitAmongAlternates;
+    /**
+     * The moment the order being scheduled has its parts, and the step they gate: its first step booking machine
+     * time. Set for each order; null when the order waits for nothing.
+     */
+    private Timestamp readyAt;
+    private String readyTaskId;
     /** Each asset's working week, learned once from the horizon, for reasoning about days beyond it. */
     private final Map<String, Map<Integer, long[]>> weeklyPatternCache = new HashMap<>();
     /** Idle stretches held in front of orders waiting for parts, offered to later orders that fit whole. */
@@ -328,6 +336,9 @@ public final class MrpCapacityContext {
      */
     public OrderSchedule scheduleOrder(List<TaskLoad> tasks, Timestamp requiredByDate, Timestamp earliestStartDate,
             boolean holdDaysBefore) {
+        TaskLoad gated = (earliestStartDate == null) ? null : firstTracked(tasks);
+        readyAt = (gated == null) ? null : earliestStartDate;
+        readyTaskId = (gated == null) ? null : gated.workEffortId;
         Map<String, Timestamp> starts = new HashMap<>();
         List<Allocation> allocations = new ArrayList<>();
         long dueDiff = dayOffsetOf(requiredByDate.getTime());
@@ -373,6 +384,10 @@ public final class MrpCapacityContext {
                         Placement p = placeBackwardOnOptions(t, endOff, limit, earliestOff, gatedWorkEffortId,
                                 gatedMember);
                         if (p == null) {
+                            // No single option makes the date. Shared between them it may, when the rule splits.
+                            p = divideAcrossOptions(t, endOff, limit, earliestOff);
+                        }
+                        if (p == null) {
                             feasible = false;
                             break;
                         }
@@ -401,7 +416,8 @@ public final class MrpCapacityContext {
                         // No single machine can deliver it on time. Only now is dividing it worth a setup per
                         // piece: an order that already meets its date gains nothing from finishing earlier.
                         List<MrpCapacityScheduler.Result> pieces =
-                                divideAcrossMembers(t, candidates, endOff, limit, earliestOff);
+                                divideAcrossMembers(t, candidates, endOff, limit, earliestOff,
+                                        MrpCapacityScheduler.DayWindow.WHOLE_DAY);
                         if (UtilValidate.isNotEmpty(pieces)) {
                             placed.addAll(pieces);
                             placements.put(t.workEffortId, Placement.plain(pieces));
@@ -496,6 +512,9 @@ public final class MrpCapacityContext {
                 // A task with a choice of resources runs on the one finishing least short, then least late; when
                 // none fits inside the horizon it is judged on its primary below, as any other task is.
                 Placement chosen = t.hasAlternatives() ? placeForwardOnOptions(t, startOff, requiredByDate) : null;
+                if (t.hasAlternatives()) {
+                    chosen = divideForwardIfEarlier(t, startOff, requiredByDate, chosen);
+                }
                 MrpCapacityScheduler.Result r = t.hasAlternatives() ? null
                         : scheduler.scheduleForwardOn(candidates, startOff, t.totalTimeMillis);
                 if (chosen != null) {
@@ -575,6 +594,19 @@ public final class MrpCapacityContext {
 
     // ---- a task with a choice of resources (alternate and simultaneous resources) ---------------------------
 
+    /**
+     * Whether a task with alternates may be shared between them when no single one makes the date: the Planning
+     * Rule setting MRS_SPLIT_ALT_RES, in force only together with MRS_USE_ALT_RES.
+     */
+    public void splitAmongAlternates(boolean split) {
+        this.splitAmongAlternates = split;
+    }
+
+    /** Whether a task with alternates may be shared between them in this run. */
+    boolean splitsAmongAlternates() {
+        return splitAmongAlternates;
+    }
+
     /** What one step booked: the option it ran on (null for a step with no choice), its machines, what it held. */
     private static final class Placement {
         private final MrpTaskResources.Option option;
@@ -583,18 +615,39 @@ public final class MrpCapacityContext {
         private final List<Allocation> held;
         /** Each simultaneous resource held, by the key actually held: a member of a group, or an alternate. */
         private final List<String> heldOn;
+        /** The pieces of a step divided among its options, each on its own option; empty for a step on one. */
+        private final List<Placement> pieces;
 
         private Placement(MrpTaskResources.Option option, List<MrpCapacityScheduler.Result> results,
                 List<Allocation> machine, List<Allocation> held, List<String> heldOn) {
+            this(option, results, machine, held, heldOn, List.of());
+        }
+
+        private Placement(MrpTaskResources.Option option, List<MrpCapacityScheduler.Result> results,
+                List<Allocation> machine, List<Allocation> held, List<String> heldOn, List<Placement> pieces) {
             this.option = option;
             this.results = results;
             this.machine = machine;
             this.held = held;
             this.heldOn = heldOn;
+            this.pieces = pieces;
         }
 
         private static Placement plain(List<MrpCapacityScheduler.Result> results) {
             return new Placement(null, results, allocationsOf(results), List.of(), List.of());
+        }
+
+        /** A step divided among its options: everything its pieces booked and held, and the pieces themselves. */
+        private static Placement divided(List<Placement> pieces) {
+            List<MrpCapacityScheduler.Result> results = new ArrayList<>();
+            List<Allocation> machine = new ArrayList<>();
+            List<Allocation> held = new ArrayList<>();
+            for (Placement piece : pieces) {
+                results.addAll(piece.results);
+                machine.addAll(piece.machine);
+                held.addAll(piece.held);
+            }
+            return new Placement(null, results, machine, held, List.of(), List.copyOf(pieces));
         }
     }
 
@@ -622,16 +675,16 @@ public final class MrpCapacityContext {
      *         booked then
      */
     private List<MrpCapacityScheduler.Result> placeBackward(TaskLoad t, List<String> candidates, int endOff,
-            Timestamp limit, int earliestOff) {
+            Timestamp limit, int earliestOff, MrpCapacityScheduler.DayWindow window) {
         MrpCapacityScheduler.Result r = scheduler.scheduleBackwardOn(candidates, endOff,
-                workOffsetOf(candidates.get(0), endOff, limit), t.totalTimeMillis);
+                workOffsetOf(candidates.get(0), endOff, limit), t.totalTimeMillis, window);
         if (r.isScheduled() && r.getStartDayOffset() >= earliestOff) {
             return List.of(r);
         }
         if (r.isScheduled()) {
             ledger.releaseAll(r.getAllocations());
         }
-        return divideAcrossMembers(t, candidates, endOff, limit, earliestOff);
+        return divideAcrossMembers(t, candidates, endOff, limit, earliestOff, window);
     }
 
     /**
@@ -655,7 +708,10 @@ public final class MrpCapacityContext {
             Timestamp finishBy = limit;
             int end = endOff;
             while (end >= earliestOff) {
-                List<MrpCapacityScheduler.Result> results = placeBackward(onIt, candidates, end, finishBy, earliestOff);
+                MrpCapacityScheduler.DayWindow window = notBeforeReady(onIt, candidates.get(0),
+                        companionWindow(alternative.option(), candidates.get(0)));
+                List<MrpCapacityScheduler.Result> results = placeBackward(onIt, candidates, end, finishBy, earliestOff,
+                        window);
                 if (results.isEmpty()) {
                     break;
                 }
@@ -719,6 +775,266 @@ public final class MrpCapacityContext {
     }
 
     /**
+     * Share a step among its options when no single one makes the date and the rule splits (MRS_SPLIT_ALT_RES): the
+     * primary first, then each alternate in rank order, each taking the most whole units it can finish by
+     * {@code limit} as one unbroken piece on one of its machines, with its simultaneous resources held beside it,
+     * starting no earlier than {@code earliestOff}. Every piece pays its option's own setup.
+     *
+     * <p>All or nothing: when the pieces cannot cover the whole quantity, everything is handed back and null is
+     * returned, so the order is placed as it would be without splitting. A step is divided only when it can be:
+     * every option has a run time per unit and the quantity is a whole number of at least two.</p>
+     *
+     * @return the divided placement, or null with nothing booked
+     */
+    private Placement divideAcrossOptions(TaskLoad t, int endOff, Timestamp limit, int earliestOff) {
+        if (!splitAmongAlternates || !t.isDivisible() || t.getAlternatives().size() < 2) {
+            return null;
+        }
+        long unitsLeft = t.getQuantity().longValue();
+        List<Placement> pieces = new ArrayList<>();
+        for (TaskLoad.Alternative alternative : t.getAlternatives()) {
+            if (unitsLeft <= 0L) {
+                break;
+            }
+            TaskLoad onIt = alternative.load();
+            if (!isTracked(onIt) || !onIt.isDivisible()) {
+                continue;
+            }
+            Placement piece = null;
+            long units = 0L;
+            for (String machine : scheduler.orderedByRoom(ledger.membersOf(onIt.fixedAssetId), endOff)) {
+                long[] placedUnits = new long[1];
+                piece = largestPieceBackward(alternative, machine, endOff, limit, earliestOff, unitsLeft, placedUnits);
+                if (piece != null) {
+                    units = placedUnits[0];
+                    break;
+                }
+            }
+            if (piece != null) {
+                pieces.add(piece);
+                unitsLeft -= units;
+            }
+        }
+        if (unitsLeft > 0L || pieces.isEmpty()) {
+            for (Placement piece : pieces) {
+                ledger.releaseAll(piece.machine);
+                ledger.releaseAll(piece.held);
+            }
+            return null;
+        }
+        return Placement.divided(pieces);
+    }
+
+    /**
+     * The largest piece of a step, at most {@code unitsWanted} units, that one machine of an option can finish by
+     * {@code limit} with its simultaneous resources held beside it, found by halving the range between what is known
+     * to fit and what is known not to: a dozen trial placements at most for a quantity in the thousands.
+     *
+     * @param placedUnits receives the units of the piece booked
+     * @return the piece booked, or null with nothing booked when not even one unit fits
+     */
+    private Placement largestPieceBackward(TaskLoad.Alternative alternative, String machine, int endOff,
+            Timestamp limit, int earliestOff, long unitsWanted, long[] placedUnits) {
+        TaskLoad onIt = alternative.load();
+        MrpCapacityScheduler.DayWindow window = notBeforeReady(onIt, machine,
+                companionWindow(alternative.option(), machine));
+        long finish = workOffsetOf(machine, endOff, limit);
+        long room = ledger.windowUsableMillis(machine, earliestOff, endOff);
+        long fits = 0L;
+        long failsAt = Math.min(unitsWanted, MrpCapacityScheduler.maxUnitsSchedulable(room, onIt.getSetupMillis(),
+                onIt.getPerUnitMillis())) + 1L;
+        if (failsAt <= 1L) {
+            return null;
+        }
+        // Try the most it might take first: a machine with the room usually takes it, and is then placed once.
+        long trying = failsAt - 1L;
+        while (trying > fits) {
+            Placement trial = pieceBackward(alternative, machine, endOff, finish, earliestOff, window, trying);
+            if (trial != null) {
+                if (trying == failsAt - 1L) {
+                    placedUnits[0] = trying;
+                    return trial;
+                }
+                ledger.releaseAll(trial.machine);
+                ledger.releaseAll(trial.held);
+                fits = trying;
+            } else {
+                failsAt = trying;
+            }
+            trying = fits + (failsAt - fits) / 2L;
+        }
+        if (fits <= 0L) {
+            return null;
+        }
+        placedUnits[0] = fits;
+        return pieceBackward(alternative, machine, endOff, finish, earliestOff, window, fits);
+    }
+
+    /** A piece of {@code units} units on one machine of an option, booked with its resources, or null. */
+    private Placement pieceBackward(TaskLoad.Alternative alternative, String machine, int endOff, long finish,
+            int earliestOff, MrpCapacityScheduler.DayWindow window, long units) {
+        TaskLoad onIt = alternative.load();
+        MrpCapacityScheduler.Result r = scheduler.scheduleBackward(machine, endOff, finish,
+                onIt.getSetupMillis() + units * onIt.getPerUnitMillis(), window);
+        if (!r.isScheduled()) {
+            return null;
+        }
+        if (r.getStartDayOffset() < earliestOff) {
+            ledger.releaseAll(r.getAllocations());
+            return null;
+        }
+        List<Allocation> held = new ArrayList<>();
+        List<String> heldOn = new ArrayList<>();
+        if (!holdCompanions(alternative.option(), r.getAllocations(), held, heldOn)) {
+            ledger.releaseAll(r.getAllocations());
+            return null;
+        }
+        return new Placement(alternative.option(), List.of(r), r.getAllocations(), held, heldOn);
+    }
+
+    /**
+     * For an order late anyway, when the rule splits: the step shared among its options so that it ends as early as
+     * it can, kept only when that ends before {@code single}, the best single option already booked, or when no
+     * single option fits inside the horizon. Each day from {@code startOff} on is tried as the day every piece must
+     * finish by; the first on which the whole quantity fits is the earliest.
+     *
+     * @param single the best single option, booked; null when none fits inside the horizon
+     * @return the placement to keep, booked: the division, or the single option re-booked as it was
+     */
+    private Placement divideForwardIfEarlier(TaskLoad t, int startOff, Timestamp requiredByDate, Placement single) {
+        if (!splitAmongAlternates || !t.isDivisible() || t.getAlternatives().size() < 2) {
+            return single;
+        }
+        Timestamp singleEnd = single == null ? null : endOfBookedWork(single.machine);
+        if (single != null) {
+            ledger.releaseAll(single.machine);
+            ledger.releaseAll(single.held);
+        }
+        int lastDay = singleEnd == null ? horizonDays - 1
+                : (int) Math.min(dayOffsetOf(singleEnd.getTime()), (long) horizonDays - 1);
+        for (int day = Math.max(0, startOff); day <= lastDay; day++) {
+            Placement divided = divideAcrossOptions(t, day, dayStart(day + 1), startOff);
+            if (divided == null) {
+                continue;
+            }
+            Timestamp end = endOfBookedWork(divided.machine);
+            if (singleEnd == null || (end != null && end.before(singleEnd))) {
+                return divided;
+            }
+            ledger.releaseAll(divided.machine);
+            ledger.releaseAll(divided.held);
+            break;
+        }
+        return single == null ? null : placeForwardOnOptions(t, startOff, requiredByDate);
+    }
+
+    /**
+     * A machine's hours for the step its order's parts gate, narrowed to the moment the parts are ready: closed on
+     * every day before it, and opening at that moment on its day. Without it, a step placed on one of several
+     * resources started at the shift's opening on that day, before its parts existed, while the order's own dates
+     * started when they did; the resources were then compared, and booked, on hours the step could not use. The
+     * step's single machine needs none of this, since the hours before the parts are held on it.
+     *
+     * @return {@code window} unchanged for any other step, or for an order waiting for nothing
+     */
+    private MrpCapacityScheduler.DayWindow notBeforeReady(TaskLoad task, String machineKey,
+            MrpCapacityScheduler.DayWindow window) {
+        if (readyAt == null || !task.workEffortId.equals(readyTaskId)) {
+            return window;
+        }
+        long readyDay = dayOffsetOf(readyAt.getTime());
+        if (readyDay < 0L) {
+            return window;
+        }
+        long readyOffset = readyDay < horizonDays ? workOffsetOf(machineKey, (int) readyDay, readyAt) : 0L;
+        return new MrpCapacityScheduler.DayWindow() {
+            @Override
+            public long opens(int dayOffset) {
+                if (dayOffset < readyDay) {
+                    return Long.MAX_VALUE;
+                }
+                return dayOffset == readyDay ? Math.max(window.opens(dayOffset), readyOffset) : window.opens(dayOffset);
+            }
+
+            @Override
+            public long closes(int dayOffset) {
+                return window.closes(dayOffset);
+            }
+        };
+    }
+
+    /**
+     * The hours of each day a machine may work for an option: the hours every resource the option needs together
+     * with the machine also works. A die with a shorter day than its press, for example on a day the press has
+     * overtime and the die has none, narrows the press's day to the die's, so the work is placed where both are
+     * there instead of being refused for the hours the die is not.
+     *
+     * <p>A resource that may be replaced by its alternates offers the hours any of them works, from the earliest
+     * opening to the latest close; a group offers its first member's, since members share a shift. A resource with
+     * no tracked calendar narrows nothing. Bookings already on a resource are not part of the window: holding it
+     * beside the machine checks those, and a clash is retried as before.</p>
+     *
+     * @param machineKey the machine the work is placed on, or the first of the group's machines it may be placed on
+     * @return the whole day for an option needing no other resource
+     */
+    private MrpCapacityScheduler.DayWindow companionWindow(MrpTaskResources.Option option, String machineKey) {
+        List<List<String>> needed = new ArrayList<>();
+        for (MrpTaskResources.Companion companion : option.companions()) {
+            List<String> choices = new ArrayList<>();
+            for (String candidate : companion.inRankOrder()) {
+                ensureAsset(candidate);
+                if (!ledger.isTracked(candidate)) {
+                    choices = null;
+                    break;
+                }
+                choices.add(ledger.membersOf(candidate).get(0));
+            }
+            if (choices != null) {
+                needed.add(choices);
+            }
+        }
+        if (needed.isEmpty()) {
+            return MrpCapacityScheduler.DayWindow.WHOLE_DAY;
+        }
+        return new MrpCapacityScheduler.DayWindow() {
+            @Override
+            public long opens(int dayOffset) {
+                long opens = 0L;
+                for (List<String> choices : needed) {
+                    long earliest = Long.MAX_VALUE;
+                    for (String resource : choices) {
+                        if (ledger.gross(resource, dayOffset) > 0L) {
+                            earliest = Math.min(earliest, ledger.shiftStart(resource, dayOffset));
+                        }
+                    }
+                    if (earliest == Long.MAX_VALUE) {
+                        return Long.MAX_VALUE;
+                    }
+                    opens = Math.max(opens, earliest - ledger.shiftStart(machineKey, dayOffset));
+                }
+                return opens;
+            }
+
+            @Override
+            public long closes(int dayOffset) {
+                long closes = Long.MAX_VALUE;
+                for (List<String> choices : needed) {
+                    long latest = 0L;
+                    for (String resource : choices) {
+                        long gross = ledger.gross(resource, dayOffset);
+                        if (gross > 0L) {
+                            latest = Math.max(latest, ledger.shiftStart(resource, dayOffset)
+                                    + gross / Math.max(1, ledger.parallelism(resource, dayOffset)));
+                        }
+                    }
+                    closes = Math.min(closes, latest - ledger.shiftStart(machineKey, dayOffset));
+                }
+                return closes;
+            }
+        };
+    }
+
+    /**
      * Forward, for an order late anyway: book each option in turn from {@code startOff} on, its resources held
      * beside it, note whether it fits inside the horizon and when it ends, hand it back, and keep the least Short,
      * then the least Late, then the best ranked.
@@ -761,8 +1077,9 @@ public final class MrpCapacityContext {
     /** An option booked forward from a day with its resources held beside it, or null with nothing booked. */
     private Placement placeForwardAt(TaskLoad.Alternative alternative, int day) {
         TaskLoad onIt = alternative.load();
-        MrpCapacityScheduler.Result r = scheduler.scheduleForwardOn(ledger.membersOf(onIt.fixedAssetId), day,
-                onIt.totalTimeMillis);
+        List<String> machines = ledger.membersOf(onIt.fixedAssetId);
+        MrpCapacityScheduler.Result r = scheduler.scheduleForwardOn(machines, day, onIt.totalTimeMillis,
+                notBeforeReady(onIt, machines.get(0), companionWindow(alternative.option(), machines.get(0))));
         if (!r.isScheduled()) {
             return null;
         }
@@ -783,25 +1100,58 @@ public final class MrpCapacityContext {
             Map<String, Placement> placements) {
         schedule.heldAlongside = new ArrayList<>(held);
         Map<String, List<MrpTaskResources.Booking>> bookings = new LinkedHashMap<>();
-        placements.forEach((workEffortId, p) -> {
+        placements.forEach((workEffortId, whole) -> {
             List<MrpTaskResources.Booking> rows = new ArrayList<>();
-            String machineType = (p.option == null || p.option.isPrimary()) ? null : MrpTaskResources.ALTERNATE;
-            Map<String, List<Allocation>> byAsset = new LinkedHashMap<>();
-            for (Allocation a : p.machine) {
-                byAsset.computeIfAbsent(a.getAssetKey(), k -> new ArrayList<>()).add(a);
+            for (Placement p : whole.pieces.isEmpty() ? List.of(whole) : whole.pieces) {
+                rows.addAll(rowsOf(p));
             }
-            byAsset.forEach((asset, allocs) -> rows.add(new MrpTaskResources.Booking(asset, machineType,
-                    startOfBookedWork(allocs), endOfBookedWork(allocs), bookedWorkMillis(allocs))));
-            Timestamp start = startOfBookedWork(p.machine);
-            Timestamp end = endOfBookedWork(p.machine);
-            long work = bookedWorkMillis(p.machine);
-            for (String resource : p.heldOn) {
-                rows.add(new MrpTaskResources.Booking(resource, MrpTaskResources.SIMULTANEOUS, start, end, work));
-            }
-            bookings.put(workEffortId, rows);
+            bookings.put(workEffortId, merged(rows));
         });
         schedule.resourceBookings = bookings;
         return schedule;
+    }
+
+    /** What one placement booked: its machines, then each resource held beside them for the same window. */
+    private List<MrpTaskResources.Booking> rowsOf(Placement p) {
+        List<MrpTaskResources.Booking> rows = new ArrayList<>();
+        String machineType = (p.option == null || p.option.isPrimary()) ? null : MrpTaskResources.ALTERNATE;
+        Map<String, List<Allocation>> byAsset = new LinkedHashMap<>();
+        for (Allocation a : p.machine) {
+            byAsset.computeIfAbsent(a.getAssetKey(), k -> new ArrayList<>()).add(a);
+        }
+        byAsset.forEach((asset, allocs) -> rows.add(new MrpTaskResources.Booking(asset, machineType,
+                startOfBookedWork(allocs), endOfBookedWork(allocs), bookedWorkMillis(allocs))));
+        Timestamp start = startOfBookedWork(p.machine);
+        Timestamp end = endOfBookedWork(p.machine);
+        long work = bookedWorkMillis(p.machine);
+        for (String resource : p.heldOn) {
+            rows.add(new MrpTaskResources.Booking(resource, MrpTaskResources.SIMULTANEOUS, start, end, work));
+        }
+        return rows;
+    }
+
+    /**
+     * One row per resource: a resource booked by two pieces of a divided step, such as a die held beside both, is
+     * recorded once, from the first piece's start to the last piece's end, with the time of both. Machines come
+     * first, in the order they were booked, then the resources held beside them.
+     */
+    private static List<MrpTaskResources.Booking> merged(List<MrpTaskResources.Booking> rows) {
+        Map<String, MrpTaskResources.Booking> byResource = new LinkedHashMap<>();
+        for (MrpTaskResources.Booking row : rows) {
+            byResource.merge(row.fixedAssetId(), row, (a, b) -> new MrpTaskResources.Booking(a.fixedAssetId(),
+                    a.assocTypeId(), earlier(a.start(), b.start()), later(a.end(), b.end()), a.millis() + b.millis()));
+        }
+        List<MrpTaskResources.Booking> machines = new ArrayList<>();
+        List<MrpTaskResources.Booking> beside = new ArrayList<>();
+        for (MrpTaskResources.Booking row : byResource.values()) {
+            if (MrpTaskResources.SIMULTANEOUS.equals(row.assocTypeId())) {
+                beside.add(row);
+            } else {
+                machines.add(row);
+            }
+        }
+        machines.addAll(beside);
+        return machines;
     }
 
     /**
@@ -925,10 +1275,11 @@ public final class MrpCapacityContext {
      *
      * @param limit the moment the step must finish by, measured per candidate machine
      * @param earliestOff first day material allows work to begin
+     * @param window the part of each day the machines may use: the hours their simultaneous resources work
      * @return the placements, or an empty list when the step cannot or need not be divided
      */
     private List<MrpCapacityScheduler.Result> divideAcrossMembers(TaskLoad t, List<String> candidates,
-            int endOff, Timestamp limit, int earliestOff) {
+            int endOff, Timestamp limit, int earliestOff, MrpCapacityScheduler.DayWindow window) {
         List<MrpCapacityScheduler.Result> pieces = new ArrayList<>();
         if (!t.isDivisible() || candidates.size() < 2) {
             return pieces;
@@ -947,7 +1298,7 @@ public final class MrpCapacityContext {
             long finish = workOffsetOf(candidate, endOff, limit);
             while (units > 0L) {
                 MrpCapacityScheduler.Result r = scheduler.scheduleBackward(candidate, endOff, finish,
-                        t.getSetupMillis() + units * t.getPerUnitMillis());
+                        t.getSetupMillis() + units * t.getPerUnitMillis(), window);
                 if (r.isScheduled() && r.getStartDayOffset() >= earliestOff) {
                     pieces.add(r);
                     unitsLeft -= units;
