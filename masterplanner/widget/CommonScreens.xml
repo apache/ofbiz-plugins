@@ -81,4 +81,21 @@ under the License.
             </widgets>
         </section>
     </screen>
+
+    <!-- The Planning Setup tab, with its own tab bar: settings for facilities, facility groups and products. -->
+    <screen name="CommonPlanningSetupDecorator">
+        <section>
+            <actions>
+                <set field="headerItem" value="PlanningSetup"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonPlannerDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <include-menu name="PlanningSetupTabBar" location="${parameters.mainMenuLocation}"/>
+                        <decorator-section-include name="body"/>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
 </screens>

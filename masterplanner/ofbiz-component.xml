@@ -41,11 +41,17 @@ under the License.
     <classpath type="dir" location="config"/>
     <!-- Its own entities, and the fields, relations and indexes it adds to stock entities, names unchanged. -->
     <entity-resource type="model" reader-name="main" loader="main" location="entitydef/entitymodel.xml"/>
-    <entity-resource type="data" reader-name="seed" loader="main" location="data/MasterPlannerSeedData.xml"/>
-
     <entity-resource type="data" reader-name="seed" loader="main" location="data/MasterPlannerSecurityPermissionSeedData.xml"/>
+    <entity-resource type="data" reader-name="seed" loader="main" location="data/MasterPlannerSeedData.xml"/>
     <!-- The demo users of the Master Planner admin groups, with the stock demo password. -->
     <entity-resource type="data" reader-name="demo" loader="main" location="data/MasterPlannerSecurityDemoData.xml"/>
+    <!-- The skateboard plant of the Manufacturing how-to series, which the finite-capacity tests plan
+         against. Never part of loadAll: load it on top of OFBiz's demo data with readers=mrpPlantDemo, or
+         stand-alone on a database with seed data only with
+         readers=seed,seed-initial,mrpPlantBootstrap,mrpPlantDemo. -->
+    <entity-resource type="data" reader-name="mrpPlantBootstrap" loader="main"
+            location="data/MrpPlantBootstrapData.xml"/>
+    <entity-resource type="data" reader-name="mrpPlantDemo" loader="main" location="data/MrpPlantDemoData.xml"/>
 
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
 

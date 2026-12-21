@@ -65,6 +65,17 @@ public class InventoryEventPlannedServices {
 
     public static void createOrUpdateMrpEvent(Map<String, Object> mrpEventKeyMap, BigDecimal newQuantity, String facilityId,
             String eventName, boolean isLate, Delegator delegator) throws GenericEntityException {
+        createOrUpdateMrpEvent(mrpEventKeyMap, newQuantity, facilityId, eventName, isLate, null, delegator);
+    }
+
+    /**
+     * As {@link #createOrUpdateMrpEvent(Map, BigDecimal, String, String, boolean, Delegator)}, additionally
+     * stamping the MRP mode that produced the event so a plan can be attributed to (and re-initialized
+     * for) one mode. A null {@code mrpModeEnumId} leaves the field untouched — the classic Unconstrained
+     * callers keep their exact current behavior.
+     */
+    public static void createOrUpdateMrpEvent(Map<String, Object> mrpEventKeyMap, BigDecimal newQuantity, String facilityId,
+            String eventName, boolean isLate, String mrpModeEnumId, Delegator delegator) throws GenericEntityException {
         GenericValue mrpEvent = null;
         mrpEvent = EntityQuery.use(delegator).from("MrpEvent").where(mrpEventKeyMap).queryOne();
         if (mrpEvent == null) {
@@ -73,6 +84,9 @@ public class InventoryEventPlannedServices {
             mrpEvent.put("eventName", eventName);
             mrpEvent.put("facilityId", facilityId);
             mrpEvent.put("isLate", (isLate ? "Y" : "N"));
+            if (mrpModeEnumId != null) {
+                mrpEvent.put("mrpModeEnumId", mrpModeEnumId);
+            }
             mrpEvent.create();
         } else {
             BigDecimal qties = newQuantity.add(mrpEvent.getBigDecimal("quantity"));
@@ -86,6 +100,9 @@ public class InventoryEventPlannedServices {
             }
             if (UtilValidate.isEmpty(mrpEvent.getString("facilityId")) && UtilValidate.isNotEmpty(facilityId)) {
                 mrpEvent.put("facilityId", facilityId);
+            }
+            if (mrpModeEnumId != null) {
+                mrpEvent.put("mrpModeEnumId", mrpModeEnumId);
             }
             mrpEvent.store();
         }
