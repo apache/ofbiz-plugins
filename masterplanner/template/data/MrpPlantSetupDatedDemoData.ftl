@@ -24,7 +24,24 @@ under the License.
 <#function at days hour minute>
     <#return dateTime.getTimestamp(dateTime.getDayStart(loaded, days).getTime() + (hour * 60 + minute) * 60000)>
 </#function>
+<#-- Days from the load day to the next Saturday: 1 on a Friday, 7 on a Saturday. -->
+<#assign toSaturday = (13 - loaded?string("u")?number) % 7>
+<#if toSaturday == 0><#assign toSaturday = 7></#if>
 <entity-engine-xml>
+    <!-- Overtime: ten hours on the transfer machines and the die over the coming weekend, when they do not work,
+         and on the laminating machines on those days and on the Tuesday and Thursday after, when LAM does not
+         work either. -->
+<#list ["CAL_AMC", "CAL_AMC_ALT", "CAL_AMC_SIMULT", "CAL_LAM", "CAL_LAM_ALT"] as calendarId>
+    <TechDataCalendarExcDay calendarId="${calendarId}" exceptionDateStartTime="${at(toSaturday, 8, 30)}"
+            exceptionCapacity="36000000"/>
+    <TechDataCalendarExcDay calendarId="${calendarId}" exceptionDateStartTime="${at(toSaturday + 1, 8, 30)}"
+            exceptionCapacity="36000000"/>
+</#list>
+    <TechDataCalendarExcDay calendarId="CAL_LAM" exceptionDateStartTime="${at(toSaturday + 3, 8, 30)}"
+            exceptionCapacity="36000000"/>
+    <TechDataCalendarExcDay calendarId="CAL_LAM" exceptionDateStartTime="${at(toSaturday + 5, 8, 30)}"
+            exceptionCapacity="36000000"/>
+
     <!-- Two approved sales orders for decks at store 1, due one and two weeks after the load, as a customer would
          place them through the web store. Each is reserved at the store with nothing available, which is how OFBiz
          reserves an order the store cannot yet fill, and how both MRP engines find a sales order to plan. -->

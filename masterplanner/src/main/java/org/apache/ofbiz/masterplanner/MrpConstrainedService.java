@@ -56,7 +56,6 @@ import org.apache.ofbiz.entity.util.EntityQuery;
 import org.apache.ofbiz.entity.util.EntityUtil;
 import org.apache.ofbiz.masterplanner.MrpConstrainedPlanner.DemandPlan;
 import org.apache.ofbiz.masterplanner.MrpConstrainedPlanner.SupplyOrder;
-import org.apache.ofbiz.manufacturing.techdata.TechDataServices;
 import org.apache.ofbiz.service.DispatchContext;
 import org.apache.ofbiz.service.GenericServiceException;
 import org.apache.ofbiz.service.LocalDispatcher;
@@ -282,8 +281,11 @@ public final class MrpConstrainedService {
                     capacity, now, facilityId);
             // Routing tasks run on their alternate resources only where this facility's rule says so; the
             // resources a task needs together with its machine are held either way.
-            planner.useAlternateResources(MrpRuleInForce.flagIsSet(delegator, activeRuleId,
-                    MrpRuleInForce.SETTING_USE_ALT_RES, false, now), now);
+            boolean useAltRes = MrpRuleInForce.flagIsSet(delegator, activeRuleId, MrpRuleInForce.SETTING_USE_ALT_RES, false,
+                    now);
+            boolean splitAltRes = MrpRuleInForce.flagIsSet(delegator, activeRuleId, MrpRuleInForce.SETTING_SPLIT_ALT_RES,
+                    false, now);
+            planner.useAlternateResources(useAltRes, splitAltRes, now);
             // The purchase and transfer requirements the facility proposes, merged while it plans (OFBIZ-13832).
             MrpRequirementMerges merges = null;
             if (requirementAggregation.merges()) {
@@ -1112,7 +1114,7 @@ public final class MrpConstrainedService {
         GenericValue calendar = EntityQuery.use(delegator).from("TechDataCalendar")
                 .where("calendarId", "SUPPLIER").cache(true).queryOne();
         Timestamp arrival = (calendar != null)
-                ? TechDataServices.addForward(calendar, approvedAt, leadTimeDays * MILLIS_PER_WORK_DAY)
+                ? MrpCalendarWalk.addForward(calendar, approvedAt, leadTimeDays * MILLIS_PER_WORK_DAY)
                 : UtilDateTime.addDaysToTimestamp(approvedAt, leadTimeDays);
         return arrival != null ? arrival : approvedAt;
     }
@@ -1396,7 +1398,7 @@ public final class MrpConstrainedService {
                     "its production time fence is counted in plain days", capacity::hasWorkingWeek,
                     shipping == null ? null : shipping.getString("calendarId"), MrpDaysToShip.DEFAULT);
             GenericValue calendar = calendarId == null ? null : MrpDaysToShip.techDataCalendar(delegator, calendarId);
-            return MrpTimeFence.of(days, calendar, calendarId, now, TechDataServices::addForward);
+            return MrpTimeFence.of(days, calendar, calendarId, now, MrpCalendarWalk::addForward);
         } catch (GenericEntityException e) {
             Debug.logError(e, "executeConstrainedMrp: could not read the production time fence of " + facilityId,
                     MODULE);
@@ -1421,7 +1423,7 @@ public final class MrpConstrainedService {
             }
             GenericValue shipping = legs.shippingCalendar(s);
             return MrpTimeFence.of(days, shipping, shipping == null ? null : shipping.getString("calendarId"), now,
-                    TechDataServices::addForward);
+                    MrpCalendarWalk::addForward);
         });
     }
 

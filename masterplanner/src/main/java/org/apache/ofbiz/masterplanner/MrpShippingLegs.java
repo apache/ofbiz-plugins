@@ -85,7 +85,7 @@ public final class MrpShippingLegs implements MrpTransferSearch.Legs {
     public Timestamp forward(String sourceFacilityId, String productId, Timestamp from, int shipDays,
             int transitDays) {
         return forward(shippingCalendar(sourceFacilityId), () -> productCalendar(productId), from, shipDays,
-                transitDays, TechDataServices::addForward, "of " + productId + " from " + sourceFacilityId);
+                transitDays, MrpCalendarWalk::addForward, "of " + productId + " from " + sourceFacilityId);
     }
 
     /**

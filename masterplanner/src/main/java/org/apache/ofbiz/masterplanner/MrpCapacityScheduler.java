@@ -72,6 +72,34 @@ public final class MrpCapacityScheduler {
         return afterSetup / perUnitMillis;
     }
 
+    /**
+     * The part of each day a placement may use, as work offsets from the machine's shift opening.
+     *
+     * <p>A machine that needs another resource at the same time, such as a die, can work only while that resource
+     * works too. Its day is narrowed to those hours for the placement, rather than the work being placed over the
+     * whole day and then refused because the die is not there for part of it.</p>
+     */
+    public interface DayWindow {
+        /** The whole of every day: placement as without a window. */
+        DayWindow WHOLE_DAY = new DayWindow() {
+            @Override
+            public long opens(int dayOffset) {
+                return 0L;
+            }
+
+            @Override
+            public long closes(int dayOffset) {
+                return Long.MAX_VALUE;
+            }
+        };
+
+        /** The work offset the window opens at on a day. */
+        long opens(int dayOffset);
+
+        /** The work offset the window closes at on a day; at or below {@link #opens} means none of the day. */
+        long closes(int dayOffset);
+    }
+
     private final MrpCapacityLedger ledger;
     /** The day placement is held back to, or -1 when it is not; see {@link #startNoEarlierThan}. */
     private int floorDay = -1;
@@ -105,6 +133,19 @@ public final class MrpCapacityScheduler {
      * @return a {@link Result}; when it is not scheduled the ledger is unchanged
      */
     public Result scheduleBackward(String assetKey, int endDayOffset, long endOffsetWithinDay, long amountMillis) {
+        return scheduleBackward(assetKey, endDayOffset, endOffsetWithinDay, amountMillis, DayWindow.WHOLE_DAY);
+    }
+
+    /**
+     * As {@link #scheduleBackward(String, int, long, long)}, using only the part of each day the window allows: work
+     * finishes by the window's close and reaches no lower than its opening, and a day whose window is empty is a
+     * closed day.
+     *
+     * @param window the part of each day the work may use
+     * @return the placement, as {@link #scheduleBackward(String, int, long, long)} gives it
+     */
+    public Result scheduleBackward(String assetKey, int endDayOffset, long endOffsetWithinDay, long amountMillis,
+            DayWindow window) {
         if (amountMillis <= 0) {
             return Result.scheduled(endDayOffset, endDayOffset, new ArrayList<>());
         }
@@ -113,22 +154,22 @@ public final class MrpCapacityScheduler {
         // Each candidate is a finish moment; the first that can take the whole order wins, and because they are
         // tried latest-first that is also the latest placement the order can have.
         int day = endDay;
-        long finish = Math.min(endOffsetWithinDay, ledger.gross(assetKey, endDay));
+        long finish = Math.min(endOffsetWithinDay, closeOf(assetKey, day, window));
         while (day >= 0) {
-            if (finish > 0) {
-                Result placed = placeEndingAt(assetKey, day, finish, amountMillis);
+            if (finish > window.opens(day)) {
+                Result placed = placeEndingAt(assetKey, day, finish, amountMillis, window);
                 if (placed != null) {
                     return placed;
                 }
             }
             // Nothing whole fits ending here. Try the next free region down on this day; failing that, the
             // preceding day, where the order would have to finish at the close to stay unbroken.
-            long earlier = (finish > 0) ? ledger.previousFreeEndBelow(assetKey, day, finish) : -1L;
-            if (earlier > 0) {
+            long earlier = (finish > window.opens(day)) ? ledger.previousFreeEndBelow(assetKey, day, finish) : -1L;
+            if (earlier > window.opens(day)) {
                 finish = earlier;
             } else {
-                day = previousWorkingDay(assetKey, day);
-                finish = (day >= 0) ? ledger.gross(assetKey, day) : 0L;
+                day = previousWorkingDay(assetKey, day, window);
+                finish = (day >= 0) ? closeOf(assetKey, day, window) : 0L;
             }
         }
         return Result.infeasible();
@@ -141,14 +182,15 @@ public final class MrpCapacityScheduler {
      * @return the placement, or null when the order cannot finish at this moment — in which case nothing is
      *         booked, since a half-placed order would leave capacity charged with no order behind it
      */
-    private Result placeEndingAt(String assetKey, int day, long finishOffset, long amountMillis) {
+    private Result placeEndingAt(String assetKey, int day, long finishOffset, long amountMillis, DayWindow window) {
         List<Allocation> allocations = new ArrayList<>();
         long remaining = amountMillis;
         int d = day;
         long finish = finishOffset;
         int firstDayTouched = day;
         while (remaining > 0 && d >= 0) {
-            long run = ledger.freeRunEndingAt(assetKey, d, finish);
+            long opens = window.opens(d);
+            long run = Math.min(ledger.freeRunEndingAt(assetKey, d, finish), Math.max(0L, finish - opens));
             if (run > 0) {
                 long take = Math.min(run, remaining);
                 Allocation a = ledger.debitRange(assetKey, d, finish - take, finish);
@@ -162,14 +204,14 @@ public final class MrpCapacityScheduler {
                 break;
             }
             // More work to place: it can only continue on an earlier day if this day's run reached the shift
-            // opening. A run that stopped short means something is booked below, and stepping over it would
-            // break the order in two.
-            if (run <= 0 || run < finish) {
+            // opening, or the window's. A run that stopped short means something is booked below, and stepping
+            // over it would break the order in two.
+            if (run <= 0 || run < finish - opens) {
                 ledger.releaseAll(allocations);
                 return null;
             }
-            d = previousWorkingDay(assetKey, d);
-            finish = (d >= 0) ? ledger.gross(assetKey, d) : 0L;
+            d = previousWorkingDay(assetKey, d, window);
+            finish = (d >= 0) ? closeOf(assetKey, d, window) : 0L;
         }
         if (remaining > 0 || startsBeforeFloor(assetKey, firstDayTouched,
                 allocations.get(allocations.size() - 1).getStartOffsetMillis())) {
@@ -183,12 +225,17 @@ public final class MrpCapacityScheduler {
      * The nearest working day before {@code day}, or a negative offset when none remains. A closed day is not an
      * obstacle, it is simply no time at all: weekends and holidays are stepped over without breaking the work.
      */
-    private int previousWorkingDay(String assetKey, int day) {
+    private int previousWorkingDay(String assetKey, int day, DayWindow window) {
         int d = day - 1;
-        while (d >= 0 && ledger.gross(assetKey, d) <= 0) {
+        while (d >= 0 && closeOf(assetKey, d, window) <= window.opens(d)) {
             d--;
         }
         return d;
+    }
+
+    /** Where a day closes for a placement: the machine's own close, or the window's when that is earlier. */
+    private long closeOf(String assetKey, int day, DayWindow window) {
+        return Math.min(ledger.gross(assetKey, day), window.closes(day));
     }
 
     /**
@@ -207,9 +254,20 @@ public final class MrpCapacityScheduler {
      */
     public Result scheduleBackwardOn(List<String> candidates, int endDayOffset, long endOffsetWithinDay,
             long amountMillis) {
+        return scheduleBackwardOn(candidates, endDayOffset, endOffsetWithinDay, amountMillis, DayWindow.WHOLE_DAY);
+    }
+
+    /**
+     * As {@link #scheduleBackwardOn(List, int, long, long)}, inside a day window.
+     *
+     * @param window the part of each day the work may use
+     * @return the placement on the chosen machine, or the last infeasible result when none can take it
+     */
+    public Result scheduleBackwardOn(List<String> candidates, int endDayOffset, long endOffsetWithinDay,
+            long amountMillis, DayWindow window) {
         Result lastFailure = Result.infeasible();
         for (String candidate : orderedByRoom(candidates, endDayOffset)) {
-            Result r = scheduleBackward(candidate, endDayOffset, endOffsetWithinDay, amountMillis);
+            Result r = scheduleBackward(candidate, endDayOffset, endOffsetWithinDay, amountMillis, window);
             if (r.isScheduled()) {
                 return r;
             }
@@ -220,9 +278,19 @@ public final class MrpCapacityScheduler {
 
     /** As {@link #scheduleBackwardOn}, for the forward (delay) direction. */
     public Result scheduleForwardOn(List<String> candidates, int startDayOffset, long amountMillis) {
+        return scheduleForwardOn(candidates, startDayOffset, amountMillis, DayWindow.WHOLE_DAY);
+    }
+
+    /**
+     * As {@link #scheduleForwardOn(List, int, long)}, inside a day window.
+     *
+     * @param window the part of each day the work may use
+     * @return the placement on the chosen machine, or the last infeasible result when none can take it
+     */
+    public Result scheduleForwardOn(List<String> candidates, int startDayOffset, long amountMillis, DayWindow window) {
         Result lastFailure = Result.infeasible();
         for (String candidate : orderedByRoom(candidates, ledger.getHorizonDays() - 1)) {
-            Result r = scheduleForward(candidate, startDayOffset, amountMillis);
+            Result r = scheduleForward(candidate, startDayOffset, amountMillis, window);
             if (r.isScheduled()) {
                 return r;
             }
@@ -252,14 +320,26 @@ public final class MrpCapacityScheduler {
 
     /**
      * Place {@code amountMillis} of work on {@code assetKey} starting no earlier than {@code startDayOffset},
-     * as one unbroken block at the earliest free moment it can run from without a gap.
+     * consuming remaining capacity forward toward the horizon.
      *
      * @param startDayOffset earliest day the work may occupy (negative is clamped to run start)
      * @param amountMillis work-time to place (≤ 0 is treated as a zero-duration success on the start day)
      * @return a {@link Result}; when it is not scheduled the ledger is unchanged
      */
     public Result scheduleForward(String assetKey, int startDayOffset, long amountMillis) {
-        return placeForward(assetKey, startDayOffset, amountMillis, d -> 0L, d -> Long.MAX_VALUE);
+        return scheduleForward(assetKey, startDayOffset, amountMillis, DayWindow.WHOLE_DAY);
+    }
+
+    /**
+     * As {@link #scheduleForward(String, int, long)}, using only the part of each day the window allows. The work runs as
+     * one unbroken block inside the window, carrying on only from the window's close on one day to its opening on the
+     * next working day.
+     *
+     * @param window the part of each day the work may use
+     * @return the placement, as {@link #scheduleForward(String, int, long)} gives it
+     */
+    public Result scheduleForward(String assetKey, int startDayOffset, long amountMillis, DayWindow window) {
+        return placeForward(assetKey, startDayOffset, amountMillis, window::opens, window::closes);
     }
 
     /**

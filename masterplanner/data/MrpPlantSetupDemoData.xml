@@ -64,7 +64,7 @@ under the License.
     <!-- The plant's planning rules. Each ranks the demand types the same way; they differ in what idle machine
          time is used for and in how requirements are grouped. PLNT_USE_IDLE_CAPC is the plant's default. -->
     <MrpRule mrpRuleId="PLNT_USE_IDLE_CAPC" ruleName="Plant: use idle capacity"
-            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock; the plan fence honoured; alternate machines used"/>
+            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock; the plan fence honoured; alternate machines used and the work split among them"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
             settingValue="Y" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="02" settingEnumId="MRS_IDL_CAP_USE_ENUM"
@@ -90,6 +90,8 @@ under the License.
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="12" settingEnumId="MRS_HONOR_PLAN_FENCE"
             settingValue="Y" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="13" settingEnumId="MRS_USE_ALT_RES"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="14" settingEnumId="MRS_SPLIT_ALT_RES"
             settingValue="Y" fromDate="2024-01-01 00:00:00"/>
 
     <MrpRule mrpRuleId="PLNT_LEAVE_CAPC_IDLE" ruleName="Plant: strict on priority, capacity may stay idle"

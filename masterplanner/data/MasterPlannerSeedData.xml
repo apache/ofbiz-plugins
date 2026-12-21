@@ -159,6 +159,7 @@ under the License.
     <Enumeration description="Planning time fence: no new supply was proposed inside the fence of the supplier, the making facility or the lane shipped on" enumCode="TIME_FENCE" enumId="MRP_CNST_TIME_FENCE" enumTypeId="MRP_CONSTRAINT" sequenceId="08"/>
     <Enumeration description="Honour the planning time fences set on SupplierProduct, Facility and FacilityAssoc (Y/N, absent means N)" enumCode="MRS_HONOR_PLAN_FENCE" enumId="MRS_HONOR_PLAN_FENCE" enumTypeId="MRP_RULE_SETTING" sequenceId="120"/>
     <Enumeration description="Use the alternate resources of routing tasks (Y/N, absent means N)" enumCode="MRS_USE_ALT_RES" enumId="MRS_USE_ALT_RES" enumTypeId="MRP_RULE_SETTING" sequenceId="130"/>
+    <Enumeration description="Split a routing task between its primary and alternate resources when no single one makes the date (Y/N, absent means N; read only when MRS_USE_ALT_RES is Y)" enumCode="MRS_SPLIT_ALT_RES" enumId="MRS_SPLIT_ALT_RES" enumTypeId="MRP_RULE_SETTING" sequenceId="131"/>
 
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>

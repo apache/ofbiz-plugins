@@ -302,6 +302,20 @@ under the License.
                 tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
         <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
     </form>
+    <form name="SetMrpRuleSplitAltRes" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_SPLIT_ALT_RES"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleSplitAltResHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpSplitAltResYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpSplitAltResNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
     <form name="SetMrpRuleHonorPlanFence" type="single" target="createMrpRuleSetting">
         <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
         <field name="settingEnumId"><hidden value="MRS_HONOR_PLAN_FENCE"/></field>

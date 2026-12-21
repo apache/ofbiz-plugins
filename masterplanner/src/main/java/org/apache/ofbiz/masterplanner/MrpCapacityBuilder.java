@@ -72,9 +72,9 @@ public final class MrpCapacityBuilder {
     private static final String[] WEEK_DAY_NAMES =
             {null, "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"};
     /** Index of the capacity row in a {@link #weekPattern}. */
-    private static final int WEEK_CAPACITY = 0;
+    static final int WEEK_CAPACITY = 0;
     /** Index of the shift-opening row in a {@link #weekPattern}. */
-    private static final int WEEK_SHIFT_START = 1;
+    static final int WEEK_SHIFT_START = 1;
     private static final List<String> INACTIVE_PRUN_STATUSES =
             List.of("PRUN_CLOSED", "PRUN_COMPLETED", "PRUN_CANCELLED");
     /** Run tasks whose work is behind them, so no capacity is left to book for them: the same statuses as a run. */
@@ -104,8 +104,11 @@ public final class MrpCapacityBuilder {
     private final Map<String, List<String>> composingCalendars = new HashMap<>();
     /** calendarId -> its weekly pattern (see {@link #weekPattern}), or null when it defines none. */
     private final Map<String, long[][]> calendarWeekCache = new HashMap<>();
-    /** "calendarId|dayStartMillis" -> exception-day capacity, or absent when that date has no exception. */
-    private final Map<String, Long> exceptionDayCache = new HashMap<>();
+    /**
+     * "calendarId|dayStartMillis" -> {exception-day capacity, millis past midnight it is dated at}, or null when that
+     * date has no exception.
+     */
+    private final Map<String, long[]> exceptionDayCache = new HashMap<>();
     /** The facility whose plan this ledger belongs to; null when capacity is built without one. */
     private final String planningFacilityId;
     /** What resolving assets found worth telling the planner, in the order it was found. */
@@ -209,26 +212,29 @@ public final class MrpCapacityBuilder {
         }
         // When each day's shift opens, so a finished quantity can be reported as a clock time rather than
         // only the day it lands on.
-        calendarShiftStartCache.put(calendarId, expandWeek(startDayOfWeek, horizonDays, week[WEEK_SHIFT_START]));
+        long[] shiftStarts = expandWeek(startDayOfWeek, horizonDays, week[WEEK_SHIFT_START]);
         long[] gross = expandWeek(startDayOfWeek, horizonDays, week[WEEK_CAPACITY]);
         try {
-            applyExceptionDays(calendarId, gross);
+            applyExceptionDays(calendarId, week, gross, shiftStarts);
         } catch (GenericEntityException e) {
             Debug.logError(e, "Finite MRP: error expanding calendar [" + calendarId + "]: " + e.getMessage(), MODULE);
             return null;
         }
+        calendarShiftStartCache.put(calendarId, shiftStarts);
         calendarGrossCache.put(calendarId, gross);
         return gross;
     }
 
     /**
-     * Overlay the calendar's exception days falling within the horizon. Read from the run day's midnight, since
-     * an exception day is dated at its start and one on the run's own day would otherwise be missed.
+     * Overlay the calendar's exception days falling within the horizon: each replaces its day's capacity, and its
+     * day's shift opens as {@link #exceptionShiftStart} says. Read from the run day's midnight, since an exception
+     * day is dated at its start and one on the run's own day would otherwise be missed.
      *
      * <p>Exception weeks ({@code TechDataCalendarExcWeek}) are not read, as {@code TechDataServices} does not read
      * them either, so both engines see the same calendar.</p>
      */
-    private void applyExceptionDays(String calendarId, long[] gross) throws GenericEntityException {
+    private void applyExceptionDays(String calendarId, long[][] week, long[] gross, long[] shiftStarts)
+            throws GenericEntityException {
         List<GenericValue> excDays = EntityQuery.use(delegator).from("TechDataCalendarExcDay")
                 .where(EntityCondition.makeCondition("calendarId", EntityOperator.EQUALS, calendarId),
                         EntityCondition.makeCondition("exceptionDateStartTime", EntityOperator.GREATER_THAN_EQUAL_TO,
@@ -242,8 +248,44 @@ public final class MrpCapacityBuilder {
             if (offset >= 0) {
                 BigDecimal cap = excDay.getBigDecimal("exceptionCapacity");
                 gross[offset] = cap != null ? cap.longValue() : 0L;
+                Calendar day = Calendar.getInstance();
+                day.setTimeInMillis(d.getTime());
+                shiftStarts[offset] = exceptionShiftStart(week[WEEK_SHIFT_START], week[WEEK_CAPACITY],
+                        day.get(Calendar.DAY_OF_WEEK), timeOfDay(d));
             }
         }
+    }
+
+    /**
+     * When an exception day's shift opens, in millis past midnight. The time the exception day is dated at, when it
+     * names one, as overtime does when entered as 26 December 08:30. Otherwise the week's own opening that day,
+     * or on a day the week leaves closed (a Saturday's overtime entered by date alone) the opening of the
+     * next day the week works, so the extra hours start when the machine usually does rather than at midnight.
+     *
+     * @param shiftStartByDow the week's shift openings, indexed by {@code Calendar.DAY_OF_WEEK}
+     * @param capacityByDow the week's capacities, indexed alike
+     * @param dayOfWeek the exception day's {@code Calendar.DAY_OF_WEEK}
+     * @param exceptionTimeOfDay the millis past midnight the exception day is dated at; zero when it names no time
+     * @return millis past midnight the shift opens that day
+     */
+    static long exceptionShiftStart(long[] shiftStartByDow, long[] capacityByDow, int dayOfWeek,
+            long exceptionTimeOfDay) {
+        if (exceptionTimeOfDay > 0L) {
+            return exceptionTimeOfDay;
+        }
+        int dow = dayOfWeek;
+        for (int d = 0; d < 7; d++) {
+            if (capacityByDow[dow] > 0L) {
+                return shiftStartByDow[dow];
+            }
+            dow = (dow == Calendar.SATURDAY) ? Calendar.SUNDAY : dow + 1;
+        }
+        return shiftStartByDow[dayOfWeek];
+    }
+
+    /** The millis past its own midnight a moment falls at. */
+    static long timeOfDay(Timestamp moment) {
+        return moment.getTime() - UtilDateTime.getDayStart(moment).getTime();
     }
 
     private static long millis(Double d) {
@@ -289,8 +331,7 @@ public final class MrpCapacityBuilder {
                 // A pool's members may open at different times; the first working member's window describes when
                 // the pool is running, matching how its horizon shift start is chosen.
                 if (shiftStart == 0L) {
-                    long[][] week = weekPattern(calendarId);
-                    shiftStart = (week == null) ? 0L : week[WEEK_SHIFT_START][dayOfWeek];
+                    shiftStart = shiftStartOn(calendarId, dayStart, dayOfWeek);
                 }
             }
         }
@@ -313,8 +354,22 @@ public final class MrpCapacityBuilder {
         Calendar cursor = Calendar.getInstance();
         cursor.setTimeInMillis(dayStart);
         int dayOfWeek = cursor.get(Calendar.DAY_OF_WEEK);
-        return new long[] {week[WEEK_SHIFT_START][dayOfWeek], calendarCapacityOn(calendarId, dayStart, dayOfWeek),
-            1L};
+        return new long[] {shiftStartOn(calendarId, dayStart, dayOfWeek),
+            calendarCapacityOn(calendarId, dayStart, dayOfWeek), 1L};
+    }
+
+    /**
+     * One calendar's shift opening on one day: as {@link #exceptionShiftStart} says on an exception day, else the
+     * week's.
+     */
+    private long shiftStartOn(String calendarId, long dayStart, int dayOfWeek) {
+        long[][] week = weekPattern(calendarId);
+        if (week == null) {
+            return 0L;
+        }
+        long[] exception = exceptionDayOn(calendarId, dayStart);
+        return (exception == null) ? week[WEEK_SHIFT_START][dayOfWeek]
+                : exceptionShiftStart(week[WEEK_SHIFT_START], week[WEEK_CAPACITY], dayOfWeek, exception[1]);
     }
 
     /** One calendar's capacity on one day: its exception day if it has one, else its weekly pattern. */
@@ -334,11 +389,20 @@ public final class MrpCapacityBuilder {
      * overlaid inside the horizon — so a holiday recorded with no hours reads as zero rather than as absent.</p>
      */
     private Long exceptionCapacityOn(String calendarId, long dayStart) {
+        long[] exception = exceptionDayOn(calendarId, dayStart);
+        return (exception == null) ? null : exception[0];
+    }
+
+    /**
+     * A calendar's exception day on one date, read once per run: {capacity millis, millis past midnight it is dated
+     * at}, or null when that date has none.
+     */
+    private long[] exceptionDayOn(String calendarId, long dayStart) {
         String key = calendarId + "|" + dayStart;
         if (exceptionDayCache.containsKey(key)) {
             return exceptionDayCache.get(key);
         }
-        Long capacity = null;
+        long[] exception = null;
         try {
             GenericValue excDay = EntityQuery.use(delegator).from("TechDataCalendarExcDay")
                     .where(EntityCondition.makeCondition("calendarId", EntityOperator.EQUALS, calendarId),
@@ -349,14 +413,31 @@ public final class MrpCapacityBuilder {
                     .cache(true).queryFirst();
             if (excDay != null) {
                 BigDecimal cap = excDay.getBigDecimal("exceptionCapacity");
-                capacity = cap != null ? cap.longValue() : 0L;
+                exception = new long[] {cap != null ? cap.longValue() : 0L,
+                    timeOfDay(excDay.getTimestamp("exceptionDateStartTime"))};
             }
         } catch (GenericEntityException e) {
             Debug.logWarning("Finite MRP: could not read exception days for calendar [" + calendarId + "]: "
                     + e.getMessage(), MODULE);
         }
-        exceptionDayCache.put(key, capacity);
-        return capacity;
+        exceptionDayCache.put(key, exception);
+        return exception;
+    }
+
+    /**
+     * A calendar week as rows {@link #WEEK_CAPACITY} (gross millis) and {@link #WEEK_SHIFT_START} (shift opening millis
+     * past midnight), each indexed by {@code Calendar.DAY_OF_WEEK}.
+     *
+     * @param week the {@code TechDataCalendarWeek}
+     * @return the week's pattern
+     */
+    static long[][] weekOf(GenericValue week) {
+        long[][] pattern = new long[2][8];
+        for (int day = Calendar.SUNDAY; day <= Calendar.SATURDAY; day++) {
+            pattern[WEEK_CAPACITY][day] = millis(week.getDouble(WEEK_DAY_NAMES[day] + "Capacity"));
+            pattern[WEEK_SHIFT_START][day] = millisOfDay(week.get(WEEK_DAY_NAMES[day] + "StartTime"));
+        }
+        return pattern;
     }
 
     /**
@@ -375,11 +456,7 @@ public final class MrpCapacityBuilder {
                     .where("calendarId", calendarId).cache(true).queryOne();
             GenericValue week = (calendar == null) ? null : calendar.getRelatedOne("TechDataCalendarWeek", true);
             if (week != null) {
-                pattern = new long[2][8];
-                for (int day = Calendar.SUNDAY; day <= Calendar.SATURDAY; day++) {
-                    pattern[WEEK_CAPACITY][day] = millis(week.getDouble(WEEK_DAY_NAMES[day] + "Capacity"));
-                    pattern[WEEK_SHIFT_START][day] = millisOfDay(week.get(WEEK_DAY_NAMES[day] + "StartTime"));
-                }
+                pattern = weekOf(week);
             }
         } catch (GenericEntityException e) {
             Debug.logError(e, "Finite MRP: could not read the weekly pattern of calendar [" + calendarId + "]: "

@@ -62,7 +62,7 @@ public final class MrpRuleServices {
             MrpRuleInForce.SETTING_GENERATE_TRANSFERS, MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM,
             MrpRuleInForce.SETTING_ALLOW_SUBSTITUTES, MrpRuleInForce.SETTING_SUBSTITUTE_KEEPS_MINIMUM,
             MrpRuleInForce.SETTING_SUBSTITUTE_WHOLE_ONLY, MrpRuleInForce.SETTING_HONOR_PLAN_FENCE,
-            MrpRuleInForce.SETTING_USE_ALT_RES);
+            MrpRuleInForce.SETTING_USE_ALT_RES, MrpRuleInForce.SETTING_SPLIT_ALT_RES);
     /** The aggregation settings, demands (OFBIZ-13788) and requirements (OFBIZ-13832): the only ones taking a qualifier. */
     private static final List<String> AGGREGATION_SETTINGS = UtilMisc.toList(MrpRuleInForce.SETTING_DEMAND_AGGREGATION,
             MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION);
