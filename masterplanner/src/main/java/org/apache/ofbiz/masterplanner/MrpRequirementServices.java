@@ -141,7 +141,7 @@ public final class MrpRequirementServices {
             if (EntityQuery.use(delegator).from("OrderRequirementCommitment").where(named).queryCount() > 0) {
                 return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRequirementHasOrder", named, locale));
             }
-            MrpServices.removePegging(delegator, List.of(requirement));
+            MrpConstrainedService.removePegging(delegator, List.of(requirement));
             Map<String, Object> removed = dctx.getDispatcher().runSync("deleteRequirementAndRelated", UtilMisc.toMap(
                     "requirementId", requirementId, "userLogin", context.get("userLogin"), "locale", locale));
             if (ServiceUtil.isError(removed)) {

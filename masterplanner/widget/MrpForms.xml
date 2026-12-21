@@ -39,6 +39,19 @@ under the License.
             </drop-down>
         </field>
         <field name="defaultYearsOffset"><text size="5" default-value="1"/></field>
+        <!-- Empty = use the facility's default MRP mode, else Unconstrained. -->
+        <field name="mrpMode" title="${uiLabelMap.ManufacturingMrpMode}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="Enumeration" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" operator="equals" value="MRP_MODE"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="planningHorizonDays" title="${uiLabelMap.ManufacturingMrpPlanningHorizonDays}"
+                tooltip="${uiLabelMap.ManufacturingMrpPlanningHorizonDaysTooltip}">
+            <text size="5"/>
+        </field>
         <field name="submitButton" title="${uiLabelMap.CommonSubmit}">
             <submit button-type="button"/>
         </field>
