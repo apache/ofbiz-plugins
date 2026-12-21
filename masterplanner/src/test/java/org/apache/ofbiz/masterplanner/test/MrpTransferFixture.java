@@ -679,6 +679,7 @@ public abstract class MrpTransferFixture implements JupiterTestHelper {
         // Their pegging first, all of it before any requirement: a row names its parent requirement and the
         // requirement it was planned from, which may be another fixture requirement.
         for (GenericValue r : fixtureRequirements) {
+            d.removeByAnd("RequirementFixedAsset", "requirementId", r.getString("requirementId"));
             d.removeByAnd("RequirementPeggingConstraint", "requirementId", r.getString("requirementId"));
             d.removeByAnd("RequirementPegging", "requirementId", r.getString("requirementId"));
         }
@@ -714,12 +715,21 @@ public abstract class MrpTransferFixture implements JupiterTestHelper {
         like(d, "FacilityGroup", "facilityGroupId");
         like(d, "InventoryTransfer", "inventoryTransferId");
         like(d, "WorkEffortInventoryAssign", "workEffortId");
+        // A routing task's resources and a run task's assigned resources, before the work efforts and assets.
+        like(d, "WorkEffortFixedAssetAssign", "workEffortId");
+        like(d, "WorkEffortFixedAssetAssoc", "workEffortId");
+        like(d, "WorkEffortAssoc", "workEffortIdFrom");
+        like(d, "WorkEffortAssoc", "workEffortIdTo");
         like(d, "WorkEffortGoodStandard", "workEffortId");
         // Written by the work effort keyword ECA when a work effort is created.
         like(d, "WorkEffortKeyword", "workEffortId");
         // A production run task before the run it belongs to.
         like(d, "WorkEffort", "workEffortParentId");
         like(d, "WorkEffort", "workEffortId");
+        // The machines of the cases, then their calendars.
+        like(d, "FixedAsset", "fixedAssetId");
+        like(d, "TechDataCalendar", "calendarId");
+        like(d, "TechDataCalendarWeek", "calendarWeekId");
         like(d, "InventoryItemDetail", "inventoryItemId");
         // Written by the inventory status ECA when an item is created with a status.
         like(d, "InventoryItemStatus", "inventoryItemId");
@@ -734,6 +744,30 @@ public abstract class MrpTransferFixture implements JupiterTestHelper {
         // The organisation and the supplier go last: the facilities and supplier rows naming them are gone by now.
         like(d, "PartyRole", "partyId");
         like(d, "Party", "partyId");
+    }
+
+    /**
+     * Removes a Production Run a case made from a fixture requirement, which the stock service numbers without the
+     * fixture's prefix, with what was written with it.
+     */
+    protected final void removeProductionRun(String productionRunId) throws GenericEntityException {
+        Delegator d = untrackedDelegator();
+        List<String> children = UtilMisc.toList("WorkEffortFixedAssetAssign", "WorkEffortGoodStandard",
+                "WorkEffortStatus", "WorkEffortKeyword", "WorkEffortPartyAssignment", "WorkEffortCostCalc");
+        for (GenericValue task : EntityQuery.use(d).from("WorkEffort").where("workEffortParentId", productionRunId)
+                .queryList()) {
+            String taskId = task.getString("workEffortId");
+            for (String entity : children) {
+                d.removeByAnd(entity, "workEffortId", taskId);
+            }
+            d.removeByAnd("WorkEffortAssoc", "workEffortIdTo", taskId);
+            d.removeByAnd("WorkEffortAssoc", "workEffortIdFrom", taskId);
+            task.remove();
+        }
+        for (String entity : children) {
+            d.removeByAnd(entity, "workEffortId", productionRunId);
+        }
+        d.removeByAnd("WorkEffort", "workEffortId", productionRunId);
     }
 
     private static void like(Delegator d, String entityName, String field) throws GenericEntityException {

@@ -308,6 +308,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
                     .where("facilityId", FACILITY, "statusId", "REQ_PROPOSED").queryList();
             // The pegging of every one of them first: a requirement's pegging names its parent requirement.
             for (GenericValue r : reqs) {
+                safeRemoveByAnd("RequirementFixedAsset", "requirementId", r.getString("requirementId"));
                 safeRemoveByAnd("RequirementPeggingConstraint", "requirementId", r.getString("requirementId"));
                 safeRemoveByAnd("RequirementPegging", "requirementId", r.getString("requirementId"));
             }

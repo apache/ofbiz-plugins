@@ -988,6 +988,7 @@ public final class MrpDemandAggregationTests implements JupiterTestHelper {
         List<GenericValue> requirements = EntityQuery.use(d).from("Requirement").where(fixtureRequirement).queryList();
         // Every requirement's pegging before any requirement: a peg names its parent and the requirement it serves.
         for (GenericValue r : requirements) {
+            d.removeByAnd("RequirementFixedAsset", "requirementId", r.getString("requirementId"));
             d.removeByAnd("RequirementPeggingConstraint", "requirementId", r.getString("requirementId"));
             d.removeByAnd("RequirementPegging", "requirementId", r.getString("requirementId"));
         }
