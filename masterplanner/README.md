@@ -84,6 +84,8 @@ The finite-capacity integration suite loads the plant itself.
   its substitutes before transfers, make or buy.
 - **Demand aggregation** (OFBIZ-13788): the demands of one product due in the same day(s) or week(s) are planned as
   one batch, while each demand keeps its own peg.
+- **Requirement aggregation** (OFBIZ-13832): the purchase and transfer requirements of one facility and product are
+  merged per day or week across demands. Production run requirements are never merged.
 
 ## Tests
 

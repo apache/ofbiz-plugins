@@ -23,6 +23,7 @@ import java.sql.Timestamp;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
@@ -172,6 +173,38 @@ public final class MrpPegging {
             }
         });
         return rows;
+    }
+
+    /**
+     * Puts the pegging rows of requirements merged across demands (OFBIZ-13832), made with each merged requirement's
+     * placeholder id while it was built up, on the requirement written for it. Each plan numbered its own rows from 1,
+     * so a merged requirement's rows are numbered again from 1, in the order they were made, which is the order its
+     * demands were planned; each constraint row follows its pegging row. The rows of a merged requirement that could
+     * not be written are dropped, as a level whose requirement could not be written has none.
+     *
+     * @param rows the run's pegging and constraint rows, each constraint row right after its pegging row
+     * @param requirementIdByPlaceholder the requirement written for each placeholder; null for one not written
+     */
+    public static void placeOnRequirements(List<? extends Map<String, Object>> rows,
+            Map<String, String> requirementIdByPlaceholder) {
+        Map<String, Integer> lastSeqByRequirement = new HashMap<>();
+        Iterator<? extends Map<String, Object>> iterator = rows.iterator();
+        while (iterator.hasNext()) {
+            Map<String, Object> row = iterator.next();
+            Object placeholder = row.get("requirementId");
+            if (!requirementIdByPlaceholder.containsKey(placeholder)) {
+                continue;
+            }
+            String requirementId = requirementIdByPlaceholder.get(placeholder);
+            if (requirementId == null) {
+                iterator.remove();
+                continue;
+            }
+            int seq = row.containsKey("constraintSeqId") ? lastSeqByRequirement.get(requirementId)
+                    : lastSeqByRequirement.merge(requirementId, 1, Integer::sum);
+            row.put("requirementId", requirementId);
+            row.put("peggingSeqId", UtilFormatOut.formatPaddedNumber(seq, SEQ_ID_DIGITS));
+        }
     }
 
     /**

@@ -24,8 +24,8 @@ under the License.
          MrpPlantDemoData.xml and on the transfer network of MrpTransferDemoData.xml, so it is loaded after both:
            ./gradlew "ofbiz -l readers=mrpPlantDemo,mrpTransferDemo,mrpPlantSetupDemo" -->
 
-    <!-- The plant's planning rules. Both rank the demand types the same way; they differ in what idle
-         machine time is used for. PLNT_USE_IDLE_CAPC is the plant's default. -->
+    <!-- The plant's planning rules. Each ranks the demand types the same way; they differ in what idle machine
+         time is used for and in how requirements are grouped. PLNT_USE_IDLE_CAPC is the plant's default. -->
     <MrpRule mrpRuleId="PLNT_USE_IDLE_CAPC" ruleName="Plant: use idle capacity"
             description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
@@ -70,6 +70,29 @@ under the License.
     <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="08" settingEnumId="MRS_DMD_EVT_TYPE"
             settingValue="REQUIRED_MRP" sequenceNum="60" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="09" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="SALES_FORECAST" sequenceNum="70" fromDate="2024-01-01 00:00:00"/>
+
+    <MrpRule mrpRuleId="MRP_PLANT_CAPC_IDLE" ruleName="Plant: strict on priority, requirements by two weeks"
+            description="As the strict rule, with the requirements of each product grouped into one per two weeks"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="02" settingEnumId="MRS_IDL_CAP_USE_ENUM"
+            settingValue="MRP_CAPC_NONE" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="03" settingEnumId="MRS_REQ_AGGR_ENUM"
+            settingValue="MRP_AGGR_WEEK" qualifierValue="2" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="04" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="SALES_ORDER_SHIP" sequenceNum="10" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="05" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="MANUF_ORDER_REQ" sequenceNum="20" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="06" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="INV_XFER_REQ" sequenceNum="30" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="07" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="INTERNAL_REQ_REQ" sequenceNum="40" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="08" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="TRANSFER_REQ_REQ" sequenceNum="50" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="09" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="REQUIRED_MRP" sequenceNum="60" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="10" settingEnumId="MRS_DMD_EVT_TYPE"
             settingValue="SALES_FORECAST" sequenceNum="70" fromDate="2024-01-01 00:00:00"/>
 
     <!-- The plant plans under PLNT_USE_IDLE_CAPC and has a lane of its own to store 1; each facility group
