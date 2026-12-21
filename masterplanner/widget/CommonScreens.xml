@@ -65,16 +65,20 @@ under the License.
         </section>
     </screen>
 
-    <!-- The Master Planning tab, with its own tab bar: running MRP and its results. -->
+    <!-- The Master Planning tab, with its own tab bar: running MRP and its results. The tab bar comes from the menu
+         file that masterplanner.properties names, so that another plugin can add tabs to it, else from the plugin's own
+         menu file. -->
     <screen name="CommonMrpDecorator">
         <section>
             <actions>
                 <set field="headerItem" value="MasterPlanning"/>
+                <property-to-field resource="masterplanner" property="masterplanning.tabbar.location" no-locale="true"
+                        field="masterPlanningTabBarLocation" default="${parameters.mainMenuLocation}"/>
             </actions>
             <widgets>
                 <decorator-screen name="CommonPlannerDecorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
-                        <include-menu name="MasterPlanningTabBar" location="${parameters.mainMenuLocation}"/>
+                        <include-menu name="MasterPlanningTabBar" location="${masterPlanningTabBarLocation}"/>
                         <decorator-section-include name="body"/>
                     </decorator-section>
                 </decorator-screen>

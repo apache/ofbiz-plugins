@@ -63,6 +63,9 @@ under the License.
         <menu-item name="FindMrpEventPlan" title="${uiLabelMap.ManufacturingMrpLog}">
             <link target="FindMrpEventPlan"/>
         </menu-item>
+        <menu-item name="CompareMrpScenarios" title="${uiLabelMap.ManufacturingMrpCompareScenarios}">
+            <link target="CompareMrpScenarios"/>
+        </menu-item>
         <menu-item name="FindRequirements" title="${uiLabelMap.OrderRequirements}">
             <link target="FindRequirements"/>
         </menu-item>

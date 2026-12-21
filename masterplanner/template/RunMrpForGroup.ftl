@@ -73,6 +73,13 @@ under the License.
       <td><input type="text" name="defaultYearsOffset" size="5" value="${parameters.defaultYearsOffset!"1"}"/></td>
     </tr>
     </#if>
+    <#-- A simulation (Scenario Planning): every member's requirements are Simulated, beside its proposed plan, as one
+         tick covers the whole group run. -->
+    <tr>
+      <td class="label">${uiLabelMap.ManufacturingMrpSimulation}</td>
+      <td><input type="checkbox" name="isSimulation" value="Y"<#if (parameters.isSimulation!"") == "Y"> checked="checked"</#if>
+          title="${uiLabelMap.ManufacturingMrpSimulationTooltip}"/></td>
+    </tr>
     <tr>
       <td class="label">${uiLabelMap.ManufacturingMrpPlanningHorizonDays}</td>
       <td><input type="text" name="planningHorizonDays" size="5" value="${parameters.planningHorizonDays!}"
