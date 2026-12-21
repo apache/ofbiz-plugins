@@ -62,6 +62,7 @@ public class ProposedOrder {
     private String manufacturingFacilityId;
     private String mrpName;
     private String facilityGroupId;
+    private boolean simulation;
     private Timestamp requiredByDate;
     private Timestamp requirementStartDate;
     private BigDecimal quantity;
@@ -280,7 +281,8 @@ public class ProposedOrder {
         }
         parameters.put("productId", productId);
         // A draft in a group run, until the run has planned every member and publishes the whole plan.
-        parameters.put("statusId", MrpDraftPlan.proposalStatus(facilityGroupId));
+        parameters.put("statusId", MrpDraftPlan.proposalStatus(facilityGroupId, simulation));
+        parameters.put("isSimulation", simulation ? "Y" : "N");
         parameters.put("facilityId", (isBuilt ? manufacturingFacilityId : facilityId));
         parameters.put("requiredByDate", requiredByDate);
         parameters.put("requirementStartDate", requirementStartDate);
@@ -323,5 +325,14 @@ public class ProposedOrder {
      */
     public void setFacilityGroupId(String facilityGroupId) {
         this.facilityGroupId = facilityGroupId;
+    }
+
+    /**
+     * Sets whether the run proposing this order is a simulation (Scenario Planning), so the requirement it creates is
+     * simulated rather than proposed.
+     * @param simulation true for a simulation
+     */
+    public void setSimulation(boolean simulation) {
+        this.simulation = simulation;
     }
 }

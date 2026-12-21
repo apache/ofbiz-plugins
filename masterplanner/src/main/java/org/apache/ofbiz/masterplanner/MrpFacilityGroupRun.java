@@ -241,7 +241,8 @@ public final class MrpFacilityGroupRun {
                 memberIn.put("runMemberRuleIds", runRuleIds);
             }
             // Handed to every member exactly as a single-facility run would receive them.
-            MrpServices.copyNonEmpty(context, memberIn, "planningHorizonDays", "mrpName", "defaultYearsOffset");
+            MrpServices.copyNonEmpty(context, memberIn, "planningHorizonDays", "mrpName", "defaultYearsOffset",
+                    "isSimulation");
             try {
                 long memberStart = System.nanoTime();
                 Map<String, Object> memberResult = runStep(dispatcher, "runMrp", memberIn);

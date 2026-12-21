@@ -126,33 +126,6 @@ under the License.
         </relation>
     </entity>
 
-    <!-- How the demands of each requirement fared, one row per requirement: late or short when any of them is, their
-         unmet quantities added up, and the earliest of their ideal dates. -->
-    <view-entity entity-name="RequirementPeggingSummary" package-name="org.apache.ofbiz.manufacturing.mrp">
-        <member-entity entity-alias="RP" entity-name="RequirementPegging"/>
-        <alias entity-alias="RP" name="requirementId" group-by="true"/>
-        <alias entity-alias="RP" name="isLate" function="max"/>
-        <alias entity-alias="RP" name="isShort" function="max"/>
-        <alias entity-alias="RP" name="unmetQuantity" function="sum"/>
-        <alias entity-alias="RP" name="idealRequiredByDate" function="min"/>
-    </view-entity>
-
-    <!-- A requirement with the summary of its pegging, so requirements can be found by whether a demand they serve is
-         late or short. A requirement with no pegging - made by hand, or before pegging existed - is listed with the
-         summary fields empty. -->
-    <view-entity entity-name="RequirementAndPeggingSummary" package-name="org.apache.ofbiz.manufacturing.mrp">
-        <member-entity entity-alias="R" entity-name="Requirement"/>
-        <member-entity entity-alias="RPS" entity-name="RequirementPeggingSummary"/>
-        <alias-all entity-alias="R"/>
-        <alias entity-alias="RPS" name="isLate"/>
-        <alias entity-alias="RPS" name="isShort"/>
-        <alias entity-alias="RPS" name="unmetQuantity"/>
-        <alias entity-alias="RPS" name="idealRequiredByDate"/>
-        <view-link entity-alias="R" rel-entity-alias="RPS" rel-optional="true">
-            <key-map field-name="requirementId"/>
-        </view-link>
-    </view-entity>
-
     <!-- ================================================================================================
          Planning rules: planning parameters as data rather than as constants.
 
@@ -212,6 +185,7 @@ under the License.
         <field name="endDatetime" type="date-time"/>
         <field name="mrpRuleId" type="id"><description>The planning rule the run used, recorded directly so provenance needs no dated join at read time.</description></field>
         <field name="isRuleOverridden" type="indicator"><description>Y when the run used a rule other than the facility's default rule - in a facility group run, the group's default rule when the facility has none - N when it used that default, empty when it used no rule - so an audit can tell policy from a decision made on the day.</description></field>
+        <field name="isSimulation" type="indicator"><description>Y when the run was a simulation (Scenario Planning): its requirements were written REQ_SIMULATED, and nothing plans from them until they are promoted or approved. It stays Y once they are, so a plan can always be traced back to the simulation it came from. Empty or N for a run whose requirements were proposed outright.</description></field>
         <prim-key field="mrpId"/>
         <relation type="one" fk-name="MRPRUN_FACILITY" rel-entity-name="Facility">
             <key-map field-name="facilityId"/>
