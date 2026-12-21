@@ -697,7 +697,7 @@ public final class MrpDemandAggregationTests implements JupiterTestHelper {
         return orderId;
     }
 
-    /** A sales forecast of the plant's owner for a period starting at the moment given; returns the forecast's id. */
+    /** A sales forecast of the plant's owner, with its line at the plant, for a period starting at the moment given; returns the forecast's id. */
     private String forecast(String productId, long quantity, Timestamp from) throws GenericEntityException {
         String periodId = PREFIX + delegator.getNextSeqId("CustomTimePeriod");
         create("CustomTimePeriod", "customTimePeriodId", periodId, "periodTypeId", "FISCAL_MONTH",
@@ -706,7 +706,7 @@ public final class MrpDemandAggregationTests implements JupiterTestHelper {
         create("SalesForecast", "salesForecastId", forecastId, "organizationPartyId", ORG,
                 "customTimePeriodId", periodId);
         create("SalesForecastDetail", "salesForecastId", forecastId, "salesForecastDetailId", "00001",
-                "productId", productId, "quantity", BigDecimal.valueOf(quantity));
+                "productId", productId, "quantity", BigDecimal.valueOf(quantity), "facilityId", PLANT);
         return forecastId;
     }
 

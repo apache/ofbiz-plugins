@@ -617,7 +617,7 @@ public final class MrpRequirementAggregationTests implements JupiterTestHelper {
     }
 
     /**
-     * A sales forecast of the plant's owner for a period starting at the moment given; returns the forecast's id.
+     * A sales forecast of the plant's owner, with its line at the plant, for a period starting at the moment given; returns the forecast's id.
      * Written as data, as no service writes a forecast with its period.
      */
     private String forecast(String productId, long quantity, Timestamp from) throws GenericEntityException {
@@ -628,7 +628,7 @@ public final class MrpRequirementAggregationTests implements JupiterTestHelper {
         create("SalesForecast", "salesForecastId", forecastId, "organizationPartyId", ORG,
                 "customTimePeriodId", periodId);
         create("SalesForecastDetail", "salesForecastId", forecastId, "salesForecastDetailId", "00001",
-                "productId", productId, "quantity", BigDecimal.valueOf(quantity));
+                "productId", productId, "quantity", BigDecimal.valueOf(quantity), "facilityId", PLANT);
         return forecastId;
     }
 
