@@ -27,7 +27,7 @@ under the License.
     <!-- The plant's planning rules. Each ranks the demand types the same way; they differ in what idle machine
          time is used for and in how requirements are grouped. PLNT_USE_IDLE_CAPC is the plant's default. -->
     <MrpRule mrpRuleId="PLNT_USE_IDLE_CAPC" ruleName="Plant: use idle capacity"
-            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock"/>
+            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock; the plan fence honoured"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
             settingValue="Y" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="02" settingEnumId="MRS_IDL_CAP_USE_ENUM"
@@ -50,6 +50,8 @@ under the License.
             settingValue="REQUIRED_MRP" sequenceNum="60" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="11" settingEnumId="MRS_DMD_EVT_TYPE"
             settingValue="SALES_FORECAST" sequenceNum="70" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="12" settingEnumId="MRS_HONOR_PLAN_FENCE"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
 
     <MrpRule mrpRuleId="PLNT_LEAVE_CAPC_IDLE" ruleName="Plant: strict on priority, capacity may stay idle"
             description="Dated demand first; machine time no higher-ranked demand needs is left idle rather than given to later demand"/>
@@ -95,22 +97,23 @@ under the License.
     <MrpRuleSetting mrpRuleId="MRP_PLANT_CAPC_IDLE" mrpRuleSettingSeqId="10" settingEnumId="MRS_DMD_EVT_TYPE"
             settingValue="SALES_FORECAST" sequenceNum="70" fromDate="2024-01-01 00:00:00"/>
 
-    <!-- The plant plans under PLNT_USE_IDLE_CAPC and has a lane of its own to store 1; each facility group
-         takes the rule of its members. -->
-    <Facility facilityId="MFG_PLANT" defaultMrpRuleId="PLNT_USE_IDLE_CAPC"/>
+    <!-- The plant plans under PLNT_USE_IDLE_CAPC with a two-day plan fence, and freezes one day of its lane to
+         store 1; each facility group takes the rule of its members. -->
+    <Facility facilityId="MFG_PLANT" defaultMrpRuleId="PLNT_USE_IDLE_CAPC" planFreezeFence="2"/>
     <FacilityGroup facilityGroupId="MFGX_PLANTS" defaultMrpRuleId="PLNT_USE_IDLE_CAPC"/>
     <FacilityGroup facilityGroupId="MFGX_DCS" defaultMrpRuleId="MFGX_XFER_DC"/>
     <FacilityGroup facilityGroupId="MFGX_STORES" defaultMrpRuleId="MFGX_XFER_STORE"/>
     <FacilityAssoc facilityId="MFG_PLANT" facilityIdTo="MFG_STORE1" facilityAssocTypeId="BACKUP_FACILITY"
-            fromDate="2026-01-01 00:00:00"/>
+            fromDate="2026-01-01 00:00:00" planFreezeFence="1"/>
 
-    <!-- A supplier for each component the plant buys that the demo plant leaves without one. -->
+    <!-- A supplier for each component the plant buys that the demo plant leaves without one. The veneer core
+         has a three-day plan fence at its supplier. -->
     <SupplierProduct productId="DRVM52105036FAS" partyId="SUP_001" availableFromDate="2024-01-01 00:00:00"
             supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="3" minimumOrderQuantity="0" lastPrice="5.00"
             currencyUomId="USD" supplierProductId="DRVM52105036FAS-SUP" canDropShip="N"/>
     <SupplierProduct productId="DRVM62105036CA" partyId="SUP_001" availableFromDate="2024-01-01 00:00:00"
             supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="5" minimumOrderQuantity="0" lastPrice="10.00"
-            currencyUomId="USD" supplierProductId="SUP_DRVM62105036CA" canDropShip="N"/>
+            currencyUomId="USD" supplierProductId="SUP_DRVM62105036CA" canDropShip="N" planFreezeFence="3"/>
     <SupplierProduct productId="DRSASOCWC2" partyId="SUP_002" availableFromDate="2024-01-01 00:00:00"
             supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="1" minimumOrderQuantity="1" lastPrice="1.50"
             currencyUomId="USD" supplierProductId="DRSASOCWC2_SUP" canDropShip="N"/>

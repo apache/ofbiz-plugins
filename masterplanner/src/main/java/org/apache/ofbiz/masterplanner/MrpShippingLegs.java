@@ -163,8 +163,11 @@ public final class MrpShippingLegs implements MrpTransferSearch.Legs {
         return productCalendars.get(productId);
     }
 
-    /** The source's SHIPPING calendar in force at the run's start; null (cached too) when it has none. */
-    private GenericValue shippingCalendar(String source) {
+    /**
+     * The source's SHIPPING calendar in force at the run's start; null (cached too) when it has none. Also the calendar
+     * the transfer time fence of a lane out of the source is counted on.
+     */
+    GenericValue shippingCalendar(String source) {
         if (calendars.containsKey(source)) {
             return calendars.get(source);
         }

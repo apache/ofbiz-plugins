@@ -149,6 +149,11 @@ under the License.
          own beside MRS_DMD_AGGR_ENUM. With DAY or WEEK, the row's qualifierValue is the number of periods. -->
     <Enumeration description="Merge the proposed purchase and transfer requirements of one product in the same bucket of their required-by date into one (value is an MRP_AGGR_PERIOD id, absent means MRP_AGGR_NONE; with DAY or WEEK the qualifier is the number of periods, empty means 1)" enumCode="MRS_REQ_AGGR_ENUM" enumId="MRS_REQ_AGGR_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="110"/>
 
+    <!-- Planning time fences: the rule setting, and the reason a peg gives when a fence held its demand back. The fences
+         themselves are SupplierProduct.planFreezeFence, Facility.planFreezeFence and FacilityAssoc.planFreezeFence. -->
+    <Enumeration description="Planning time fence: no new supply was proposed inside the fence of the supplier, the making facility or the lane shipped on" enumCode="TIME_FENCE" enumId="MRP_CNST_TIME_FENCE" enumTypeId="MRP_CONSTRAINT" sequenceId="08"/>
+    <Enumeration description="Honour the planning time fences set on SupplierProduct, Facility and FacilityAssoc (Y/N, absent means N)" enumCode="MRS_HONOR_PLAN_FENCE" enumId="MRS_HONOR_PLAN_FENCE" enumTypeId="MRP_RULE_SETTING" sequenceId="120"/>
+
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>
 

@@ -54,6 +54,7 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <field name="planFreezeFence" title="${uiLabelMap.ProductFacilityPlanFreezeFence}" tooltip="${uiLabelMap.ProductFacilityPlanFreezeFenceHelp}"><text size="5"/></field>
         <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
     </form>
 
@@ -137,6 +138,7 @@ under the License.
         <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
         <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}"><text size="5"/></field>
         <field name="transitTime" title="${uiLabelMap.ProductTransitTimeDays}"><text size="5"/></field>
+        <field name="planFreezeFence" title="${uiLabelMap.FormFieldTitle_planFreezeFence}"><text size="5"/></field>
         <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
         <field name="deleteLink" title=" " widget-style="buttontext">
             <hyperlink description="${uiLabelMap.CommonDelete}" target="deleteFacilityAssoc" also-hidden="false">
@@ -162,6 +164,7 @@ under the License.
         <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
         <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}" tooltip="${uiLabelMap.ProductFacilityAssocSequenceNumTooltip}"><text size="5"/></field>
         <field name="transitTime" title="${uiLabelMap.ProductTransitTimeDays}" tooltip="${uiLabelMap.ProductFacilityAssocTransitTimeTooltip}"><text size="5"/></field>
+        <field name="planFreezeFence" title="${uiLabelMap.FormFieldTitle_planFreezeFence}" tooltip="${uiLabelMap.ProductFacilityAssocPlanFreezeFenceTooltip}"><text size="5"/></field>
         <field name="submitButton" title="${uiLabelMap.CommonAdd}"><submit button-type="button"/></field>
     </form>
 

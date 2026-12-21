@@ -66,6 +66,10 @@ import org.apache.ofbiz.base.util.UtilMisc;
  * What a transfer or residual takes is claimed on the source's profile at once, so the next shortfall in the run
  * sees what is left - whichever needs it first: a claim made earlier in the run counts against a later request
  * whatever the two ship dates, so the same stock is never promised twice.</p>
+ *
+ * <p>Where the destination's rule honours the planning time fences ({@link #honourTransferFences}), nothing ships
+ * from a source before the end of the transfer fence of its lane into this destination: its ideal ship date is held
+ * to it, and so is the ship date of a residual made from its spare.</p>
  */
 public final class MrpTransferSearch {
 
@@ -166,9 +170,17 @@ public final class MrpTransferSearch {
         private final Timestamp arrivalDate;
         private final Timestamp neededBy;
         private final boolean late;
+        private final MrpTimeFence.Fence timeFence;
+        private final boolean lateWithoutFence;
 
         private Decision(Kind kind, String sourceFacilityId, BigDecimal quantity, Timestamp shipDate,
                 Timestamp arrivalDate, Timestamp neededBy, boolean late) {
+            this(kind, sourceFacilityId, quantity, shipDate, arrivalDate, neededBy, late, null, late);
+        }
+
+        private Decision(Kind kind, String sourceFacilityId, BigDecimal quantity, Timestamp shipDate,
+                Timestamp arrivalDate, Timestamp neededBy, boolean late, MrpTimeFence.Fence timeFence,
+                boolean lateWithoutFence) {
             this.kind = kind;
             this.sourceFacilityId = sourceFacilityId;
             this.quantity = quantity;
@@ -176,6 +188,8 @@ public final class MrpTransferSearch {
             this.arrivalDate = arrivalDate;
             this.neededBy = neededBy;
             this.late = late;
+            this.timeFence = timeFence;
+            this.lateWithoutFence = lateWithoutFence;
         }
 
         static Decision makeOrBuy() {
@@ -226,6 +240,23 @@ public final class MrpTransferSearch {
         public boolean heldBack() {
             return kind == Kind.RESIDUAL || (kind == Kind.TRANSFER && late);
         }
+
+        /**
+         * The lane's transfer time fence when it moved the ship date later than it would have been without it;
+         * null when it did not, or the destination's rule does not honour the fences.
+         */
+        public MrpTimeFence.Fence getTimeFence() {
+            return timeFence;
+        }
+
+        /**
+         * Whether the transfer would have held the need back without the source's time fence too: a residual, or a
+         * transfer whose arrival without the fence would already be after the need. As {@link #heldBack()} where no
+         * fence moved it.
+         */
+        public boolean heldBackWithoutFence() {
+            return kind == Kind.RESIDUAL || (kind == Kind.TRANSFER && lateWithoutFence);
+        }
     }
 
     /** A residual a candidate can make from its spare: the decision, the parts it counts and when they are ready. */
@@ -246,6 +277,8 @@ public final class MrpTransferSearch {
     private final List<MrpTransferNetwork.Report> reports = new ArrayList<>();
     private final Set<String> reportedPairs = new HashSet<>();
     private final Set<String> reportedNotPlanning = new HashSet<>();
+    /** The fence of the lane from each source while the destination's rule honours them; null when it does not. */
+    private Function<String, MrpTimeFence.Fence> transferFences;
 
     /**
      * The search of one destination for one run, so the pairs it has reported are reported once per run.
@@ -281,6 +314,16 @@ public final class MrpTransferSearch {
         this.making = making;
     }
 
+    /**
+     * Has the search honour the lanes' transfer time fences, as the destination's rule asks: nothing is shipped from
+     * a source, as a transfer or a residual, before the end of its fence.
+     *
+     * @param fences the fence of the lane from each source, null for a lane with none
+     */
+    public void honourTransferFences(Function<String, MrpTimeFence.Fence> fences) {
+        this.transferFences = fences;
+    }
+
     /** Decides how the shortfall is answered; a transfer or residual is claimed on its source before returning. */
     public Decision decide(String productId, BigDecimal shortfall, Timestamp neededBy) {
         if (shortfall == null || shortfall.signum() <= 0) {
@@ -311,11 +354,13 @@ public final class MrpTransferSearch {
             }
             int shipDays = legs.daysToShip(source, productId);
             int transitDays = candidate.transitDays();
-            Timestamp start = later(walkBack(source, productId, need, shipDays, transitDays), now);
+            Timestamp unfencedStart = later(walkBack(source, productId, need, shipDays, transitDays), now);
+            MrpTimeFence.Fence fence = fenceOf(source);
+            Timestamp start = fence == null ? unfencedStart : fence.floor(unfencedStart);
             Timestamp soonest = walkForward(source, productId, start, shipDays, transitDays);
             if (!soonest.after(horizonEnd)) {
                 lastDeliverable = new Decision(Kind.RESIDUAL, source, shortfall, start, soonest, need,
-                        soonest.after(need));
+                        soonest.after(need), heldBy(fence, unfencedStart), soonest.after(need));
                 lastCandidate = candidate;
             }
             Timestamp ship = profile.firstDateToSpare(shortfall, start, horizonEnd);
@@ -326,8 +371,15 @@ public final class MrpTransferSearch {
             if (arrival.after(horizonEnd)) {
                 continue;
             }
+            // When the fence moved the earliest date, the date the source could ship without it tells whether the
+            // fence is what holds the transfer back, and whether it would have been late anyway.
+            Timestamp unfencedShip = start.equals(unfencedStart) ? ship
+                    : profile.firstDateToSpare(shortfall, unfencedStart, horizonEnd);
+            MrpTimeFence.Fence heldBy = heldBy(fence, unfencedShip);
+            boolean lateWithoutFence = heldBy == null ? arrival.after(need)
+                    : walkForward(source, productId, unfencedShip, shipDays, transitDays).after(need);
             Decision transfer = new Decision(Kind.TRANSFER, source, shortfall, ship, arrival, need,
-                    arrival.after(need));
+                    arrival.after(need), heldBy, lateWithoutFence);
             if (!transfer.isLate()) {
                 return taken(transfer, candidate, profile);
             }
@@ -425,13 +477,16 @@ public final class MrpTransferSearch {
         }
         int shipDays = legs.daysToShip(source, productId);
         int transitDays = candidate.transitDays();
-        Timestamp ship = later(later(walkBack(source, productId, need, shipDays, transitDays), now), made);
+        Timestamp unfencedShip = later(later(walkBack(source, productId, need, shipDays, transitDays), now), made);
+        MrpTimeFence.Fence fence = fenceOf(source);
+        Timestamp ship = fence == null ? unfencedShip : fence.floor(unfencedShip);
         Timestamp arrival = walkForward(source, productId, ship, shipDays, transitDays);
         if (arrival.after(horizonEnd)) {
             return null;
         }
         return new MadeFromSpare(new Decision(Kind.RESIDUAL, source, quantity, ship, arrival, need,
-                arrival.after(need)), netting.counted(), netting.ready());
+                arrival.after(need), heldBy(fence, unfencedShip), arrival.after(need)), netting.counted(),
+                netting.ready());
     }
 
     /**
@@ -576,6 +631,16 @@ public final class MrpTransferSearch {
                     "facilityId", candidate.sourceFacilityId(), "facilityIdTo", destination)));
         }
         return decision;
+    }
+
+    /** The lane's transfer time fence while the destination's rule honours the fences; null otherwise. */
+    private MrpTimeFence.Fence fenceOf(String source) {
+        return transferFences == null ? null : transferFences.apply(source);
+    }
+
+    /** The fence when it holds back what would otherwise ship at the moment given; null when it does not. */
+    private static MrpTimeFence.Fence heldBy(MrpTimeFence.Fence fence, Timestamp unfencedShip) {
+        return fence != null && fence.holdsBack(unfencedShip) ? fence : null;
     }
 
     private Timestamp walkBack(String source, String productId, Timestamp from, int shipDays, int transitDays) {
