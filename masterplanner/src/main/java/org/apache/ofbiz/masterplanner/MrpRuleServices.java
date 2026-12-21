@@ -54,12 +54,16 @@ public final class MrpRuleServices {
      *  is not one: its value is an MrpEventType id, checked on its own. */
     private static final Map<String, String> VOCABULARY = UtilMisc.toMap(
             MrpRuleInForce.SETTING_IDLE_CAPACITY_USE, "MRP_IDLE_CAPC_USE",
-            MrpRuleInForce.SETTING_TRANSFER_RESIDUAL, "MRP_XFER_RESIDUAL");
+            MrpRuleInForce.SETTING_TRANSFER_RESIDUAL, "MRP_XFER_RESIDUAL",
+            MrpRuleInForce.SETTING_DEMAND_AGGREGATION, "MRP_AGGR_PERIOD");
     /** Settings taking a plain Y or N. */
     private static final List<String> FLAG_SETTINGS = UtilMisc.toList(MrpRuleInForce.SETTING_DATED_DEMAND_FIRST,
             MrpRuleInForce.SETTING_GENERATE_TRANSFERS, MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM,
             MrpRuleInForce.SETTING_ALLOW_SUBSTITUTES, MrpRuleInForce.SETTING_SUBSTITUTE_KEEPS_MINIMUM,
             MrpRuleInForce.SETTING_SUBSTITUTE_WHOLE_ONLY);
+    /** The MRS_DMD_AGGR_ENUM values that make buckets, and so the only ones taking a number of periods. */
+    private static final List<String> BUCKETED = UtilMisc.toList(MrpRuleInForce.AGGREGATION_DAY,
+            MrpRuleInForce.AGGREGATION_WEEK);
 
     private MrpRuleServices() {
     }
@@ -80,14 +84,17 @@ public final class MrpRuleServices {
         String mrpRuleId = (String) context.get("mrpRuleId");
         String settingEnumId = (String) context.get("settingEnumId");
         String settingValue = (String) context.get("settingValue");
+        // Empty means the setting's own default, so it is stored as no qualifier at all.
+        String qualifierValue = UtilValidate.isEmpty((String) context.get("qualifierValue")) ? null
+                : (String) context.get("qualifierValue");
         Long sequenceNum = (Long) context.get("sequenceNum");
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp effectiveFrom = effectiveFrom(context, now);
         if (effectiveFrom.before(now)) {
             return changeInThePast(effectiveFrom, locale);
         }
-        String rejection = rejectionFor(delegator, locale, mrpRuleId, settingEnumId, settingValue, sequenceNum,
-                null, effectiveFrom);
+        String rejection = rejectionFor(delegator, locale, mrpRuleId, settingEnumId, settingValue, qualifierValue,
+                sequenceNum, null, effectiveFrom);
         if (rejection != null) {
             return ServiceUtil.returnError(rejection);
         }
@@ -107,6 +114,7 @@ public final class MrpRuleServices {
                     "mrpRuleSettingSeqId", seqId,
                     "settingEnumId", settingEnumId,
                     "settingValue", settingValue,
+                    "qualifierValue", qualifierValue,
                     "sequenceNum", sequenceNum,
                     "fromDate", effectiveFrom));
             Map<String, Object> result = ServiceUtil.returnSuccess();
@@ -166,8 +174,9 @@ public final class MrpRuleServices {
             boolean pending = isPending(setting, now);
             Timestamp startsAt = pending && context.get("effectiveFromDate") == null
                     ? setting.getTimestamp("fromDate") : effectiveFrom;
+            // The row keeps its qualifier, which has to fit the value it now carries.
             String rejection = rejectionFor(delegator, locale, mrpRuleId, setting.getString("settingEnumId"),
-                    settingValue, sequenceNum, seqId, startsAt);
+                    settingValue, setting.getString("qualifierValue"), sequenceNum, seqId, startsAt);
             if (rejection != null) {
                 return ServiceUtil.returnError(rejection);
             }
@@ -320,12 +329,15 @@ public final class MrpRuleServices {
     /**
      * Why this value may not be saved, or null when it may.
      *
+     * @param qualifierValue the value qualifying it, null for none; only DAY or WEEK aggregation takes one, its number
+     *        of periods
      * @param sequenceNum the row's sequence number, which a ladder row must carry - it is the row's rank
      * @param ignoreSeqId a row to disregard when checking for a duplicate rank, being the row under edit
      * @param effectiveFrom when the value would take effect; only rows still applying then can conflict with it
      */
     private static String rejectionFor(Delegator delegator, Locale locale, String mrpRuleId,
-            String settingEnumId, String settingValue, Long sequenceNum, String ignoreSeqId, Timestamp effectiveFrom) {
+            String settingEnumId, String settingValue, String qualifierValue, Long sequenceNum, String ignoreSeqId,
+            Timestamp effectiveFrom) {
         try {
             if (!isEnumerationOfType(delegator, settingEnumId, "MRP_RULE_SETTING")) {
                 return unknownSetting(settingEnumId, locale);
@@ -339,6 +351,19 @@ public final class MrpRuleServices {
             if (vocabulary != null && !isEnumerationOfType(delegator, settingValue, vocabulary)) {
                 return UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleValueUnknown",
                         UtilMisc.toMap("settingEnumId", settingEnumId, "settingValue", settingValue), locale);
+            }
+            if (qualifierValue != null) {
+                // Stored beside a value that reads none, a qualifier would never be read.
+                if (!MrpRuleInForce.SETTING_DEMAND_AGGREGATION.equals(settingEnumId)
+                        || !BUCKETED.contains(settingValue)) {
+                    return UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleQualifierNotTaken",
+                            UtilMisc.toMap("settingEnumId", settingEnumId, "settingValue", settingValue,
+                                    "qualifierValue", qualifierValue), locale);
+                }
+                if (MrpRuleInForce.aggregationPeriodsOf(qualifierValue) == null) {
+                    return UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleAggregationPeriodsInvalid",
+                            UtilMisc.toMap("settingEnumId", settingEnumId, "qualifierValue", qualifierValue), locale);
+                }
             }
             if (MrpRuleInForce.IDLE_CAPACITY_PARTIAL.equals(settingValue)) {
                 return UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleValueNotHonoured",
