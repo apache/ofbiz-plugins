@@ -707,15 +707,14 @@ public final class MrpCapacityBuilder {
                         .where("workEffortParentId", header.getString("workEffortId"),
                                 "workEffortTypeId", "PROD_ORDER_TASK")
                         .orderBy("priority").queryList();
-                BigDecimal toProduce = header.getBigDecimal("quantityToProduce");
-                BigDecimal received = header.getBigDecimal("quantityProduced");
-                BigDecimal remaining = MrpRunProgress.expectedOutput(toProduce, received,
-                        MrpRunProgress.rejectedUnits(tasks));
+                String productId = producedProductId(header);
+                // What the operations declared and the planned yields copied onto the run (MrpYieldRows.openRun).
+                MrpYield.OpenRun progress = MrpYieldRows.openRun(delegator, header, productId, tasks);
+                BigDecimal remaining = progress.expectedOutput();
                 if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
                     continue;
                 }
-                CommittedRun run = new CommittedRun(header.getString("workEffortId"),
-                        producedProductId(header), remaining);
+                CommittedRun run = new CommittedRun(header.getString("workEffortId"), productId, remaining);
                 run.estimatedStartDate = earliestStart(header, tasks);
                 run.setEstimatedCompletionDate(header.getTimestamp("estimatedCompletionDate"));
                 // A run genuinely turning began when it began. Kept apart from the planning date above, which
@@ -727,15 +726,12 @@ public final class MrpCapacityBuilder {
                 // must chain them rather than start each from its own anchor.
                 //
                 // OFBiz records the good and rejected units an operator declares on each operation, so each one is
-                // booked only for the units still to pass it (MrpRunProgress.unitsStillToPass). Units done at one
-                // operation are not moved on to the next early: the operations stay chained in routing order, which
-                // can only make the plan later than the floor, never earlier.
-                BigDecimal rejectedBefore = BigDecimal.ZERO;
-                for (GenericValue task : tasks) {
-                    BigDecimal stillToPass = MrpRunProgress.unitsStillToPass(toProduce, received, rejectedBefore,
-                            task.getBigDecimal("quantityProduced"), task.getBigDecimal("quantityRejected"));
-                    // Counted before any skip: a finished operation's rejects still never reach the later ones.
-                    rejectedBefore = rejectedBefore.add(MrpRunProgress.zero(task.getBigDecimal("quantityRejected")));
+                // booked only for the units still to pass it, after the planned losses of the operations before it.
+                // Units done at one operation are not moved on to the next early: the operations stay chained in
+                // routing order, which can only make the plan later than the floor, never earlier.
+                for (int i = 0; i < tasks.size(); i++) {
+                    GenericValue task = tasks.get(i);
+                    BigDecimal stillToPass = progress.stillToPass().get(i);
                     // An operation already finished consumed its machine time before this run was planned, so
                     // booking it again takes hours the shop floor has back. It matters only for a run genuinely
                     // turning: nothing else has completed operations.

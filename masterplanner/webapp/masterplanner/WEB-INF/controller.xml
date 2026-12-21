@@ -306,6 +306,51 @@ under the License.
         <security https="true" auth="true"/>
         <response name="success" type="view" value="FindBom"/>
     </request-map>
+    <!-- Planned yields (PROD_YIELD rows) of routings and routing operations. -->
+    <request-map uri="EditRoutingYields">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingYields"/>
+    </request-map>
+    <request-map uri="EditRoutingTaskYields">
+        <security https="true" auth="true"/>
+        <response name="success" type="view" value="EditRoutingTaskYields"/>
+    </request-map>
+    <request-map uri="createRoutingYield">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingYields"/>
+        <response name="error" type="view" value="EditRoutingYields"/>
+    </request-map>
+    <request-map uri="updateRoutingYield">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingYields"/>
+        <response name="error" type="view" value="EditRoutingYields"/>
+    </request-map>
+    <request-map uri="removeRoutingYield">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingYields"/>
+        <response name="error" type="view" value="EditRoutingYields"/>
+    </request-map>
+    <request-map uri="createRoutingTaskYield">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="createWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingTaskYields"/>
+        <response name="error" type="view" value="EditRoutingTaskYields"/>
+    </request-map>
+    <request-map uri="updateRoutingTaskYield">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingTaskYields"/>
+        <response name="error" type="view" value="EditRoutingTaskYields"/>
+    </request-map>
+    <request-map uri="removeRoutingTaskYield">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="removeWorkEffortGoodStandard"/>
+        <response name="success" type="view" value="EditRoutingTaskYields"/>
+        <response name="error" type="view" value="EditRoutingTaskYields"/>
+    </request-map>
     <!-- Manufacturing's routing, routing task and calendar requests, copied as they are for the screens copied
          from it. The events and services stay Manufacturing's own. -->
     <request-map uri="AddRoutingProductLink">
@@ -1030,6 +1075,8 @@ under the License.
     <view-map name="EditCalendarExceptionWeek" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#EditCalendarExceptionWeek"/>
     <view-map name="EditRouting" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRouting"/>
     <view-map name="EditRoutingTask" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTask"/>
+    <view-map name="EditRoutingYields" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingYields"/>
+    <view-map name="EditRoutingTaskYields" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskYields"/>
     <view-map name="EditCalendarWeek" type="screen" page="component://masterplanner/widget/CalendarScreens.xml#EditCalendarWeek"/>
     <view-map name="EditRoutingTaskCosts" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskCosts"/>
     <view-map name="EditRoutingTaskParties" type="screen" page="component://masterplanner/widget/RoutingScreens.xml#EditRoutingTaskParties"/>

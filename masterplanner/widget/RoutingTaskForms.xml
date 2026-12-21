@@ -288,6 +288,51 @@ under the License.
         </sort-order>
     </form>
 
+    <!-- Planned yields (PROD_YIELD) of a routing or a routing operation, one row per product and date. The screen
+         including them sets the requests, so the routing and the routing task screens share them. -->
+    <form name="EditWorkEffortYield" type="single" target="${yieldUpdateTarget}" title="" default-map-name="yieldRow"
+        header-row-style="header-row" default-table-style="basic-table">
+        <alt-target use-when="yieldRow==null" target="${yieldCreateTarget}"/>
+        <field name="workEffortId"><hidden/></field>
+        <field name="workEffortGoodStdTypeId"><hidden value="PROD_YIELD"/></field>
+        <field name="productId" use-when="yieldRow!=null"><display/></field>
+        <field name="productId" title="${uiLabelMap.ProductProductId}" use-when="yieldRow==null">
+            <lookup target-form-name="LookupProduct"/>
+        </field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}" use-when="yieldRow!=null"><display/></field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}" use-when="yieldRow==null"><date-time default-value="${nowTimestamp}"/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="estimatedQuantity" title="${uiLabelMap.ManufacturingRoutingYield}" required-field="true"
+                tooltip="${uiLabelMap.ManufacturingRoutingYieldHelp}"><text size="6"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit button-type="button"/></field>
+    </form>
+    <grid name="ListWorkEffortYields" list-name="yieldRows" title="" odd-row-style="alternate-row"
+        header-row-style="header-row-2" default-table-style="basic-table hover-bar">
+        <field name="productId" title="${uiLabelMap.ProductProductId}"><display/></field>
+        <field name="productName" entry-name="productId" title="${uiLabelMap.ProductProductName}">
+            <display-entity key-field-name="productId" entity-name="Product" description="${internalName}"/>
+        </field>
+        <field name="estimatedQuantity" title="${uiLabelMap.ManufacturingRoutingYield}"><display/></field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><display/></field>
+        <field name="editLink" title=" " widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonEdit}" target="${yieldEditTarget}" also-hidden="false">
+                <parameter param-name="workEffortId"/>
+                <parameter param-name="productId"/>
+                <parameter param-name="fromDate"/>
+            </hyperlink>
+        </field>
+        <field name="deleteLink" title=" " widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonDelete}" target="${yieldRemoveTarget}" also-hidden="false"
+                    request-confirmation="true">
+                <parameter param-name="workEffortId"/>
+                <parameter param-name="productId"/>
+                <parameter param-name="fromDate"/>
+                <parameter param-name="workEffortGoodStdTypeId" value="PROD_YIELD"/>
+            </hyperlink>
+        </field>
+    </grid>
+
     <!-- Routing Product Assoc -->
     <form name="EditRoutingProductLink" type="single" target="UpdateRoutingProductLink" title="" default-map-name="routingProductLink"
         header-row-style="header-row" default-table-style="basic-table">

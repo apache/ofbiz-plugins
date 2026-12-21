@@ -428,4 +428,21 @@ under the License.
         <attribute name="pegs" type="List" mode="OUT" optional="false"/>
         <attribute name="demandCounts" type="Map" mode="OUT" optional="false"/>
     </service>
+
+    <!-- Planned yield on routings and their operations -->
+    <service name="checkWorkEffortYield" engine="java" auth="false"
+            location="org.apache.ofbiz.masterplanner.MrpYieldServices" invoke="checkWorkEffortYield">
+        <description>Refuses a PROD_YIELD row whose yield, held in estimatedQuantity, is missing, 0 or less, or more
+            than 1, before it is saved. A yield is a decimal, 0.98 for 98%.</description>
+        <attribute name="estimatedQuantity" type="Double" mode="IN" optional="true"/>
+    </service>
+    <service name="copyProductionRunYields" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpYieldServices" invoke="copyProductionRunYields">
+        <description>Copies the PROD_YIELD rows in effect for a new Production Run's product onto the run: the
+            routing's onto its header, and each routing operation's onto the run task made from it. A header or task
+            that already has a row for the product is left alone, so a later change to the routing never changes a run
+            already created.</description>
+        <attribute name="productionRunId" type="String" mode="IN" optional="false"/>
+        <attribute name="routingId" type="String" mode="IN" optional="true"/>
+    </service>
 </services>

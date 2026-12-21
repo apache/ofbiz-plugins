@@ -27,11 +27,13 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -43,6 +45,8 @@ import org.apache.ofbiz.base.util.UtilValidate;
 import org.apache.ofbiz.entity.Delegator;
 import org.apache.ofbiz.entity.GenericEntityException;
 import org.apache.ofbiz.entity.GenericValue;
+import org.apache.ofbiz.entity.condition.EntityCondition;
+import org.apache.ofbiz.entity.condition.EntityOperator;
 import org.apache.ofbiz.entity.util.EntityQuery;
 import org.apache.ofbiz.manufacturing.bom.BOMNode;
 import org.apache.ofbiz.manufacturing.bom.BOMTree;
@@ -103,6 +107,19 @@ public final class MrpConstrainedPlanner {
     // structure is frozen; material and capacity remain live ledger state read per demand.
     private final Map<String, List<FrozenNode>> bomCache = new HashMap<>();
     private final Map<String, List<GenericValue>> routingTasksCache = new HashMap<>();
+    /** Each manufactured product's PROD_YIELD rows on its routing and operations, read with its routing tasks. */
+    private final Map<String, MrpYieldRows> yieldRowsByProduct = new HashMap<>();
+    /** A product's planned yield in one yield period ({@link #yieldPeriod}), picked from its rows. */
+    private final Map<String, RoutingYield> yieldByProductAndPeriod = new HashMap<>();
+    /** The moments after the run date at which any planned yield starts or ends, in order; read once, on first use. */
+    private List<Long> yieldChanges;
+    /**
+     * The date the planned yields of the order being planned are read on: its demand's due date, never before the run
+     * date, so a dated yield row applies to the orders needed while it is in effect. The run date outside a demand.
+     */
+    private Timestamp yieldDate;
+    /** PROD_YIELD rows whose value is out of range, as "workEffortId / productId", planned at 100% and reported. */
+    private final Set<String> invalidYields = new LinkedHashSet<>();
 
     private final String facilityId;
     /** Supplier lead time per product, resolved once per run (part of the freeze layer). */
@@ -141,6 +158,7 @@ public final class MrpConstrainedPlanner {
         this.materialLedger = materialLedger;
         this.capacityContext = capacityContext;
         this.referenceDate = referenceDate;
+        this.yieldDate = referenceDate;
         this.facilityId = facilityId;
     }
 
@@ -224,7 +242,7 @@ public final class MrpConstrainedPlanner {
             @Override
             public Timestamp madeBy(String productId, BigDecimal quantity, Timestamp start) {
                 List<GenericValue> tasks = cachedRoutingTasks(productId);
-                List<TaskLoad> loads = buildTaskLoads(tasks, quantity);
+                List<TaskLoad> loads = buildTaskLoads(productId, tasks, startsFor(productId, quantity));
                 Timestamp end = start;
                 for (int i = 0; i < tasks.size(); i++) {
                     long millis = loads.get(i).getTotalTimeMillis();
@@ -253,15 +271,21 @@ public final class MrpConstrainedPlanner {
      */
     public Timestamp bookApprovedProductionRunRequirement(String requirementId, String productId,
             BigDecimal quantity, Timestamp requiredByDate) {
+        return withYieldsOn(requiredByDate, () -> bookApproved(requirementId, productId, quantity, requiredByDate));
+    }
+
+    private Timestamp bookApproved(String requirementId, String productId, BigDecimal quantity,
+            Timestamp requiredByDate) {
         List<GenericValue> tasks = cachedRoutingTasks(productId);
         if (UtilValidate.isEmpty(tasks) || quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
         }
-        List<TaskLoad> loads = buildTaskLoads(tasks, quantity);
+        // An approved requirement carries the units to start, so its operations are booked for those.
+        List<TaskLoad> loads = buildTaskLoads(productId, tasks, quantity);
         Map<String, List<MrpTaskResources.Booking>> recorded = MrpRequirementResources.recorded(delegator,
                 requirementId);
         if (!recorded.isEmpty()) {
-            loads = pinnedTo(recorded, tasks, loads, quantity);
+            loads = pinnedTo(recorded, tasks, loads, productId, quantity);
         }
         OrderSchedule schedule = capacityContext.scheduleOrder(loads, requiredByDate);
         return schedule.getCompletionDate();
@@ -273,13 +297,17 @@ public final class MrpConstrainedPlanner {
      * beside it, with no alternate of its own. A planner approving a requirement approves where it runs.
      *
      * @param tasks the routing tasks, in the order of {@code loads}
+     * @param productId the product the requirement makes, whose routing's planned yield shares the starts out
+     * @param starts the units the requirement starts
      */
     private List<TaskLoad> pinnedTo(Map<String, List<MrpTaskResources.Booking>> recorded, List<GenericValue> tasks,
-            List<TaskLoad> loads, BigDecimal quantity) {
+            List<TaskLoad> loads, String productId, BigDecimal starts) {
         List<TaskLoad> pinned = new ArrayList<>();
+        RoutingYield routingYield = yieldOf(productId);
         for (int i = 0; i < loads.size(); i++) {
             TaskLoad load = loads.get(i);
             GenericValue task = tasks.get(i);
+            BigDecimal quantity = starts.multiply(routingYield.arrival(i)).setScale(QTY_SCALE, RoundingMode.HALF_UP);
             List<MrpTaskResources.Booking> rows = recorded.get(load.getWorkEffortId());
             if (rows == null || load.getFixedAssetId() == null) {
                 pinned.add(load);
@@ -355,19 +383,32 @@ public final class MrpConstrainedPlanner {
      * <p>Only the first BOM level, because those are the parts the order itself consumes. Anything deeper is
      * reached through the ordinary explosion when those component demands are planned in their own right, so
      * taking the whole tree here would count the lower levels twice.</p>
+     *
+     * @param productId the product the requirement makes
+     * @param starts the units the requirement starts, its quantity
+     * @param requiredByDate the requirement's required-by date, which dates the planned yields
+     * @return each immediate component and the quantity drawn, rounded up for a part counted in whole units
      */
-    public Map<String, BigDecimal> approvedProductionRunRequirementComponents(String productId, BigDecimal quantity) {
+    public Map<String, BigDecimal> approvedProductionRunRequirementComponents(String productId, BigDecimal starts,
+            Timestamp requiredByDate) {
+        return withYieldsOn(requiredByDate, () -> immediateComponents(productId, starts));
+    }
+
+    private Map<String, BigDecimal> immediateComponents(String productId, BigDecimal starts) {
         Map<String, BigDecimal> needs = new LinkedHashMap<>();
-        if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
+        if (starts == null || starts.compareTo(BigDecimal.ZERO) <= 0) {
             return needs;
         }
+        // Its parts are consumed by the units reaching each operation, at the BoM's own quantity per unit.
         for (FrozenNode frozen : frozenBom(productId)) {
             if (frozen.depth != 1) {
                 continue;
             }
-            needs.merge(frozen.productId, frozen.ratioPerRootUnit.multiply(quantity)
-                    .setScale(QTY_SCALE, RoundingMode.HALF_UP), BigDecimal::add);
+            needs.merge(frozen.productId, partsFor(productId, starts, frozen.consumingOperationId,
+                    partsPerStart(frozen.perParentStart, frozen.ratioPerRootUnit, productId, BigDecimal.ONE,
+                            frozen.consumingOperationId)), BigDecimal::add);
         }
+        needs.replaceAll((partId, need) -> partsNeeded(partId, need).setScale(QTY_SCALE, RoundingMode.HALF_UP));
         return needs;
     }
 
@@ -408,6 +449,12 @@ public final class MrpConstrainedPlanner {
      */
     public DemandPlan planDemand(String productId, List<MrpDemandBatches.Member> members, Timestamp dueDate,
             boolean shipsToCustomer, boolean searchOwnProduct) {
+        // Every level of the demand is planned with the yields in effect on its due date.
+        return withYieldsOn(dueDate, () -> planBatch(productId, members, dueDate, shipsToCustomer, searchOwnProduct));
+    }
+
+    private DemandPlan planBatch(String productId, List<MrpDemandBatches.Member> members, Timestamp dueDate,
+            boolean shipsToCustomer, boolean searchOwnProduct) {
         // One member's own quantity is the requested quantity itself, so a demand planned alone plans as before.
         BigDecimal requestedQuantity = members.stream().map(MrpDemandBatches.Member::quantity)
                 .reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
@@ -447,6 +494,7 @@ public final class MrpConstrainedPlanner {
         Map<String, BigDecimal> netRequirement = new HashMap<>();
         // Each made level's order quantity: the net requirement raised to the facility's minimum lot.
         Map<String, BigDecimal> lotRequirement = new HashMap<>();
+        Map<String, BigDecimal> lotStartsByProduct = new HashMap<>();
         // On-hand stock consumed per level, so a parent's cap can count stock as well as fresh production.
         Map<String, BigDecimal> stockApplied = new HashMap<>();
         Map<String, PlanNode> nodesByProduct = new HashMap<>();
@@ -492,13 +540,18 @@ public final class MrpConstrainedPlanner {
                 // order quantity, not what capacity allows, decides that a requirement exists, so a blocked level
                 // is still reported as short and still dates the components below it.
                 if (orderQuantity.compareTo(BigDecimal.ZERO) > 0) {
-                    BigDecimal lotQuantity = MrpLotSize.made(orderQuantity, reorderQuantity(node.productId));
+                    // The lot is started in whole units enough for the planned yield; the plan itself counts the
+                    // good units those starts deliver.
+                    BigDecimal lotStarts = MrpLotSize.made(startsFor(node.productId, orderQuantity),
+                            reorderQuantity(node.productId));
+                    BigDecimal lotQuantity = goodFrom(node.productId, lotStarts);
                     lotRequirement.put(node.productId, lotQuantity);
+                    lotStartsByProduct.put(node.productId, lotStarts);
                     boolean makesSomething = remainingToSupply.compareTo(BigDecimal.ZERO) > 0;
                     // Size the work by what it can make when it can make something, otherwise by what the order
                     // asked for, so a blocked level's dates still reflect the work it would have taken.
-                    List<TaskLoad> loads = buildTaskLoads(node.taskWorkEfforts,
-                            makesSomething ? remainingToSupply : lotQuantity);
+                    List<TaskLoad> loads = buildTaskLoads(node.productId, node.taskWorkEfforts,
+                            makesSomething ? startsFor(node.productId, remainingToSupply) : lotStarts);
                     // Capacity is booked only for output that will actually happen. A blocked level is dated from
                     // the material gate - the earliest it could have begun - without reserving machine time it
                     // cannot use, which would deny a later demand capacity that is genuinely free.
@@ -672,7 +725,8 @@ public final class MrpConstrainedPlanner {
                 // re-booking below (the only other place that holds them) is reached only when the floor moves
                 // the order, and placing work to finish when it is due makes that push uncommon.
                 capacityContext.holdTimeAheadOf(
-                        buildTaskLoads(run.node.taskWorkEfforts, run.quantity), floor);
+                        buildTaskLoads(run.node.productId, run.node.taskWorkEfforts,
+                                startsFor(run.node.productId, run.quantity)), floor);
             }
             if (floor != null && (finiteStart == null || floor.after(finiteStart))) {
                 // Pushed: the parts feeding this level are not ready until 'floor', so that is when it can begin -
@@ -695,7 +749,7 @@ public final class MrpConstrainedPlanner {
                 // Hand back the provisional booking so the re-measurement and the re-booking see the same free
                 // capacity, then re-size to what fits from the pegged start.
                 capacityContext.release(run.schedule);
-                run.unitsFromFloorByAsset = capacityByAsset(run.node.taskWorkEfforts, floor, false);
+                run.unitsFromFloorByAsset = capacityByAsset(run.node.productId, run.node.taskWorkEfforts, floor, false);
                 BigDecimal fromFloor = fewestUnits(run.unitsFromFloorByAsset);
                 BigDecimal runnable = (fromFloor == null) ? run.quantity : run.quantity.min(fromFloor);
                 // Never plan more than the parts actually produced below can support.
@@ -710,7 +764,8 @@ public final class MrpConstrainedPlanner {
                     // Held to the fence, the whole days before it are not held for this run: no new run may use them,
                     // so a later demand finds them free, is moved to the fence in its turn, and names the fence too.
                     rebooked = capacityContext.scheduleOrder(
-                            buildTaskLoads(run.node.taskWorkEfforts, runnable), run.neededBy, floor,
+                            buildTaskLoads(run.node.productId, run.node.taskWorkEfforts,
+                                    startsFor(run.node.productId, runnable)), run.neededBy, floor,
                             floorKind != FloorKind.TIME_FENCE);
                     if (rebooked.isHorizonExceeded()) {
                         // Even re-sized, the routing cannot finish inside the fence from its pegged start, so this
@@ -742,7 +797,7 @@ public final class MrpConstrainedPlanner {
                     // that shows the work running past the fence rather than a raw clock offset landing overnight
                     // or at a weekend.
                     run.quantity = BigDecimal.ZERO;
-                    long workMillis = workMillisOf(run.node.taskWorkEfforts, lotRequirement.getOrDefault(
+                    long workMillis = workMillisOf(run.node.productId, run.node.taskWorkEfforts, lotRequirement.getOrDefault(
                             run.node.productId, run.node.dependentDemand));
                     // Behind any order already dated on this machine that cannot be made either.
                     String machine = primaryFixedAssetId(run.node.taskWorkEfforts);
@@ -825,6 +880,7 @@ public final class MrpConstrainedPlanner {
             // reports where the constraint actually bites rather than only the finished good carrying the whole
             // plan's shortage.
             made.requirementQuantity = orderQuantity;
+            made.startQuantity = lotStartsByProduct.get(run.node.productId);
             made.peggedQuantity = netQuantity;
             made.unmetQuantity = unmet;
             made.parentProductId = run.node.parentProductId;
@@ -1082,7 +1138,8 @@ public final class MrpConstrainedPlanner {
             Timestamp from = waited ? run.effectiveStart : referenceDate;
             // What each work center could make over the same span with nothing booked on it, counted as the free
             // units are: over the whole horizon for a level that did not wait.
-            Map<String, Long> unitsIfFree = capacityByAsset(run.node.taskWorkEfforts, waited ? from : null, true);
+            Map<String, Long> unitsIfFree = capacityByAsset(run.node.productId, run.node.taskWorkEfforts,
+                    waited ? from : null, true);
             constraints.addAll(MrpConstraint.ofWorkCenters(productId,
                     capacityContext.workCentersToHorizon(units, unitsIfFree, netQuantity, from)));
             String reason = capReasons.get(productId);
@@ -1322,6 +1379,7 @@ public final class MrpConstrainedPlanner {
         byDepth.sort(Comparator.comparingInt(f -> f.depth));
         Map<String, BigDecimal> netByProduct = new HashMap<>();
         Map<String, BigDecimal> ratioByProduct = new HashMap<>();
+        Map<String, BigDecimal> startsByProduct = new HashMap<>();
         for (FrozenNode frozen : byDepth) {
             PlanNode node = new PlanNode();
             node.productId = frozen.productId;
@@ -1334,6 +1392,7 @@ public final class MrpConstrainedPlanner {
             node.depth = frozen.depth;
             node.parentProductId = frozen.parentProductId;
             node.consumingOperationId = frozen.consumingOperationId;
+            node.perParentStart = frozen.perParentStart;
 
             // This node's own demand, in NODE units: the ROOT takes the demand itself, every other level takes
             // what its parent still has to make, times how much of this component one parent unit consumes. That
@@ -1346,7 +1405,15 @@ public final class MrpConstrainedPlanner {
                 BigDecimal perParentUnit = (parentRatio == null || parentRatio.compareTo(BigDecimal.ZERO) <= 0)
                         ? frozen.ratioPerRootUnit
                         : frozen.ratioPerRootUnit.divide(parentRatio, QTY_SCALE + 4, RoundingMode.HALF_UP);
-                node.dependentDemand = parentNet.multiply(perParentUnit).setScale(QTY_SCALE, RoundingMode.HALF_UP);
+                // A parent made here consumes a part for the units it starts that are expected to reach the operation
+                // consuming it, not only for the good units they deliver; the order's need of a part counted in
+                // whole units is rounded up.
+                BigDecimal parentStarts = startsByProduct.get(frozen.parentProductId);
+                BigDecimal need = parentStarts == null ? parentNet.multiply(perParentUnit)
+                        : partsFor(frozen.parentProductId, parentStarts, frozen.consumingOperationId,
+                                partsPerStart(frozen.perParentStart, frozen.ratioPerRootUnit, frozen.parentProductId,
+                                        parentRatio, frozen.consumingOperationId));
+                node.dependentDemand = partsNeeded(frozen.productId, need).setScale(QTY_SCALE, RoundingMode.HALF_UP);
             }
             // Component substitution (OFBIZ-13794) comes first: what the facility's own shelf holds of a substitute is
             // used before goods are moved between facilities. The demand's own product is never substituted.
@@ -1364,7 +1431,9 @@ public final class MrpConstrainedPlanner {
             // components are exploded from the lot: the parts for the surplus are consumed as surely as the rest.
             BigDecimal net = node.dependentDemand.subtract(node.availableBefore).max(BigDecimal.ZERO);
             if (frozen.manufactured) {
-                node.lotExtra = MrpLotSize.made(net, reorderQuantity(frozen.productId)).subtract(net);
+                BigDecimal lotStarts = MrpLotSize.made(startsFor(frozen.productId, net), reorderQuantity(frozen.productId));
+                node.lotExtra = goodFrom(frozen.productId, lotStarts).subtract(net).max(BigDecimal.ZERO);
+                startsByProduct.put(frozen.productId, lotStarts);
             }
             netByProduct.put(frozen.productId, net.add(node.lotExtra));
             ratioByProduct.put(frozen.productId, frozen.ratioPerRootUnit);
@@ -1375,7 +1444,7 @@ public final class MrpConstrainedPlanner {
                 // cannot erase machine time the level could genuinely use. Material limits the QUANTITY through a
                 // component's own materialCeiling, and a procurable component is a lead-time delay dated by
                 // Phases 2 and 3.
-                node.unitsByAsset = capacityByAsset(node.taskWorkEfforts, null, false);
+                node.unitsByAsset = capacityByAsset(frozen.productId, node.taskWorkEfforts, null, false);
                 BigDecimal capacityUnits = fewestUnits(node.unitsByAsset);
                 node.ceiling = (capacityUnits == null) ? null
                         : MrpBottleneckSizer.capacityCeiling(node.availableBefore.add(capacityUnits), node.ratioPerFg);
@@ -1483,8 +1552,8 @@ public final class MrpConstrainedPlanner {
         if (unmet.compareTo(BigDecimal.ZERO) <= 0 || run.quantity.compareTo(BigDecimal.ZERO) <= 0) {
             return run.effectiveCompletion;
         }
-        long outstanding = workMillisOf(run.node.taskWorkEfforts, orderQuantity)
-                - workMillisOf(run.node.taskWorkEfforts, run.quantity);
+        long outstanding = workMillisOf(run.node.productId, run.node.taskWorkEfforts, orderQuantity)
+                - workMillisOf(run.node.productId, run.node.taskWorkEfforts, run.quantity);
         if (outstanding <= 0L) {
             return run.effectiveCompletion;
         }
@@ -1492,9 +1561,10 @@ public final class MrpConstrainedPlanner {
                 run.effectiveCompletion, outstanding);
     }
 
-    /** Total machine time a routing needs for a quantity, across all of its tasks. */
-    private long workMillisOf(List<GenericValue> tasks, BigDecimal quantity) {
-        return buildTaskLoads(tasks, quantity).stream().mapToLong(TaskLoad::getTotalTimeMillis).sum();
+    /** The machine time a level's routing takes to deliver the good units given, started for its planned yield. */
+    private long workMillisOf(String productId, List<GenericValue> tasks, BigDecimal good) {
+        return buildTaskLoads(productId, tasks, startsFor(productId, good)).stream()
+                .mapToLong(TaskLoad::getTotalTimeMillis).sum();
     }
 
     /**
@@ -1570,11 +1640,10 @@ public final class MrpConstrainedPlanner {
             BigDecimal available = produced.add(
                     stockApplied.getOrDefault(other.node.productId, BigDecimal.ZERO));
             PlanNode childNode = nodesByProduct.get(other.node.productId);
-            BigDecimal childPerParent = (childNode == null) ? null : childPerParent(childNode, run.node);
-            if (childPerParent == null) {
+            BigDecimal parentUnits = (childNode == null) ? null : parentsSupportedBy(childNode, run.node, available);
+            if (parentUnits == null) {
                 continue;
             }
-            BigDecimal parentUnits = available.divide(childPerParent, 0, RoundingMode.DOWN).setScale(QTY_SCALE);
             supported = (supported == null) ? parentUnits : supported.min(parentUnits);
         }
         return supported == null ? run.quantity : supported;
@@ -1641,8 +1710,9 @@ public final class MrpConstrainedPlanner {
             }
             for (PlanNode child : childrenByParent.getOrDefault(node.productId, List.of())) {
                 BigDecimal childProducible = producible.get(child.productId);
-                BigDecimal childPerParent = (childProducible == null) ? null : childPerParent(child, node);
-                if (childPerParent == null) {
+                BigDecimal supported = (childProducible == null) ? null
+                        : parentsSupportedBy(child, node, childProducible);
+                if (supported == null) {
                     continue;
                 }
                 // Whole parent units this child can support: partial sets cannot be assembled. The parent's own
@@ -1650,8 +1720,7 @@ public final class MrpConstrainedPlanner {
                 // and the netted units consume no components at all - so this figure has to be lifted onto the
                 // same GROSS scale as the dependentDemand and supplyUnits it is compared against, or the firm
                 // supply would be subtracted twice.
-                BigDecimal supportedParents = childProducible.divide(childPerParent, 0, RoundingMode.DOWN)
-                        .setScale(QTY_SCALE).add(node.availableBefore);
+                BigDecimal supportedParents = supported.add(node.availableBefore);
                 if (supportedParents.compareTo(capped) < 0) {
                     capped = supportedParents;
                     reason = CAPPED_BY_COMPONENT + child.productId;
@@ -1698,7 +1767,9 @@ public final class MrpConstrainedPlanner {
                 continue;
             }
             List<SizingOp> steps = new ArrayList<>();
-            for (GenericValue task : node.taskWorkEfforts) {
+            RoutingYield routingYield = yieldOf(node.productId);
+            for (int i = 0; i < node.taskWorkEfforts.size(); i++) {
+                GenericValue task = node.taskWorkEfforts.get(i);
                 // A task with alternates is sized on the one able to make the most, as the order can run there.
                 MrpTaskResources.Option option = bestForSizing(task, capacityContext.getRunStartDate(), false);
                 if (option == null) {
@@ -1711,9 +1782,13 @@ public final class MrpConstrainedPlanner {
                 if (!ledger.isTracked(fixedAssetId) || (setup <= 0L && perUnit <= 0L)) {
                     continue;
                 }
-                steps.add(new SizingOp(fixedAssetId, setup, perUnit, splitAmongAlternates
+                // The chain sizes a level in its good units, and a task works the units reaching it: for each good
+                // unit, the share of the starts reaching the task over the yield.
+                double perGoodUnit = perUnit * routingYield.arrival(i).doubleValue()
+                        / routingYield.combined().doubleValue();
+                steps.add(new SizingOp(fixedAssetId, setup, perGoodUnit, splitAmongAlternates
                         ? alternatesAtTheRateOf(task, perUnit) : Map.of()));
-                double perRootUnit = perUnit * (node.ratioPerFg == null ? 1d : node.ratioPerFg.doubleValue());
+                double perRootUnit = perGoodUnit * (node.ratioPerFg == null ? 1d : node.ratioPerFg.doubleValue());
                 loadByAsset.computeIfAbsent(fixedAssetId, k -> new HashMap<>()).merge(node.productId, perRootUnit,
                         Double::sum);
             }
@@ -1756,11 +1831,11 @@ public final class MrpConstrainedPlanner {
      *
      * @param assetId the machine it is sized on
      * @param setup its setup time, in milliseconds
-     * @param perUnit its time per unit, in milliseconds
+     * @param perUnit its time per good unit of the level, in milliseconds
      * @param alternates the resources it may be shared with, each at its rate relative to the machine's; empty when
      *        it is not shared
      */
-    private record SizingOp(String assetId, long setup, long perUnit, Map<String, Double> alternates) { }
+    private record SizingOp(String assetId, long setup, double perUnit, Map<String, Double> alternates) { }
 
     /** One level of {@link #chainSizing} and, under it, its components. */
     private MrpChainSizer.Level chainLevel(PlanNode node, Map<String, List<PlanNode>> childrenByParent,
@@ -1869,8 +1944,14 @@ public final class MrpConstrainedPlanner {
                 continue;
             }
             BigDecimal parentStock = parent.availableBefore == null ? BigDecimal.ZERO : parent.availableBefore;
-            BigDecimal used = parentMakes.subtract(parentStock).max(BigDecimal.ZERO).multiply(perParent)
-                    .setScale(QTY_SCALE, RoundingMode.UP);
+            BigDecimal parentMade = parentMakes.subtract(parentStock).max(BigDecimal.ZERO);
+            // A parent started for a planned yield consumes the parts of the units it starts, as its dependent
+            // demand counts them, not of the good units they deliver.
+            BigDecimal used = yieldOf(parent.productId).combined().compareTo(BigDecimal.ONE) == 0
+                    ? parentMade.multiply(perParent)
+                    : partsNeeded(node.productId, partsFor(parent.productId, startsFor(parent.productId, parentMade),
+                            node.consumingOperationId, partsPerStart(node, parent)));
+            used = used.setScale(QTY_SCALE, RoundingMode.UP);
             if (used.compareTo(own) < 0) {
                 producible.put(node.productId, used);
             }
@@ -1900,16 +1981,71 @@ public final class MrpConstrainedPlanner {
     }
 
     /**
-     * Child units consumed per parent unit, or null when either BOM ratio is absent or not positive, so a missing
-     * ratio places no cap instead of being divided by.
+     * Child units consumed per good parent unit, or null when either BOM ratio is absent or not positive, so a missing
+     * ratio places no cap instead of being divided by. A fraction over the parent's planned yield, so it serves only
+     * where a level is sized or shared out in fractions; whole units are turned into one another by
+     * {@link #partsPerStart(PlanNode, PlanNode)}.
      */
-    private static BigDecimal childPerParent(PlanNode child, PlanNode parent) {
+    private BigDecimal childPerParent(PlanNode child, PlanNode parent) {
         if (child.ratioPerFg == null || child.ratioPerFg.compareTo(BigDecimal.ZERO) <= 0
                 || parent.ratioPerFg == null || parent.ratioPerFg.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
         }
-        BigDecimal perParent = child.ratioPerFg.divide(parent.ratioPerFg, QTY_SCALE + 4, RoundingMode.HALF_UP);
+        BigDecimal perParent = child.perParentStart == null
+                ? child.ratioPerFg.divide(parent.ratioPerFg, QTY_SCALE + 4, RoundingMode.HALF_UP)
+                : child.perParentStart.multiply(shareReaching(parent.productId, child.consumingOperationId))
+                        .divide(yieldOf(parent.productId).combined(), QTY_SCALE + 4, RoundingMode.HALF_UP);
         return perParent.compareTo(BigDecimal.ZERO) > 0 ? perParent : null;
+    }
+
+    /** The parts of a level per unit of its parent started and reaching the operation consuming it; null with none. */
+    private BigDecimal partsPerStart(PlanNode child, PlanNode parent) {
+        return partsPerStart(child.perParentStart, child.ratioPerFg, parent.productId, parent.ratioPerFg,
+                child.consumingOperationId);
+    }
+
+    /**
+     * The parts of a component per unit of its parent started and reaching the operation consuming it: the BoM's own
+     * quantity, scrap included. The planned yield is applied once, where the parent's good units are turned into the
+     * units it starts, and the parts follow from those at the BoM's quantity, as 264 boards started need 264 decks and
+     * 528 veneers at two a deck. A component reached by more than one path has no one BoM quantity, and is given its
+     * share of the ratios per root unit as before.
+     *
+     * @param perParentStart the BoM's quantity per parent unit, null for a component reached by more than one path
+     * @param ratio the component's ratio per good root unit
+     * @param parentId the parent the component is consumed by
+     * @param parentRatio the parent's ratio per good root unit
+     * @param operationId the parent's operation consuming the component, null when the BoM names none
+     * @return the parts per unit reaching the operation, null when the ratios give none
+     */
+    private BigDecimal partsPerStart(BigDecimal perParentStart, BigDecimal ratio, String parentId,
+            BigDecimal parentRatio, String operationId) {
+        if (perParentStart != null) {
+            return perParentStart;
+        }
+        if (ratio == null || ratio.signum() <= 0 || parentRatio == null || parentRatio.signum() <= 0) {
+            return null;
+        }
+        return ratio.multiply(yieldOf(parentId).combined())
+                .divide(parentRatio.multiply(shareReaching(parentId, operationId)), QTY_SCALE + 4, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * The whole good units of a parent the units of one of its parts support: the parts are turned into the units of
+     * the parent started at the BoM's quantity, and those into the good units they deliver by the parent's planned
+     * yield, so 528 veneers at two a deck support 264 decks started, and 264 boards started at 0.95 make 250 good.
+     *
+     * @return the whole good units, null when the ratios give no quantity per parent
+     */
+    private BigDecimal parentsSupportedBy(PlanNode child, PlanNode parent, BigDecimal available) {
+        BigDecimal perStart = partsPerStart(child, parent);
+        if (perStart == null || perStart.signum() <= 0) {
+            return null;
+        }
+        BigDecimal reaching = MrpBottleneckSizer.wholeUnits(available, perStart);
+        BigDecimal share = shareReaching(parent.productId, child.consumingOperationId);
+        BigDecimal starts = share.compareTo(BigDecimal.ONE) == 0 ? reaching : MrpBottleneckSizer.wholeUnits(reaching, share);
+        return goodFrom(parent.productId, starts).setScale(0, RoundingMode.DOWN).setScale(QTY_SCALE);
     }
 
     /**
@@ -1961,9 +2097,13 @@ public final class MrpConstrainedPlanner {
         return worst != null ? worst : new Binding(fallback, null);
     }
 
-    /** Frozen BOM structure for a root product: per-unit ratios + manufactured flags, exploded once per run. */
+    /**
+     * Frozen BOM structure for a root product: per-unit ratios + manufactured flags, exploded once per run and yield
+     * period.
+     */
     private List<FrozenNode> frozenBom(String rootProductId) {
-        return bomCache.computeIfAbsent(rootProductId, this::explodeUnit);
+        // The ratios hold the planned yields of the levels above each part, so they are kept per yield period.
+        return bomCache.computeIfAbsent(rootProductId + "#" + yieldPeriod(), k -> explodeUnit(rootProductId));
     }
 
     /**
@@ -1999,18 +2139,32 @@ public final class MrpConstrainedPlanner {
                     continue;
                 }
                 String productId = product.getString("productId");
-                BigDecimal scaled = ratio.setScale(QTY_SCALE, RoundingMode.HALF_UP);
+                // Each level above is started for its planned yield, and a part is needed for the units reaching the
+                // operation consuming it: the ratio is per good unit of the root.
+                BOMNode below = bomNode;
+                for (BOMNode above = bomNode.getParentNode(); above != null; below = above, above = above.getParentNode()) {
+                    if (above.getProduct() != null) {
+                        String aboveId = above.getProduct().getString("productId");
+                        ratio = ratio.multiply(shareReaching(aboveId, consumingOperation(below)))
+                                .divide(yieldOf(aboveId).combined(), QTY_SCALE + 4, RoundingMode.HALF_UP);
+                    }
+                }
+                // Kept at the precision it was divided at: a ratio over a yield cut to the quantity scale, e.g.,
+                // 1 / 0.95 as 1.052632, comes back times the yield as a part and a fraction too many.
+                BigDecimal scaled = ratio.setScale(QTY_SCALE + 4, RoundingMode.HALF_UP);
                 FrozenNode existing = byProduct.get(productId);
                 if (existing != null) {
                     // Same product reached by another path: add its share, and treat the level as the deepest of
                     // its occurrences so it is still sized before - and planned after - every parent using it.
                     existing.ratioPerRootUnit = existing.ratioPerRootUnit.add(scaled);
+                    existing.perParentStart = null;
                     existing.depth = Math.max(existing.depth, bomNode.getDepth());
                     continue;
                 }
                 FrozenNode node = new FrozenNode();
                 node.productId = productId;
                 node.ratioPerRootUnit = scaled;
+                node.perParentStart = quantityPerParent(bomNode);
                 node.manufactured = bomNode.isManufactured();
                 // Where this node sits in the tree, so one demand's levels can be scheduled in dependency
                 // order, and WHICH operation of the parent consumes it - a component is needed when the
@@ -2053,12 +2207,15 @@ public final class MrpConstrainedPlanner {
      * @param ifFree true to count the machines as if nothing were booked on them
      * @return units per machine, in routing order; empty when capacity binds on none of them
      */
-    private Map<String, Long> capacityByAsset(List<GenericValue> tasks, Timestamp notBefore, boolean ifFree) {
+    private Map<String, Long> capacityByAsset(String productId, List<GenericValue> tasks, Timestamp notBefore,
+            boolean ifFree) {
         Map<String, Long> unitsByAsset = new LinkedHashMap<>();
         if (UtilValidate.isEmpty(tasks)) {
             return unitsByAsset;
         }
-        for (GenericValue task : tasks) {
+        RoutingYield routingYield = yieldOf(productId);
+        for (int i = 0; i < tasks.size(); i++) {
+            GenericValue task = tasks.get(i);
             // A task with alternates is sized on the one able to make the most, as the order can run there.
             MrpTaskResources.Option option = bestForSizing(task, notBefore, ifFree);
             if (option == null) {
@@ -2083,6 +2240,12 @@ public final class MrpConstrainedPlanner {
             if (splitAmongAlternates) {
                 // Shared among its resources, the task can make what all of them make together.
                 maxUnits = unitsOnEveryOption(task, notBefore, ifFree);
+            }
+            if (maxUnits != Long.MAX_VALUE) {
+                // The units a task can work are those reaching it, so the good units of the product they stand for
+                // are those times the yield, over the share of the starts reaching the task.
+                maxUnits = BigDecimal.valueOf(maxUnits).multiply(routingYield.combined())
+                        .divide(routingYield.arrival(i), 0, RoundingMode.DOWN).longValue();
             }
             unitsByAsset.merge(fixedAssetId, maxUnits, Math::min);
         }
@@ -2121,6 +2284,7 @@ public final class MrpConstrainedPlanner {
     private List<GenericValue> routingTasks(String productId) {
         List<GenericValue> tasks = new LinkedList<>();
         List<GenericValue> assocs;
+        GenericValue routing;
         try {
             Map<String, Object> out = dispatcher.runSync("getProductRouting",
                     UtilMisc.<String, Object>toMap("productId", productId, "userLogin", userLogin));
@@ -2128,6 +2292,7 @@ public final class MrpConstrainedPlanner {
                 return tasks;
             }
             assocs = UtilGenerics.cast(out.get("tasks"));
+            routing = (GenericValue) out.get("routing");
         } catch (GenericServiceException e) {
             Debug.logWarning("Constrained MRP: getProductRouting failed for " + productId + ": " + e.getMessage(), MODULE);
             return tasks;
@@ -2145,7 +2310,187 @@ public final class MrpConstrainedPlanner {
                 Debug.logWarning("Constrained MRP: cannot read routing task: " + e.getMessage(), MODULE);
             }
         }
+        readYieldRows(productId, routing, tasks);
         return tasks;
+    }
+
+    /** Reads a product's PROD_YIELD rows on its routing and routing tasks, for every date. */
+    private void readYieldRows(String productId, GenericValue routing, List<GenericValue> tasks) {
+        List<String> taskIds = new ArrayList<>(tasks.size());
+        for (GenericValue task : tasks) {
+            taskIds.add(task.getString("workEffortId"));
+        }
+        try {
+            yieldRowsByProduct.put(productId, MrpYieldRows.read(delegator, productId,
+                    routing == null ? null : routing.getString("workEffortId"), taskIds, true, true));
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Constrained MRP: cannot read the planned yields of " + productId + ", planned at 100%: "
+                    + e.getMessage(), MODULE);
+        }
+    }
+
+    /** The planned yield of a product's routing on {@link #yieldDate}, 100% for a product with none. */
+    private RoutingYield yieldOf(String productId) {
+        cachedRoutingTasks(productId);
+        MrpYieldRows rows = yieldRowsByProduct.get(productId);
+        if (rows == null || rows.isEmpty()) {
+            return RoutingYield.NONE;
+        }
+        return yieldByProductAndPeriod.computeIfAbsent(productId + "#" + yieldPeriod(), k -> {
+            MrpYieldRows.Applied applied = rows.on(yieldDate);
+            invalidYields.addAll(applied.invalid());
+            return new RoutingYield(applied.combined(), applied.arrivals());
+        });
+    }
+
+    /**
+     * Runs one piece of planning with the planned yields in effect on a date: the run date when the date is missing
+     * or earlier.
+     */
+    private <T> T withYieldsOn(Timestamp date, Supplier<T> work) {
+        Timestamp previous = yieldDate;
+        yieldDate = date == null || date.before(referenceDate) ? referenceDate : date;
+        try {
+            return work.get();
+        } finally {
+            yieldDate = previous;
+        }
+    }
+
+    /**
+     * The yield period {@link #yieldDate} falls in: the number of moments after the run date, up to it, at which any
+     * PROD_YIELD row starts or ends. Every planned yield is the same throughout a period, so yields and the BoM
+     * ratios built on them are kept per period; with no dated change ahead, a run has one period.
+     */
+    private int yieldPeriod() {
+        if (yieldChanges == null) {
+            yieldChanges = readYieldChanges();
+        }
+        long at = yieldDate.getTime();
+        int period = 0;
+        while (period < yieldChanges.size() && yieldChanges.get(period) <= at) {
+            period++;
+        }
+        return period;
+    }
+
+    private List<Long> readYieldChanges() {
+        Set<Long> changes = new TreeSet<>();
+        try {
+            for (GenericValue row : EntityQuery.use(delegator).from("WorkEffortGoodStandard")
+                    .where(EntityCondition.makeCondition("workEffortGoodStdTypeId", MrpYieldRows.PROD_YIELD),
+                            EntityCondition.makeCondition(EntityCondition.makeCondition("fromDate",
+                                    EntityOperator.GREATER_THAN, referenceDate), EntityOperator.OR,
+                                    EntityCondition.makeCondition("thruDate", EntityOperator.GREATER_THAN, referenceDate)))
+                    .select("fromDate", "thruDate").queryList()) {
+                for (String field : List.of("fromDate", "thruDate")) {
+                    Timestamp moment = row.getTimestamp(field);
+                    if (moment != null && moment.after(referenceDate)) {
+                        changes.add(moment.getTime());
+                    }
+                }
+            }
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Constrained MRP: cannot read when planned yields change: " + e.getMessage(), MODULE);
+        }
+        return new ArrayList<>(changes);
+    }
+
+    /** The units to start, in whole units, for the good units of a product given. */
+    private BigDecimal startsFor(String productId, BigDecimal good) {
+        return MrpYield.startQuantity(good, yieldOf(productId).combined());
+    }
+
+    /** The good units the units started deliver under the product's planned yield. */
+    private BigDecimal goodFrom(String productId, BigDecimal starts) {
+        BigDecimal combined = yieldOf(productId).combined();
+        return combined.compareTo(BigDecimal.ONE) == 0 ? starts
+                : MrpYield.goodUnits(starts, combined, countedInWholeUnits(productId))
+                        .setScale(QTY_SCALE, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * The parts of a component an order of a made product consumes: the units it starts that are expected to reach the
+     * operation consuming the part, rounded up to whole units unless measured by weight, volume, length or area, times
+     * the part per unit reaching it.
+     *
+     * @param parentId the product the order makes
+     * @param starts the units the order starts
+     * @param operationId the operation consuming the part, null when the BoM names none
+     * @param perUnitReaching the part per unit of the parent reaching the operation, the BoM's quantity
+     * @return the parts the order needs, before rounding the part itself to whole units
+     */
+    private BigDecimal partsFor(String parentId, BigDecimal starts, String operationId, BigDecimal perUnitReaching) {
+        return MrpYield.unitsReaching(starts, shareReaching(parentId, operationId), countedInWholeUnits(parentId))
+                .multiply(perUnitReaching);
+    }
+
+    /** The share of a made product's starts expected to reach one of its routing operations, 1 when none is named. */
+    private BigDecimal shareReaching(String productId, String operationId) {
+        if (operationId == null) {
+            return BigDecimal.ONE;
+        }
+        cachedRoutingTasks(productId);
+        MrpYieldRows rows = yieldRowsByProduct.get(productId);
+        if (rows == null || rows.isEmpty()) {
+            return BigDecimal.ONE;
+        }
+        return yieldOf(productId).arrival(rows.indexOf(operationId));
+    }
+
+    /**
+     * The BoM's quantity of a node per unit of its parent, as OFBiz works it out: the quantity per times the scrap
+     * factor, or what the line's formula gives. The tree only multiplies down from the root, so the quotient of the two
+     * quantities is exact. Null for the root, or a parent of no quantity.
+     */
+    private static BigDecimal quantityPerParent(BOMNode node) {
+        BOMNode parent = node.getParentNode();
+        if (parent == null || parent.getQuantity() == null || parent.getQuantity().signum() <= 0) {
+            return null;
+        }
+        return node.getQuantity().divide(parent.getQuantity(), QTY_SCALE + 4, RoundingMode.HALF_UP);
+    }
+
+    /** The routing operation the BoM line of a node names as consuming it, null when none. */
+    private static String consumingOperation(BOMNode node) {
+        GenericValue assoc = node.getProductAssoc();
+        return assoc == null ? null : assoc.getString("routingWorkEffortId");
+    }
+
+    /** The parts one order needs of a component, rounded up when it is counted in whole units. */
+    private BigDecimal partsNeeded(String productId, BigDecimal need) {
+        return MrpYield.partsNeeded(need, countedInWholeUnits(productId));
+    }
+
+    /** Whether a product's good output is counted in whole units ({@link MrpYieldRows#countedInWholeUnits}). */
+    private boolean countedInWholeUnits(String productId) {
+        try {
+            return MrpYieldRows.countedInWholeUnits(delegator, productId);
+        } catch (GenericEntityException e) {
+            Debug.logWarning("Constrained MRP: cannot read the unit of " + productId + ": " + e.getMessage(), MODULE);
+            return true;
+        }
+    }
+
+    /**
+     * The good units a product's approved requirement delivers: it carries the units to start.
+     *
+     * @param productId the product made
+     * @param starts the requirement's quantity
+     * @param requiredByDate the requirement's required-by date, which dates the planned yield
+     * @return the units expected out of it
+     */
+    public BigDecimal approvedRequirementOutput(String productId, BigDecimal starts, Timestamp requiredByDate) {
+        return withYieldsOn(requiredByDate, () -> goodFrom(productId, starts));
+    }
+
+    /**
+     * The PROD_YIELD rows whose value is out of range, so the run can report them. Each was planned at 100%.
+     *
+     * @return each as "workEffortId / productId", in the order met
+     */
+    public Set<String> getInvalidYields() {
+        return Collections.unmodifiableSet(invalidYields);
     }
 
     /**
@@ -2239,12 +2584,19 @@ public final class MrpConstrainedPlanner {
         return best;
     }
 
-    private List<TaskLoad> buildTaskLoads(List<GenericValue> tasks, BigDecimal quantity) {
+    /**
+     * The work each routing task of a level takes for the units started, each task worked for the share of the starts
+     * reaching it under the routing's planned yield.
+     */
+    private List<TaskLoad> buildTaskLoads(String productId, List<GenericValue> tasks, BigDecimal starts) {
         List<TaskLoad> loads = new LinkedList<>();
         if (tasks == null) {
             return loads;
         }
-        for (GenericValue task : tasks) {
+        RoutingYield routingYield = yieldOf(productId);
+        for (int i = 0; i < tasks.size(); i++) {
+            GenericValue task = tasks.get(i);
+            BigDecimal quantity = starts.multiply(routingYield.arrival(i)).setScale(QTY_SCALE, RoundingMode.HALF_UP);
             long totalTime = ProductionRun.getEstimatedTaskTime(task, quantity, dispatcher);
             if (task.get("fixedAssetId") == null && task.get("estimatedSetupMillis") == null
                     && task.get("estimatedMilliSeconds") == null && task.get("estimateCalcMethod") == null) {
@@ -2892,6 +3244,8 @@ public final class MrpConstrainedPlanner {
     private static final class PlanNode {
         private String productId;
         private BigDecimal ratioPerFg;
+        /** The BoM's quantity per unit of the parent, scrap included; null when reached by more than one path. */
+        private BigDecimal perParentStart;
         private boolean manufactured;
         private BigDecimal availableBefore;
         private BigDecimal ceiling;
@@ -2912,6 +3266,20 @@ public final class MrpConstrainedPlanner {
     }
 
     /**
+     * A routing's planned yield: the yield that applies, and the share of the starts reaching each routing task.
+     *
+     * @param combined the yield as a decimal, 1 for none
+     * @param arrivals per routing task in order, the share of the starts reaching it
+     */
+    private record RoutingYield(BigDecimal combined, List<BigDecimal> arrivals) {
+        private static final RoutingYield NONE = new RoutingYield(BigDecimal.ONE, List.of());
+
+        private BigDecimal arrival(int i) {
+            return i >= 0 && i < arrivals.size() ? arrivals.get(i) : BigDecimal.ONE;
+        }
+    }
+
+    /**
      * Frozen (quantity-invariant) BOM node: product, per-root-unit ratio, whether it is manufactured, and its
      * position in the tree — depth, parent, and the parent operation that consumes it — so one demand's levels
      * can be dated in dependency order.
@@ -2919,6 +3287,8 @@ public final class MrpConstrainedPlanner {
     private static final class FrozenNode {
         private String productId;
         private BigDecimal ratioPerRootUnit;
+        /** The BoM's quantity per unit of the parent, scrap included; null when reached by more than one path. */
+        private BigDecimal perParentStart;
         private boolean manufactured;
         private int depth;
         private String parentProductId;
@@ -2974,6 +3344,8 @@ public final class MrpConstrainedPlanner {
         private Timestamp availableDate;
         private Timestamp neededByDate;
         private BigDecimal requirementQuantity;
+        /** The units to start for a manufactured order under its routing's planned yield; null when not planned so. */
+        private BigDecimal startQuantity;
         private BigDecimal unmetQuantity;
         private Timestamp receiptDate;
         /** The demand's own share of the requirement, before any lot, minimum or rounding raised it. */
@@ -3104,6 +3476,16 @@ public final class MrpConstrainedPlanner {
          */
         public BigDecimal getRequirementQuantity() {
             return requirementQuantity;
+        }
+
+        /**
+         * The units a manufactured order starts: its requirement quantity raised for the routing's planned yield,
+         * which is what the requirement records.
+         *
+         * @return the start quantity, or null when the order quantity is the requirement quantity
+         */
+        public BigDecimal getStartQuantity() {
+            return startQuantity;
         }
 
         /**

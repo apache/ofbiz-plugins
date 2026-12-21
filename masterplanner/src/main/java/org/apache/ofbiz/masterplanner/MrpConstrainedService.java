@@ -598,6 +598,10 @@ public final class MrpConstrainedService {
             for (MrpCapacityBuilder.Finding finding : capacity.getAssetFindings()) {
                 msgResult.add(UtilProperties.getMessage(RESOURCE, finding.getLabelKey(), finding.getArguments(), locale));
             }
+            for (String workEffortId : planner.getInvalidYields()) {
+                msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpYieldIgnored",
+                        UtilMisc.toMap("workEffortId", workEffortId), locale));
+            }
             if (transferSearch != null) {
                 for (MrpTransferNetwork.Report report : transferSearch.reports()) {
                     msgResult.add(UtilProperties.getMessage(RESOURCE, report.label(), report.params(), locale));
@@ -1588,6 +1592,8 @@ public final class MrpConstrainedService {
                         ? requirement.getTimestamp("requiredByDate") : now;
                 Timestamp completion = planner.bookApprovedProductionRunRequirement(
                         requirement.getString("requirementId"), productId, quantity, requiredBy);
+                // The requirement carries the units to start; the plan counts the good units they deliver.
+                quantity = planner.approvedRequirementOutput(productId, quantity, requiredBy);
                 if (completion == null) {
                     // No routing or no tracked machine, so there is no placement to date it from. Treated as
                     // available when it was wanted rather than dropped: the decision to make it still stands.
@@ -1624,7 +1630,7 @@ public final class MrpConstrainedService {
         for (GenericValue requirement : approved) {
             Timestamp neededBy = requirement.getTimestamp("requiredByDate");
             Map<String, BigDecimal> components = planner.approvedProductionRunRequirementComponents(
-                    requirement.getString("productId"), requirement.getBigDecimal("quantity"));
+                    requirement.getString("productId"), requirement.getBigDecimal("quantity"), neededBy);
             for (Map.Entry<String, BigDecimal> need : components.entrySet()) {
                 demands.add(new Demand(need.getKey(), need.getValue(), neededBy, "INTERNAL_REQ_REQ",
                         requirement.getString("requirementId"), Demand.PRIORITY_INTERNAL_REQUIREMENT)
@@ -2412,7 +2418,10 @@ public final class MrpConstrainedService {
         // proposing an order, raised to the lot it is made or bought in. Capacity never shrinks it - it raises an
         // exception on the pegging instead. Storing only the producible amount would hide the size of the true
         // requirement.
-        fields.put("quantity", so.getRequirementQuantity() != null ? so.getRequirementQuantity() : so.getQuantity());
+        // A manufactured order records the units to start, raised for its routing's planned yield, so a Production
+        // Run made from it starts enough units for the good ones needed.
+        fields.put("quantity", so.getStartQuantity() != null ? so.getStartQuantity()
+                : so.getRequirementQuantity() != null ? so.getRequirementQuantity() : so.getQuantity());
         // requiredByDate carries the CONSTRAINED plan's answer - when this supply can actually be available -
         // so a delayed order shows its delayed date. When each demand it serves needed it, and whether it is late
         // for that demand, is on its pegging.

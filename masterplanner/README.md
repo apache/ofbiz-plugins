@@ -111,6 +111,12 @@ The finite-capacity integration suite loads the plant itself.
   runs, against one picked as the baseline, facility by facility: per demand type how many demands each planned and
   how many of them are Late or Short, then the requirements raised per product.
   Which plan to act on is the planner's call: nothing warns.
+- **Planned yield** (OFBIZ-13976): a yield entered per product on a routing or its operations, on the Yields tab of
+  Routing or Routing Task under Planning Setup, has both runs start enough units for the good units needed, and each
+  part is needed for the units expected to reach the operation consuming it. Enter the product's own losses as its
+  yield only: the quantity per unit on a BoM line stays what one unit consumes, and the scrap factor the component's
+  own loss. A planner who has raised either to cover the product's losses should take that out before entering a
+  yield, or the loss is counted twice.
 
 ## Tests
 

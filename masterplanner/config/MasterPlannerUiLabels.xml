@@ -824,6 +824,24 @@
     <property key="ProductTransitTimeDays">
         <value xml:lang="en">Transit Time (days)</value>
     </property>
+    <property key="ManufacturingMrpYieldIgnored">
+        <value xml:lang="en">The yield on ${workEffortId} (work effort / product) is out of range: it must be more than 0 and at most 1, so it was planned at 100%.</value>
+    </property>
+    <property key="ManufacturingRoutingYield">
+        <value xml:lang="en">Yield (e.g., 0.98)</value>
+    </property>
+    <property key="ManufacturingRoutingYieldOutOfRange">
+        <value xml:lang="en">A yield of ${yield} cannot be saved: it must be more than 0 and at most 1, e.g., 0.98 for 98%.</value>
+    </property>
+    <property key="ManufacturingRoutingYieldHelp">
+        <value xml:lang="en">The share of the units started that come out good, e.g., 0.98. It is the product's own loss: keep the BoM quantity per unit as what one unit consumes and the scrap factor as the component's own loss, or the loss is counted twice.</value>
+    </property>
+    <property key="ManufacturingRoutingYieldMissing">
+        <value xml:lang="en">A yield cannot be saved without a value: enter it as a decimal, e.g., 0.98 for 98%.</value>
+    </property>
+    <property key="ManufacturingRoutingYields">
+        <value xml:lang="en">Yields</value>
+    </property>
     <property key="ManufacturingMrpSalesOrderNoFacility">
         <value xml:lang="en">Sales order ${orderId} line ${orderItemSeqId} is not planned: its ship group, its origin facility and its product store name no facility.</value>
     </property>

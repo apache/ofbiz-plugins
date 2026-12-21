@@ -351,6 +351,70 @@ under the License.
             </widgets>
         </section>
     </screen>
+    <screen name="EditRoutingYields">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ManufacturingRoutingYields"/>
+                <set field="tabButtonItem" value="FindRouting"/>
+                <set field="subTabButtonItem" value="routingYields"/>
+                <set field="workEffortId" from-field="parameters.workEffortId"/>
+                <set field="workEffortGoodStdTypeId" value="PROD_YIELD"/>
+                <set field="yieldEditTarget" value="EditRoutingYields"/>
+                <set field="yieldCreateTarget" value="createRoutingYield"/>
+                <set field="yieldUpdateTarget" value="updateRoutingYield"/>
+                <set field="yieldRemoveTarget" value="removeRoutingYield"/>
+                <entity-and entity-name="WorkEffortGoodStandard" list="yieldRows">
+                    <field-map field-name="workEffortId" from-field="workEffortId"/>
+                    <field-map field-name="workEffortGoodStdTypeId" from-field="workEffortGoodStdTypeId"/>
+                    <order-by field-name="productId"/>
+                    <order-by field-name="-fromDate"/>
+                </entity-and>
+                <entity-one entity-name="WorkEffortGoodStandard" value-field="yieldRow" auto-field-map="true"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonRoutingDecorator">
+                    <decorator-section name="body">
+                        <screenlet title="${uiLabelMap.ManufacturingRoutingYields}">
+                            <include-form name="EditWorkEffortYield" location="component://masterplanner/widget/RoutingTaskForms.xml"/>
+                        </screenlet>
+                        <include-grid name="ListWorkEffortYields" location="component://masterplanner/widget/RoutingTaskForms.xml"/>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+    <screen name="EditRoutingTaskYields">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ManufacturingRoutingYields"/>
+                <set field="tabButtonItem" value="FindRoutingTask"/>
+                <set field="subTabButtonItem" value="routingTaskYields"/>
+                <set field="workEffortId" from-field="parameters.workEffortId"/>
+                <set field="workEffortGoodStdTypeId" value="PROD_YIELD"/>
+                <set field="yieldEditTarget" value="EditRoutingTaskYields"/>
+                <set field="yieldCreateTarget" value="createRoutingTaskYield"/>
+                <set field="yieldUpdateTarget" value="updateRoutingTaskYield"/>
+                <set field="yieldRemoveTarget" value="removeRoutingTaskYield"/>
+                <entity-and entity-name="WorkEffortGoodStandard" list="yieldRows">
+                    <field-map field-name="workEffortId" from-field="workEffortId"/>
+                    <field-map field-name="workEffortGoodStdTypeId" from-field="workEffortGoodStdTypeId"/>
+                    <order-by field-name="productId"/>
+                    <order-by field-name="-fromDate"/>
+                </entity-and>
+                <entity-one entity-name="WorkEffortGoodStandard" value-field="yieldRow" auto-field-map="true"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonRoutingTaskDecorator">
+                    <decorator-section name="body">
+                        <screenlet title="${uiLabelMap.ManufacturingRoutingYields}">
+                            <include-form name="EditWorkEffortYield" location="component://masterplanner/widget/RoutingTaskForms.xml"/>
+                        </screenlet>
+                        <include-grid name="ListWorkEffortYields" location="component://masterplanner/widget/RoutingTaskForms.xml"/>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
     <screen name="EditRoutingTaskParties">
         <section>
             <actions>

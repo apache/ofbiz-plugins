@@ -19,12 +19,7 @@
 package org.apache.ofbiz.masterplanner;
 
 import java.math.BigDecimal;
-import java.util.List;
 
-import org.apache.ofbiz.entity.Delegator;
-import org.apache.ofbiz.entity.GenericEntityException;
-import org.apache.ofbiz.entity.GenericValue;
-import org.apache.ofbiz.entity.util.EntityQuery;
 
 /**
  * How MRP reads an open Production Run's progress.
@@ -77,33 +72,6 @@ public final class MrpRunProgress {
             BigDecimal rejectedBefore, BigDecimal producedHere, BigDecimal rejectedHere) {
         BigDecimal doneHere = zero(producedHere).add(zero(rejectedHere)).max(zero(received));
         return atLeastZero(zero(quantityToProduce).subtract(zero(rejectedBefore)).subtract(doneHere));
-    }
-
-    /**
-     * The units rejected at any of the given operations of one run, finished or not.
-     *
-     * @param tasks the run's PROD_ORDER_TASK work efforts
-     * @return the units rejected
-     */
-    public static BigDecimal rejectedUnits(List<GenericValue> tasks) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (GenericValue task : tasks) {
-            total = total.add(zero(task.getBigDecimal("quantityRejected")));
-        }
-        return total;
-    }
-
-    /**
-     * The units rejected at any operation of the run, read from its {@code PROD_ORDER_TASK} children.
-     *
-     * @param delegator the delegator
-     * @param productionRunId the run header's workEffortId
-     * @return the units rejected
-     * @throws GenericEntityException when the run's tasks cannot be read
-     */
-    public static BigDecimal rejectedUnits(Delegator delegator, String productionRunId) throws GenericEntityException {
-        return rejectedUnits(EntityQuery.use(delegator).from("WorkEffort")
-                .where("workEffortParentId", productionRunId, "workEffortTypeId", "PROD_ORDER_TASK").queryList());
     }
 
     /**

@@ -20,6 +20,7 @@
 package org.apache.ofbiz.masterplanner;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ import java.util.ListIterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.apache.ofbiz.base.util.Debug;
 import org.apache.ofbiz.base.util.UtilDateTime;
@@ -454,14 +456,10 @@ public class MrpServices {
                         || "PRUN_CANCELLED".equals(genericResult.getString("currentStatusId"))) {
                     continue;
                 }
-                BigDecimal qtyToProduce = genericResult.getBigDecimal("quantityToProduce");
-                if (qtyToProduce == null) {
-                    qtyToProduce = BigDecimal.ZERO;
-                }
-                BigDecimal qtyProduced = genericResult.getBigDecimal("quantityProduced");
-                // Units rejected at any operation will never come out of the run (MrpRunProgress).
-                BigDecimal qtyDiff = MrpRunProgress.expectedOutput(qtyToProduce, qtyProduced,
-                        MrpRunProgress.rejectedUnits(delegator, genericResult.getString("workEffortId")));
+                // Units rejected at any operation never come out of the run, and units not yet through an operation
+                // come out at its planned yield (MrpYieldRows.openRun).
+                BigDecimal qtyDiff = MrpYieldRows.openRun(delegator, genericResult, genericResult.getString("productId"))
+                        .expectedOutput();
                 if (qtyDiff.signum() <= 0) {
                     continue;
                 }
@@ -650,7 +648,7 @@ public class MrpServices {
 
     public static void processBomComponent(String mrpId, GenericValue product, BigDecimal eventQuantity, Timestamp startDate,
                                            Map<String, Object> routingTaskStartDate, List<BOMNode> listComponent, String facilityId) {
-        processBomComponent(mrpId, product, eventQuantity, startDate, routingTaskStartDate, listComponent, facilityId, null);
+        processBomComponent(mrpId, product, eventQuantity, startDate, routingTaskStartDate, listComponent, facilityId, null, null);
     }
 
     /**
@@ -658,10 +656,11 @@ public class MrpServices {
      * each component demand written, so the run can peg the components' requirements to the demands behind it.
      *
      * @param written where each component demand written is added; null when nobody needs them
+     * @param shareReaching the share of the units started reaching each consuming operation, by its id; null for all
      */
     static void processBomComponent(String mrpId, GenericValue product, BigDecimal eventQuantity, Timestamp startDate,
             Map<String, Object> routingTaskStartDate, List<BOMNode> listComponent, String facilityId,
-            List<MrpUnconstrainedPegging.ComponentDemand> written) {
+            List<MrpUnconstrainedPegging.ComponentDemand> written, Function<String, BigDecimal> shareReaching) {
         // TODO : change the return type to boolean to be able to test if all is ok or if it have had a exception
         Delegator delegator = product.getDelegator();
 
@@ -678,8 +677,19 @@ public class MrpServices {
                     parameters.put("mrpId", mrpId);
                     parameters.put("eventDate", eventDate);
                     parameters.put("mrpEventTypeId", "MRP_REQUIREMENT");
-                    BigDecimal componentEventQuantity = node.getQuantity();
                     try {
+                        // A part is needed for the units expected to reach the operation consuming it, and the order's
+                        // need of a part counted in whole units is rounded up: no fraction is issued.
+                        BigDecimal perStarted = node.getQuantity();
+                        BigDecimal share = shareReaching == null || routingTask == null ? BigDecimal.ONE
+                                : shareReaching.apply(routingTask);
+                        if (share.compareTo(BigDecimal.ONE) < 0 && eventQuantity.signum() > 0) {
+                            BigDecimal reaching = MrpYield.unitsReaching(eventQuantity, share,
+                                    MrpYieldRows.countedInWholeUnits(product));
+                            perStarted = perStarted.multiply(reaching).divide(eventQuantity, 10, RoundingMode.HALF_UP);
+                        }
+                        BigDecimal componentEventQuantity = MrpYield.partsNeeded(perStarted,
+                                MrpYieldRows.countedInWholeUnits(node.getProduct()));
                         InventoryEventPlannedServices.createOrUpdateMrpEvent(parameters, componentEventQuantity.negate(), facilityId, product.get(
                                 "productId") + ": " + eventDate, false, delegator);
                         if (written != null) {
@@ -885,6 +895,7 @@ public class MrpServices {
             }
         }
         int bomLevelWithNoEvent = 0;
+        MrpUnconstrainedYield plannedYields = new MrpUnconstrainedYield(delegator, dispatcher, userLogin, locale);
         BigDecimal stockTmp = BigDecimal.ZERO;
         String oldProductId = null;
         String productId = null;
@@ -1077,7 +1088,12 @@ public class MrpServices {
                         eventDate = inventoryEventForMRP.getTimestamp("eventDate");
                         // to be just before the requirement
                         eventDate.setTime(eventDate.getTime() - 1);
-                        ProposedOrder proposedOrder = new ProposedOrder(product, facilityId, facilityId, isBuilt, eventDate, qtyToStock);
+                        // The good units needed are started at the product's planned yield, then the reorder quantity
+                        // applies to the units started; the parts below are exploded for those.
+                        BigDecimal plannedYield = plannedYields.on(mrpId, product.getString("productId"), eventDate);
+                        ProposedOrder proposedOrder = new ProposedOrder(product, facilityId, facilityId, isBuilt, eventDate,
+                                MrpYield.startQuantity(qtyToStock, plannedYield));
+                        proposedOrder.setPlannedYield(plannedYield);
                         proposedOrder.setMrpName(mrpName);
                         // calculate the ProposedOrder quantity and update the quantity object property.
                         proposedOrder.calculateQuantityToSupply(reorderQuantity, minimumStock, iteratorListInventoryEventForMRP);
@@ -1135,8 +1151,9 @@ public class MrpServices {
                         // Phase A: collect the proposed order and continue the material netting.
                         pendingOrders.add(new PendingOrder(proposedOrder, product, productFacility, components, routing,
                                 isBuilt, mrpEventTypeId, facilityDaysToShip, supplierLeadTimeDays, eventDate,
-                                netting.order(proposedOrder.getQuantity())));
-                        stockTmp = stockTmp.add(proposedOrder.getQuantity());
+                                netting.order(proposedOrder.getExpectedOutput())));
+                        // Stock and pegs count the good units the order delivers.
+                        stockTmp = stockTmp.add(proposedOrder.getExpectedOutput());
                     }
                 }
                 // Phase B: schedule and create the level's proposed orders (in the productId/eventDate order in
@@ -1148,9 +1165,11 @@ public class MrpServices {
                     List<MrpUnconstrainedPegging.ComponentDemand> componentDemands = new LinkedList<>();
                     if (po.isBuilt) {
                         // process the product components
+                        String madeId = po.product.getString("productId");
                         processBomComponent(mrpId, po.product, po.proposedOrder.getQuantity(),
                                 po.proposedOrder.getRequirementStartDate(), routingTaskStartDate, po.components,
-                                facilityId, componentDemands);
+                                facilityId, componentDemands,
+                                operationId -> plannedYields.shareReaching(madeId, operationId, po.eventDate));
                     }
                     // create the ProposedOrder (only if the product is warehouse managed), and the MrpEvent associated
                     String requirementId = null;
@@ -1190,7 +1209,7 @@ public class MrpServices {
                             "eventDate", po.eventDate,
                             "mrpEventTypeId", (po.isBuilt ? "PROP_MANUF_O_RECP" : "PROP_PUR_O_RECP"));
                     try {
-                        InventoryEventPlannedServices.createOrUpdateMrpEvent(eventMap, po.proposedOrder.getQuantity(), null,
+                        InventoryEventPlannedServices.createOrUpdateMrpEvent(eventMap, po.proposedOrder.getExpectedOutput(), null,
                                 eventName, (po.proposedOrder.getRequirementStartDate() != null
                                         && po.proposedOrder.getRequirementStartDate().compareTo(now) < 0), delegator);
                     } catch (GenericEntityException e) {
