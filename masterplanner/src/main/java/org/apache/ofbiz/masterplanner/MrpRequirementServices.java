@@ -88,10 +88,12 @@ public final class MrpRequirementServices {
         requirement.set("lastModifiedByUserLogin", userLoginId);
         try {
             requirement.create();
-            // As stock writes it, only for a status the caller named.
+            // As stock writes it, only for a status the caller named; a facility-group run's draft gets the row it
+            // will have once the run publishes it (MrpDraftPlan.historyStatus).
             if (UtilValidate.isNotEmpty(statusId)) {
-                delegator.create("RequirementStatus", UtilMisc.toMap("requirementId", requirementId, "statusId", statusId,
-                        "statusDate", now, "changeByUserLoginId", userLoginId));
+                delegator.create("RequirementStatus", UtilMisc.toMap("requirementId", requirementId,
+                        "statusId", MrpDraftPlan.historyStatus(statusId), "statusDate", now,
+                        "changeByUserLoginId", userLoginId));
             }
         } catch (GenericEntityException e) {
             Debug.logError(e, "Could not create the requirement for product " + context.get("productId"), MODULE);

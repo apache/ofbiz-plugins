@@ -63,6 +63,12 @@ if (lookupFlag) {
         paramList = paramList + '&mrpModeEnumId=' + mrpModeEnumId
         andExprs.add(EntityCondition.makeCondition('mrpModeEnumId', EntityOperator.EQUALS, mrpModeEnumId))
     }
+    // A facility-group run writes one plan per member, so its findings are read one plan at a time.
+    mrpId = parameters.mrpId
+    if (mrpId) {
+        paramList = paramList + '&mrpId=' + mrpId
+        andExprs.add(EntityCondition.makeCondition('mrpId', EntityOperator.EQUALS, mrpId))
+    }
     // INITIAL_QOH is rendered as the per-product opening balance, and ERROR events as separate red notices,
     // so both stay out of the event rows.
     andExprs.add(EntityCondition.makeCondition('mrpEventTypeId', EntityOperator.NOT_EQUAL, 'INITIAL_QOH'))

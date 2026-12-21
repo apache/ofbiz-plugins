@@ -206,10 +206,11 @@ under the License.
         <field name="startDatetime" type="date-time"><description>The engine's own reference moment - the value that anchors the fence and every clamped start date, not a separate insert timestamp.</description></field>
         <field name="facilityId" type="id"/>
         <field name="facilityGroupId" type="id"><description>Context when the run was one facility of a group.</description></field>
+        <field name="mrpBatchId" type="id"><description>Joins the headers of one facility-group run, one per member facility; empty for a run of one facility. With several mrpIds per cycle nothing else says which plans were made together.</description></field>
         <field name="defaultYrsOffset" type="numeric"><description>The executeMrp defaultYearsOffset parameter this run was given.</description></field>
         <field name="endDatetime" type="date-time"/>
         <field name="mrpRuleId" type="id"><description>The planning rule the run used, recorded directly so provenance needs no dated join at read time.</description></field>
-        <field name="isRuleOverridden" type="indicator"><description>Y when the run used a rule other than the facility's default rule, N when it used that default, empty when it used no rule - so an audit can tell policy from a decision made on the day.</description></field>
+        <field name="isRuleOverridden" type="indicator"><description>Y when the run used a rule other than the facility's default rule - in a facility group run, the group's default rule when the facility has none - N when it used that default, empty when it used no rule - so an audit can tell policy from a decision made on the day.</description></field>
         <prim-key field="mrpId"/>
         <relation type="one" fk-name="MRPRUN_FACILITY" rel-entity-name="Facility">
             <key-map field-name="facilityId"/>
@@ -242,8 +243,14 @@ under the License.
              requirement can serve demands that fared differently. -->
         <field name="mrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): the mode that generated this requirement.</description></field>
         <field name="mrpRuleId" type="id"><description>The planning rule the constrained run that proposed this requirement used; empty when it used none, and for an unconstrained run, which reads none. Read against the rule's settings as of the requirement's creation.</description></field>
+        <field name="facilityGroupId" type="id"><description>The Facility Group whose MRP run proposed this requirement, when it was
+            proposed while planning a member of a Facility Group run; empty for a single-facility run and for requirements not proposed
+            by MRP. It lets all the requirements of one group run be found together.</description></field>
         <relation type="one" fk-name="REQ_MRPRULE" rel-entity-name="MrpRule">
             <key-map field-name="mrpRuleId"/>
+        </relation>
+        <relation type="one" fk-name="REQ_FACGRP" rel-entity-name="FacilityGroup">
+            <key-map field-name="facilityGroupId"/>
         </relation>
         <!-- Additive index to keep the mode-scoped re-initialization delete on an index range, not a table scan. -->
         <index name="REQ_MRPMODE_IDX">
@@ -251,6 +258,10 @@ under the License.
             <index-field name="statusId"/>
             <index-field name="requirementTypeId"/>
             <index-field name="mrpModeEnumId"/>
+        </index>
+        <!-- Finding every requirement a Facility Group run proposed, whichever member it was planned for. -->
+        <index name="REQ_FACGRP_IDX">
+            <index-field name="facilityGroupId"/>
         </index>
     </extend-entity>
 
@@ -260,6 +271,16 @@ under the License.
         <field name="defaultMrpModeEnumId" type="id"><description>FK to Enumeration (MRP_MODE): default MRP mode at this facility (null = Unconstrained).</description></field>
         <field name="defaultMrpRuleId" type="id"><description>FK to MrpRule: the planning rule a Constrained MRP run of this facility uses when no rule is picked for the run. Empty means no rule: the engine's own demand order.</description></field>
         <relation type="one" fk-name="FACILITY_MRPRULE" title="Default" rel-entity-name="MrpRule">
+            <key-map field-name="defaultMrpRuleId" rel-field-name="mrpRuleId"/>
+        </relation>
+    </extend-entity>
+
+    <extend-entity entity-name="FacilityGroup">
+        <!-- The planning rule a member uses in a run of this group when nothing is picked for it and it has no default
+             of its own. Read only in a run of this very group: a facility never inherits a rule from a group it is not
+             being run with. -->
+        <field name="defaultMrpRuleId" type="id"><description>FK to MrpRule: in a Constrained MRP run of this facility group, the planning rule of a member that has no default rule of its own and for which no rule is picked. Not read in any other run.</description></field>
+        <relation type="one" fk-name="FACGRP_MRPRULE" title="Default" rel-entity-name="MrpRule">
             <key-map field-name="defaultMrpRuleId" rel-field-name="mrpRuleId"/>
         </relation>
     </extend-entity>
