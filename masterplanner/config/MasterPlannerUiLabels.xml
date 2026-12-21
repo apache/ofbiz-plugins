@@ -19,6 +19,12 @@
     under the License.
 -->
 <resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="ManufacturingMrpAllowSubstitutesNo">
+        <value xml:lang="en">No: a short component is never covered by a substitute</value>
+    </property>
+    <property key="ManufacturingMrpAllowSubstitutesYes">
+        <value xml:lang="en">Yes: cover a short component from its substitutes' spare stock at this facility</value>
+    </property>
     <property key="ManufacturingMrpGenerateTransfersNo">
         <value xml:lang="en">No: make or buy every shortfall at this facility</value>
     </property>
@@ -34,11 +40,29 @@
     <property key="ManufacturingMrpRequirementNotCreated">
         <value xml:lang="en">Could not create the requirement for ${productId}: ${errorString}</value>
     </property>
+    <property key="ManufacturingMrpRuleAllowSubstitutes">
+        <value xml:lang="en">Use Substitute Components</value>
+    </property>
+    <property key="ManufacturingMrpRuleAllowSubstitutesHelp">
+        <value xml:lang="en">Read by the Constrained mode from the rule of the facility being planned. A component short at the facility is covered from the spare stock of its substitutes (Product Substitute associations) there, before transfers, making or buying. When the rule does not set it, no substitute is used.</value>
+    </property>
     <property key="ManufacturingMrpRuleGenerateTransfers">
         <value xml:lang="en">Generate Transfer Requirements</value>
     </property>
     <property key="ManufacturingMrpRuleGenerateTransfersHelp">
         <value xml:lang="en">Read from the rule of the facility with the shortfall (the destination). When the rule does not set it, no transfers are proposed.</value>
+    </property>
+    <property key="ManufacturingMrpRuleSubstituteKeepsMinimum">
+        <value xml:lang="en">Substitutions Keep Minimum Stock</value>
+    </property>
+    <property key="ManufacturingMrpRuleSubstituteKeepsMinimumHelp">
+        <value xml:lang="en">Whether a substitution keeps the substitute's minimum stock. When the rule does not set it, the substitute's minimum stock is kept.</value>
+    </property>
+    <property key="ManufacturingMrpRuleSubstituteWholeOnly">
+        <value xml:lang="en">Whole Substitution Only</value>
+    </property>
+    <property key="ManufacturingMrpRuleSubstituteWholeOnlyHelp">
+        <value xml:lang="en">Whether a short component's whole need is supplied by one substitute or not substituted at all, rather than by its own stock and several substitutes together. When the rule does not set it, substitutes are combined.</value>
     </property>
     <property key="ManufacturingMrpRuleTransferKeepsMinimum">
         <value xml:lang="en">Transfers Keep Minimum Stock</value>
@@ -54,6 +78,18 @@
     </property>
     <property key="ManufacturingMrpSourceFacility">
         <value xml:lang="en">Source Facility</value>
+    </property>
+    <property key="ManufacturingMrpSubstituteKeepsMinimumNo">
+        <value xml:lang="en">No: a substitution may take the substitute below its minimum stock</value>
+    </property>
+    <property key="ManufacturingMrpSubstituteKeepsMinimumYes">
+        <value xml:lang="en">Yes: a substitution leaves the substitute's minimum stock in place</value>
+    </property>
+    <property key="ManufacturingMrpSubstituteWholeOnlyNo">
+        <value xml:lang="en">No: substitutes in turn cover what the component's own stock leaves short</value>
+    </property>
+    <property key="ManufacturingMrpSubstituteWholeOnlyYes">
+        <value xml:lang="en">Yes: one substitute covers the component's whole need, or none is used</value>
     </property>
     <property key="ManufacturingMrpIsXferResidual">
         <value xml:lang="en">Residual (Source to Plan)</value>
@@ -270,6 +306,15 @@
     </property>
     <property key="ManufacturingMrpTransferOutboundShort">
         <value xml:lang="en">Transfer requirement ${requirementId} asks for ${quantity} ${productId}; only ${availableQuantity} can be given. The rest is recorded on it as short; nothing is bought or made for it here.</value>
+    </property>
+    <property key="ManufacturingMrpSubstituteUsed">
+        <value xml:lang="en">${facilityId}: ${covered} ${productId} short for ${parentProductId} covered by ${drawn} ${substituteProductId} (substitute, ${perUnit} per unit).</value>
+    </property>
+    <property key="ManufacturingMrpSubstituteRowIgnored">
+        <value xml:lang="en">Substitute ${productIdTo} of ${productId} is ignored: its quantity ${quantity} is not above zero.</value>
+    </property>
+    <property key="ManufacturingMrpSubstitutesNotReadable">
+        <value xml:lang="en">The run for facility ${facilityId} could not read the product substitutes, so its plan cannot be kept: ${errorString}</value>
     </property>
     <property key="ManufacturingMrpTransferGapNotRecorded">
         <value xml:lang="en">The run for facility ${facilityId} could not record the shortfall on transfer requirement ${requirementId}, so its plan cannot be kept: ${errorString}</value>

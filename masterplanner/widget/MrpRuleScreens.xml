@@ -104,6 +104,15 @@ under the License.
                         <screenlet title="${uiLabelMap.ManufacturingMrpRuleTransferKeepsMinimum}">
                             <include-form name="SetMrpRuleTransferKeepsMinimum" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>
+                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleAllowSubstitutes}">
+                            <include-form name="SetMrpRuleAllowSubstitutes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                        </screenlet>
+                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleSubstituteKeepsMinimum}">
+                            <include-form name="SetMrpRuleSubstituteKeepsMinimum" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                        </screenlet>
+                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleSubstituteWholeOnly}">
+                            <include-form name="SetMrpRuleSubstituteWholeOnly" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                        </screenlet>
                         <screenlet name="MrpRuleSettingHistory" title="${uiLabelMap.ManufacturingMrpRuleSettingHistory}" collapsible="true" initially-collapsed="true">
                             <include-grid name="ListMrpRuleSettingHistory" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>
