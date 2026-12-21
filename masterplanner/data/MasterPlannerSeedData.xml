@@ -102,10 +102,28 @@ under the License.
     <FacilityAssocType facilityAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facilities"/>
     <FacilityGroupAssocType facilityGroupAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facility groups"/>
 
+    <!-- Committed documents from an earlier cycle, and stock already moving: the same distinction as
+         PROP_PUR_O_RECP against PROD_REQ_RECP. The two outbound types are the two transfer demand types a planning
+         rule can rank, between approved production run requirements and minimum stock: in-flight Inventory Transfers
+         are deducted up front, and transfer requirements on the source are planned, ordered by need date. -->
+    <MrpEventType mrpEventTypeId="TRANSFER_REQ_RECP" description="Approved Transfer Requirement receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="TRANSFER_REQ_REQ" description="Approved Transfer Requirement demand at the supplying facility" eventTypeName="Transfer Requirement" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="INV_XFER_RECP" description="Inventory Transfer in flight - scheduled receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="INV_XFER_REQ" description="Inventory Transfer in flight - outbound demand" eventTypeName="Inventory Transfer Out" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+
     <!-- What held a demand back when a transfer could not cover it, recorded like the five MRP_CONSTRAINT values
          OFBIZ-13462 seeds. Only where the facility has lanes for the product: with none, it
          makes or buys the product, and what limits that is the constraint. -->
     <Enumeration description="Transfer: the sources could not spare the stock, or the transit made it late" enumCode="TRANSFER" enumId="MRP_CNST_TRANSFER" enumTypeId="MRP_CONSTRAINT" sequenceId="06"/>
+
+    <Enumeration description="Generate inter-facility transfer requirements (Y/N, absent means N)" enumCode="MRS_GEN_XFER_REQ" enumId="MRS_GEN_XFER_REQ" enumTypeId="MRP_RULE_SETTING" sequenceId="40"/>
+    <Enumeration description="A transfer keeps the source's minimum stock (Y/N, absent means Y)" enumCode="MRS_XFER_KEEP_MINSTK" enumId="MRS_XFER_KEEP_MINSTK" enumTypeId="MRP_RULE_SETTING" sequenceId="50"/>
+    <Enumeration description="Where the remainder the lanes cannot cover is planned (value is an MRP_XFER_RESIDUAL id)" enumCode="MRS_XFER_RESID_ENUM" enumId="MRS_XFER_RESID_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="70"/>
+
+    <!-- Values for MRS_XFER_RESID_ENUM. DEST is what the engine did before the setting existed, and what absent means. -->
+    <EnumerationType description="MRP Transfer Residual" enumTypeId="MRP_XFER_RESIDUAL" hasTable="N"/>
+    <Enumeration description="Make or buy the remainder at the destination" enumCode="MRP_RESID_DEST" enumId="MRP_RESID_DEST" enumTypeId="MRP_XFER_RESIDUAL" sequenceId="10"/>
+    <Enumeration description="Send the remainder, whole, to a source on the destination's lanes, which plans it: the first that can make it from its spare components, else the last" enumCode="MRP_RESID_SOURCE" enumId="MRP_RESID_SOURCE" enumTypeId="MRP_XFER_RESIDUAL" sequenceId="20"/>
 
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>

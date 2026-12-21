@@ -56,6 +56,16 @@ under the License.
     <entity-resource type="data" reader-name="demo" loader="main" location="data/MrpRuleDemoData.xml"/>
     <!-- The demo users of the Master Planner admin groups, with the stock demo password. -->
     <entity-resource type="data" reader-name="demo" loader="main" location="data/MasterPlannerSecurityDemoData.xml"/>
+    <!-- The transfer demo network builds on OFBiz's demo data, whose product store 9000 its stores sell through, and
+         on the demo plant (MFG_PLANT, DCGAPSOSR12, the SUP_00n suppliers). Like the plant, it has a reader of its own
+         so that a standard loadAll never loads it, and is loaded after both: readers=mrpPlantDemo,mrpTransferDemo -->
+    <entity-resource type="data" reader-name="mrpTransferDemo" loader="main" location="data/MrpTransferDemoData.xml"/>
+    <!-- The demo plant set up for planning builds on both, and is loaded after them:
+         readers=mrpPlantDemo,mrpTransferDemo,mrpPlantSetupDemo -->
+    <entity-resource type="data" reader-name="mrpPlantSetupDemo" loader="main"
+            location="data/MrpPlantSetupDemoData.xml"/>
+    <entity-resource type="data" reader-name="mrpPlantSetupDemo" loader="main"
+            location="data/MrpPlantSetupDatedDemoData.xml"/>
 
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
 

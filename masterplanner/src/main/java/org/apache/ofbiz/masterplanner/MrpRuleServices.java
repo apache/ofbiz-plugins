@@ -53,9 +53,11 @@ public final class MrpRuleServices {
     /** Setting keys whose value is an Enumeration id, and the vocabulary each draws from. The demand priority ladder
      *  is not one: its value is an MrpEventType id, checked on its own. */
     private static final Map<String, String> VOCABULARY = UtilMisc.toMap(
-            MrpRuleInForce.SETTING_IDLE_CAPACITY_USE, "MRP_IDLE_CAPC_USE");
+            MrpRuleInForce.SETTING_IDLE_CAPACITY_USE, "MRP_IDLE_CAPC_USE",
+            MrpRuleInForce.SETTING_TRANSFER_RESIDUAL, "MRP_XFER_RESIDUAL");
     /** Settings taking a plain Y or N. */
-    private static final List<String> FLAG_SETTINGS = UtilMisc.toList(MrpRuleInForce.SETTING_DATED_DEMAND_FIRST);
+    private static final List<String> FLAG_SETTINGS = UtilMisc.toList(MrpRuleInForce.SETTING_DATED_DEMAND_FIRST,
+            MrpRuleInForce.SETTING_GENERATE_TRANSFERS, MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM);
 
     private MrpRuleServices() {
     }

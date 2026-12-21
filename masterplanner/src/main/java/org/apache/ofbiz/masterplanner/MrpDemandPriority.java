@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.apache.ofbiz.base.util.Debug;
@@ -62,6 +63,8 @@ public final class MrpDemandPriority {
             "SALES_ORDER_SHIP", Demand.PRIORITY_SALES_ORDER,
             "MANUF_ORDER_REQ", Demand.PRIORITY_PRODUCTION_RUN,
             "INTERNAL_REQ_REQ", Demand.PRIORITY_INTERNAL_REQUIREMENT,
+            "INV_XFER_REQ", Demand.PRIORITY_TRANSFER_OUT,
+            "TRANSFER_REQ_REQ", Demand.PRIORITY_TRANSFER_REQ,
             "REQUIRED_MRP", Demand.PRIORITY_SAFETY_STOCK,
             "SALES_FORECAST", Demand.PRIORITY_FORECAST);
     /** The class of the MRP event types a rule may rank. */
@@ -231,6 +234,50 @@ public final class MrpDemandPriority {
             }
         }
         return removed;
+    }
+
+    /**
+     * Rank each transfer requirement as the demand it serves at its destination, its origin (ruling 17), and take out
+     * those this ladder plans none of the origins of.
+     *
+     * <p>A transfer requirement with several origins, an aggregated one serving an order and a replenishment, is
+     * planned whole, so it ranks as the origin this ladder serves first, as its date is already the earliest need
+     * among them. One with no origin of a type the engine plans, made by hand, keeps the transfer requirement's own
+     * class. One whose origins the ladder leaves out is not planned here: the planner of this facility has chosen not
+     * to plan that kind of demand at it, and a transfer is no way around that.</p>
+     *
+     * @param demands the demands collected for the facility; changed in place
+     * @return the transfer requirements taken out, in the order they were collected
+     */
+    public List<Demand> rankTransfersByOrigin(List<Demand> demands) {
+        List<Demand> removed = new ArrayList<>();
+        for (Iterator<Demand> it = demands.iterator(); it.hasNext();) {
+            Demand demand = it.next();
+            List<Integer> classes = demand.getOriginTypes().stream().map(DEFAULTS::get).filter(Objects::nonNull)
+                    .toList();
+            if (classes.isEmpty()) {
+                continue;
+            }
+            Integer first = classes.stream().filter(this::plans).min(Comparator.comparingInt(this::rankOf))
+                    .orElse(null);
+            if (first == null) {
+                it.remove();
+                removed.add(demand);
+            } else {
+                demand.rankAs(first);
+            }
+        }
+        return removed;
+    }
+
+    /** The engine's class of a demand type; null for a type the engine does not plan. */
+    public static Integer classOf(String demandType) {
+        return DEFAULTS.get(demandType);
+    }
+
+    /** The demand type id of an engine class, or the class itself, as text, for a class no type maps to. */
+    public static String typeOfClass(int priorityClass) {
+        return typeOf(priorityClass);
     }
 
     /** The demand type id of an engine class, or the class itself, as text, for a class no type maps to. */

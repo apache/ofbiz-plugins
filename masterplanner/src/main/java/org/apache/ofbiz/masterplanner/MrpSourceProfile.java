@@ -39,7 +39,7 @@ import java.util.TreeSet;
  * balance projected from its ship date to the end of the horizon, less the minimum-stock floor while the source's
  * rule keeps it: anything more would leave a demand ahead of it short.</p>
  *
- * <p>Pure and in memory: the run's view of a source loads it once per source and product per run, and every
+ * <p>Pure and in memory: {@link MrpSourcePosition} loads it once per source and product per run, and every
  * question the search asks is then a lookup. A claim made by one shortfall is added here at once, so the next sees
  * it.</p>
  */
