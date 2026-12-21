@@ -40,6 +40,15 @@ under the License.
         <menu-item name="EditFacilityGroupPlanning" title="${uiLabelMap.MrpFacilityGroupPlanning}">
             <link target="EditFacilityGroupPlanning"/>
         </menu-item>
+        <menu-item name="FindFacilityAssoc" title="${uiLabelMap.ProductFacilityAssociations}">
+            <link target="FindFacilityAssoc"/>
+        </menu-item>
+        <menu-item name="FindFacilityGroupAssoc" title="${uiLabelMap.ProductFacilityGroupAssociations}">
+            <link target="FindFacilityGroupAssoc"/>
+        </menu-item>
+        <menu-item name="EditProductFacilityAssocs" title="${uiLabelMap.MrpProductPlanning}">
+            <link target="EditProductFacilityAssocs"/>
+        </menu-item>
     </menu>
 
     <!-- Master Planning: running MRP and its results. -->
