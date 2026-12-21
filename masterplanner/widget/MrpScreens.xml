@@ -25,16 +25,39 @@ under the License.
             <actions>
                 <set field="titleProperty" value="ManufacturingRunMrp"/>
                 <set field="tabButtonItem" value="RunMrp"/>
-                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/RunMrpRuleChoice.groovy"/>
             </actions>
             <widgets>
                 <decorator-screen name="CommonMrpDecorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
                         <screenlet title="${uiLabelMap.ManufacturingRunMrp}">
-                            <include-form name="RunMrp" location="component://masterplanner/widget/MrpForms.xml"/>
+                            <include-screen name="RunMrpBody" location="component://masterplanner/widget/MrpScreens.xml"/>
                         </screenlet>
                     </decorator-section>
                 </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+    <!-- The Run MRP form, shared by the page and the page a submitted run returns to, so both draw the same one. A group
+         run lists its members with a rule each before it is submitted, which a single form widget cannot draw, so a
+         chosen group swaps in the review template; clearing the group swaps back. -->
+    <screen name="RunMrpBody">
+        <section>
+            <actions>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/RunMrpRuleChoice.groovy"/>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/RunMrpGroupChoice.groovy"/>
+            </actions>
+            <widgets>
+                <section>
+                    <condition><not><if-empty field="parameters.facilityGroupId"/></not></condition>
+                    <widgets>
+                        <platform-specific>
+                            <html><html-template location="component://masterplanner/template/RunMrpForGroup.ftl"/></html>
+                        </platform-specific>
+                    </widgets>
+                    <fail-widgets>
+                        <include-form name="RunMrp" location="component://masterplanner/widget/MrpForms.xml"/>
+                    </fail-widgets>
+                </section>
             </widgets>
         </section>
     </screen>
@@ -49,7 +72,7 @@ under the License.
                 <decorator-screen name="CommonMrpDecorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
                         <screenlet title="${uiLabelMap.ManufacturingRunMrp}">
-                            <include-form name="RunMrp" location="component://masterplanner/widget/MrpForms.xml"/>
+                            <include-screen name="RunMrpBody" location="component://masterplanner/widget/MrpScreens.xml"/>
                         </screenlet>
                     </decorator-section>
                 </decorator-screen>
@@ -97,9 +120,10 @@ under the License.
                     <order-by field-name="-finishDateTime"/>
                     <limit-range start="0" size="5"/>
                 </entity-condition>
+                <!-- Newest first: the members of one cycle are planned one after another, so they sit together. -->
                 <entity-condition entity-name="MrpRun" list="plansOfRecord">
+                    <order-by field-name="-startDatetime"/>
                     <order-by field-name="facilityId"/>
-                    <order-by field-name="mrpModeEnumId"/>
                 </entity-condition>
                 <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/FindMrpEventPlan.groovy"/>
             </actions>

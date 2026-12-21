@@ -34,7 +34,9 @@ import org.apache.ofbiz.entity.util.EntityQuery;
 /**
  * Which planning rule a run uses - answered only here, so no two callers can disagree about which rule a plan was
  * made under. The rule picked for the run, else the facility's own default ({@code Facility.defaultMrpRuleId}),
- * else none, which plans in the engine's own order. Any rule may be picked for any facility.
+ * else none, which plans in the engine's own order. In a Facility Group run a rule picked for the whole run comes
+ * after the member's own pick, and the group's default ({@code FacilityGroup.defaultMrpRuleId}) after the member's
+ * own default. Any rule may be picked for any facility.
  */
 public final class MrpRuleInForce {
 
@@ -96,10 +98,14 @@ public final class MrpRuleInForce {
      * used a rule - or none.
      */
     public enum RuleSource {
-        /** Picked on Run MRP, or passed by the caller, for this run. */
+        /** Picked on Run MRP, or passed by the caller, for this run - in a group run, for this member. */
         PICKED("ManufacturingMrpRuleFromPick"),
+        /** Picked for the whole Facility Group run. */
+        GROUP_PICK("ManufacturingMrpRuleFromGroupPick"),
         /** The facility's own default rule. */
         FACILITY_DEFAULT("ManufacturingMrpRuleFromFacilityDefault"),
+        /** The default rule of the Facility Group being run, for a member with no default of its own. */
+        GROUP_DEFAULT("ManufacturingMrpRuleFromGroupDefault"),
         /** No rule: nothing was picked and no default is set, so the engine's own order applies. */
         NONE("ManufacturingMrpRuleFromNone");
 
@@ -116,56 +122,101 @@ public final class MrpRuleInForce {
     }
 
     /** The default rules settling reads, kept apart from the database so the order can be exercised without one. */
-    @FunctionalInterface
     public interface DefaultRules {
         /** The facility's own default rule, or null when it has none. */
         String ofFacility(String facilityId) throws GenericEntityException;
+
+        /** The facility group's default rule, or null when it has none. */
+        String ofGroup(String facilityGroupId) throws GenericEntityException;
     }
 
     /**
-     * Decide which rule a run of this facility uses, reading the facility's default from the database.
+     * Decide which rule a run of this facility uses, reading the defaults from the database.
      *
      * <p>A picked rule must exist: an unattended run pinned to a rule that has since been removed must fail where it
      * can be seen rather than plan under something else.</p>
      *
-     * @param pickedRuleId the rule picked on Run MRP or passed by the caller, or empty for none
-     * @return the settled rule; {@link SettledRule#NONE} when no rule applies; or null when the pick is refused,
-     *         the caller telling the two refusals apart with {@link #modeTakesRules}
+     * @param runFacilityGroupId the Facility Group whose run this facility is planned in, or empty for a run of its
+     *        own
+     * @param pickedRuleId the rule picked on Run MRP or passed by the caller for this facility, or empty for none
+     * @param groupPickRuleId the rule picked for the whole Facility Group run, or empty for none
+     * @return the settled rule; {@link SettledRule#NONE} when no rule applies; or null when a pick is refused, the
+     *         caller telling the refusals apart with {@link #modeTakesRules} and {@link #unknownRule}
      */
     public static SettledRule settle(Delegator delegator, String mrpModeEnumId, String facilityId,
-            String pickedRuleId) throws GenericEntityException {
-        if (UtilValidate.isNotEmpty(pickedRuleId) && modeTakesRules(mrpModeEnumId)
-                && EntityQuery.use(delegator).from("MrpRule").where("mrpRuleId", pickedRuleId).queryOne() == null) {
+            String runFacilityGroupId, String pickedRuleId, String groupPickRuleId) throws GenericEntityException {
+        if (modeTakesRules(mrpModeEnumId) && unknownRule(delegator, pickedRuleId, groupPickRuleId) != null) {
             return null;
         }
-        return settle(mrpModeEnumId, facilityId, pickedRuleId,
-                defaultFacilityId -> defaultRuleOf(delegator, defaultFacilityId));
+        return settle(mrpModeEnumId, facilityId, runFacilityGroupId, pickedRuleId, groupPickRuleId,
+                new DefaultRules() {
+                    @Override
+                    public String ofFacility(String defaultFacilityId) throws GenericEntityException {
+                        return defaultRuleOf(delegator, defaultFacilityId);
+                    }
+
+                    @Override
+                    public String ofGroup(String facilityGroupId) throws GenericEntityException {
+                        return defaultRuleOfGroup(delegator, facilityGroupId);
+                    }
+                });
     }
 
     /**
-     * Decide which rule a run uses: the one picked for it, else the facility's own default, else none.
+     * Decide which rule a run uses, the first that is set: the rule picked for this facility; in a Facility Group
+     * run, the rule picked for the whole run; the facility's own default; in a Facility Group run, the default of the
+     * group being run; else none.
+     *
+     * <p>The group's default is read only in a run of that group, and only from that group - never from another group
+     * the facility belongs to, nor from a group above it - so a facility never inherits a rule it was not run under.
+     * A facility's default is measured against its own default, or in a group run the group's default when it has
+     * none, and that is what {@code isRuleOverridden} records.</p>
      *
      * <p>Idempotent, which is what lets {@code executeMrp} and {@code executeConstrainedMrp} both settle the same
-     * request without disagreeing. Picking the rule the facility would use anyway is no choice - Run MRP preselects
-     * the default - so it is reported as the default and is not overridden.</p>
+     * request without disagreeing. Picking the rule that would apply anyway is no choice - Run MRP preselects the
+     * default - so it is reported as that rule's own source.</p>
      *
-     * <p>A mode that reads no rule plans under none, and a rule picked for it is refused rather than recorded on a
-     * plan it cannot change.</p>
+     * <p>A mode that reads no rule plans under none: a rule picked for the facility is refused rather than recorded
+     * on a plan it cannot change, while a rule picked for the whole group run simply does not reach such a member.</p>
      *
      * @return the settled rule; {@link SettledRule#NONE} when no rule applies; or null when the pick is refused
      */
-    public static SettledRule settle(String mrpModeEnumId, String facilityId, String pickedRuleId,
-            DefaultRules defaults) throws GenericEntityException {
+    public static SettledRule settle(String mrpModeEnumId, String facilityId, String runFacilityGroupId,
+            String pickedRuleId, String groupPickRuleId, DefaultRules defaults) throws GenericEntityException {
         if (!modeTakesRules(mrpModeEnumId)) {
             return UtilValidate.isEmpty(pickedRuleId) ? SettledRule.NONE : null;
         }
         String facilityDefault = defaults.ofFacility(facilityId);
-        SettledRule unpicked = UtilValidate.isEmpty(facilityDefault) ? SettledRule.NONE
-                : new SettledRule(facilityDefault, RuleSource.FACILITY_DEFAULT, facilityDefault);
-        if (UtilValidate.isEmpty(pickedRuleId) || pickedRuleId.equals(unpicked.getMrpRuleId())) {
-            return unpicked;
+        String groupDefault = UtilValidate.isEmpty(runFacilityGroupId) ? null : defaults.ofGroup(runFacilityGroupId);
+        String resolvedDefault = UtilValidate.isNotEmpty(facilityDefault) ? facilityDefault : groupDefault;
+        SettledRule settled = SettledRule.NONE;
+        if (UtilValidate.isNotEmpty(facilityDefault)) {
+            settled = new SettledRule(facilityDefault, RuleSource.FACILITY_DEFAULT, resolvedDefault);
+        } else if (UtilValidate.isNotEmpty(groupDefault)) {
+            settled = new SettledRule(groupDefault, RuleSource.GROUP_DEFAULT, resolvedDefault);
         }
-        return new SettledRule(pickedRuleId, RuleSource.PICKED, facilityDefault);
+        settled = pickedOver(settled, groupPickRuleId, RuleSource.GROUP_PICK, resolvedDefault);
+        return pickedOver(settled, pickedRuleId, RuleSource.PICKED, resolvedDefault);
+    }
+
+    /** The pick in place of the rule that would apply without it, unless nothing was picked or it is that rule. */
+    private static SettledRule pickedOver(SettledRule withoutPick, String pickedRuleId, RuleSource source,
+            String resolvedDefault) {
+        if (UtilValidate.isEmpty(pickedRuleId) || pickedRuleId.equals(withoutPick.getMrpRuleId())) {
+            return withoutPick;
+        }
+        return new SettledRule(pickedRuleId, source, resolvedDefault);
+    }
+
+    /** The first of these rule ids naming no rule, or null when each is empty or names one. */
+    public static String unknownRule(Delegator delegator, String... mrpRuleIds) throws GenericEntityException {
+        for (String mrpRuleId : mrpRuleIds) {
+            if (UtilValidate.isNotEmpty(mrpRuleId)
+                    && EntityQuery.use(delegator).from("MrpRule").where("mrpRuleId", mrpRuleId).queryOne() == null) {
+                return mrpRuleId;
+            }
+        }
+        return null;
     }
 
     /** A facility's own default rule, or null when it has none. */
@@ -175,6 +226,17 @@ public final class MrpRuleInForce {
         }
         GenericValue facility = EntityQuery.use(delegator).from("Facility").where("facilityId", facilityId).queryOne();
         return facility == null ? null : facility.getString("defaultMrpRuleId");
+    }
+
+    /** A facility group's own default rule, or null when it has none. */
+    public static String defaultRuleOfGroup(Delegator delegator, String facilityGroupId)
+            throws GenericEntityException {
+        if (UtilValidate.isEmpty(facilityGroupId)) {
+            return null;
+        }
+        GenericValue facilityGroup = EntityQuery.use(delegator).from("FacilityGroup")
+                .where("facilityGroupId", facilityGroupId).queryOne();
+        return facilityGroup == null ? null : facilityGroup.getString("defaultMrpRuleId");
     }
 
     /**
@@ -207,8 +269,9 @@ public final class MrpRuleInForce {
         }
 
         /**
-         * What {@code MrpRun.isRuleOverridden} records: Y when the rule used differs from the facility's default, N
-         * when it is that default, null when no rule is used.
+         * What {@code MrpRun.isRuleOverridden} records: Y when the rule used differs from the facility's default - in
+         * a Facility Group run, the group's default when the facility has none - N when it is that default, null
+         * when no rule is used.
          *
          * <p>"Nobody overrode the default" and "there was no rule to override" are different facts, and a plan's
          * history should not merge them.</p>

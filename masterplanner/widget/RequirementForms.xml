@@ -63,6 +63,14 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="FacilityGroup" key-field-name="facilityGroupId"
+                        description="${facilityGroupName} [${facilityGroupId}]">
+                    <entity-order-by field-name="facilityGroupName"/>
+                </entity-options>
+            </drop-down>
+        </field>
         <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}">
             <drop-down allow-empty="true"><option key="Y" description="${uiLabelMap.CommonY}"/><option key="N" description="${uiLabelMap.CommonN}"/></drop-down>
         </field>
@@ -127,6 +135,8 @@ under the License.
             </hyperlink>
         </field>
         <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" use-when="mrpRuleId==null"><display/></field>
+        <!-- Empty for a single-facility run and for a requirement MRP did not propose. -->
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}"><display/></field>
         <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}"><display/></field>
         <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}"><display/></field>
         <field name="unmetQuantity" title="${uiLabelMap.ManufacturingMrpUnmetQuantity}">

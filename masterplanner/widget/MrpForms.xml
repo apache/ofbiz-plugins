@@ -28,6 +28,7 @@ under the License.
         <!-- Facility and Facility Group are alternatives: choosing one re-draws the form without the other, and
              executeMrp refuses a request carrying both. Clearing the chosen one brings the other back. -->
         <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}" use-when="!facilityChosen"
+                tooltip="${uiLabelMap.ManufacturingMrpFacilityGroupPlansEveryMember}"
                 event="onchange" action="javascript:(document.RunMrp.action = 'RunMrp'),(document.RunMrp.submit())">
             <drop-down allow-empty="true">
                 <entity-options entity-name="FacilityGroup" description="${facilityGroupName} [${facilityGroupId}]"/>
@@ -121,6 +122,16 @@ under the License.
     <grid name="ListMrpPlansOfRecord" list-name="plansOfRecord"
             odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar">
         <field name="facilityId" title="${uiLabelMap.ProductFacility}"><display/></field>
+        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}"><display/></field>
+        <field name="mrpBatchId" title="${uiLabelMap.ManufacturingMrpBatch}"><display/></field>
+        <!-- A group run writes one plan per member, so its findings are opened per plan from here. -->
+        <field name="mrpId" title="${uiLabelMap.ManufacturingMrpId}">
+            <hyperlink target="FindMrpEventPlan" description="${mrpId}">
+                <parameter param-name="lookupFlag" value="Y"/>
+                <parameter param-name="mrpId" from-field="mrpId"/>
+            </hyperlink>
+        </field>
+        <field name="mrpName" title="${uiLabelMap.ManufacturingMrpName}"><display/></field>
         <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
             <display-entity entity-name="Enumeration" description="${description}" key-field-name="enumId"/>
         </field>

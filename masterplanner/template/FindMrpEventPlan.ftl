@@ -86,6 +86,11 @@ function lookupInventory() {
                     </td>
                   </tr>
                   <tr>
+                    <td width='20%' align='right' class="label">${uiLabelMap.ManufacturingMrpId}</td>
+                    <td width='5%'>&nbsp;</td>
+                    <td><input type="text" name="mrpId" size="20" value="${requestParameters.mrpId!}"/></td>
+                  </tr>
+                  <tr>
                     <td width="20%" align="center" valign="top">&nbsp;</td>
                     <td width="5%">&nbsp;</td>
                     <td width="75%"> <a href="javascript:lookupInventory();" class="smallSubmit">&nbsp; ${uiLabelMap.CommonFind} &nbsp;</a></td>
