@@ -20,18 +20,6 @@ under the License.
 
 <forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xmlns="http://ofbiz.apache.org/Widget-Form" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Form http://ofbiz.apache.org/dtds/widget-form.xsd">
-    <form name="SelectFacilityPlanning" type="single" target="EditFacilityPlanning" title="" default-map-name="parameters"
-        header-row-style="header-row" default-table-style="basic-table">
-        <field name="facilityId" title="${uiLabelMap.ProductFacility}">
-            <drop-down allow-empty="false">
-                <entity-options entity-name="Facility" description="${facilityName} [${facilityId}]">
-                    <entity-order-by field-name="facilityName"/>
-                </entity-options>
-            </drop-down>
-        </field>
-        <field name="submitButton" title="${uiLabelMap.CommonSelect}"><submit button-type="button"/></field>
-    </form>
-
     <!-- Saved through stock updateFacility, whose nonpk attributes take the fields the plugin adds to Facility: only the
          fields posted change. -->
     <form name="EditFacilityPlanning" type="single" target="updateFacilityPlanning" title="" default-map-name="facility"
@@ -56,18 +44,6 @@ under the License.
         </field>
         <field name="planFreezeFence" title="${uiLabelMap.ProductFacilityPlanFreezeFence}" tooltip="${uiLabelMap.ProductFacilityPlanFreezeFenceHelp}"><text size="5"/></field>
         <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
-    </form>
-
-    <form name="SelectFacilityGroupPlanning" type="single" target="EditFacilityGroupPlanning" title="" default-map-name="parameters"
-        header-row-style="header-row" default-table-style="basic-table">
-        <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
-            <drop-down allow-empty="false">
-                <entity-options entity-name="FacilityGroup" description="${facilityGroupName} [${facilityGroupId}]">
-                    <entity-order-by field-name="facilityGroupName"/>
-                </entity-options>
-            </drop-down>
-        </field>
-        <field name="submitButton" title="${uiLabelMap.CommonSelect}"><submit button-type="button"/></field>
     </form>
 
     <!-- Saved through stock updateFacilityGroup, whose nonpk attributes take the fields the plugin adds to
@@ -121,14 +97,14 @@ under the License.
         </actions>
         <field name="facilityId" title="${uiLabelMap.ProductFacility}">
             <display-entity entity-name="Facility" description="${facilityName}">
-                <sub-hyperlink target="EditFacilityPlanning" description="[${facilityId}]">
+                <sub-hyperlink target="EditFacility" description="[${facilityId}]">
                     <parameter param-name="facilityId"/>
                 </sub-hyperlink>
             </display-entity>
         </field>
         <field name="facilityIdTo" title="${uiLabelMap.FormFieldTitle_facilityIdTo}">
             <display-entity entity-name="Facility" key-field-name="facilityId" description="${facilityName}">
-                <sub-hyperlink target="EditFacilityPlanning" description="[${facilityIdTo}]">
+                <sub-hyperlink target="EditFacility" description="[${facilityIdTo}]">
                     <parameter param-name="facilityId" from-field="facilityIdTo"/>
                 </sub-hyperlink>
             </display-entity>
@@ -214,14 +190,14 @@ under the License.
         </actions>
         <field name="facilityGroupId" title="${uiLabelMap.ProductFacilityGroup}">
             <display-entity entity-name="FacilityGroup" description="${facilityGroupName}">
-                <sub-hyperlink target="EditFacilityGroupPlanning" description="[${facilityGroupId}]">
+                <sub-hyperlink target="EditFacilityGroup" description="[${facilityGroupId}]">
                     <parameter param-name="facilityGroupId"/>
                 </sub-hyperlink>
             </display-entity>
         </field>
         <field name="facilityGroupIdTo" title="${uiLabelMap.FormFieldTitle_facilityGroupIdTo}">
             <display-entity entity-name="FacilityGroup" key-field-name="facilityGroupId" description="${facilityGroupName}">
-                <sub-hyperlink target="EditFacilityGroupPlanning" description="[${facilityGroupIdTo}]">
+                <sub-hyperlink target="EditFacilityGroup" description="[${facilityGroupIdTo}]">
                     <parameter param-name="facilityGroupId" from-field="facilityGroupIdTo"/>
                 </sub-hyperlink>
             </display-entity>
@@ -266,6 +242,51 @@ under the License.
         <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><date-time default-value="${nowTimestamp}"/></field>
         <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
         <field name="sequenceNum" title="${uiLabelMap.ProductSequenceNum}" tooltip="${uiLabelMap.ProductFacilityGroupAssocSequenceNumTooltip}"><text size="5"/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonAdd}"><submit button-type="button"/></field>
+    </form>
+    <!-- A facility's calendars: the thru date is changed in the list, the rest identifies the row. -->
+    <grid name="ListFacilityCalendars" list-name="facilityCalendars" target="updateFacilityCalendar"
+            odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="facilityId"><hidden/></field>
+        <field name="facilityCalendarTypeId" title="${uiLabelMap.CommonType}"><display-entity entity-name="FacilityCalendarType"/></field>
+        <field name="calendarId" title="${uiLabelMap.ManufacturingCalendar}">
+            <display-entity entity-name="TechDataCalendar">
+                <sub-hyperlink target="EditCalendar" description="[${calendarId}]">
+                    <parameter param-name="calendarId"/>
+                </sub-hyperlink>
+            </display-entity>
+        </field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><display/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
+        <field name="deleteLink" title=" " widget-style="buttontext">
+            <hyperlink description="${uiLabelMap.CommonDelete}" target="deleteFacilityCalendar" also-hidden="false" link-type="hidden-form">
+                <parameter param-name="facilityId"/>
+                <parameter param-name="calendarId"/>
+                <parameter param-name="facilityCalendarTypeId"/>
+                <parameter param-name="fromDate"/>
+            </hyperlink>
+        </field>
+    </grid>
+    <form name="AddFacilityCalendar" type="single" target="createFacilityCalendar" title=""
+            header-row-style="header-row" default-table-style="basic-table">
+        <field name="facilityId"><hidden value="${facilityId}"/></field>
+        <field name="facilityCalendarTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down allow-empty="false">
+                <entity-options entity-name="FacilityCalendarType">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="calendarId" title="${uiLabelMap.ManufacturingCalendar}">
+            <drop-down allow-empty="false">
+                <entity-options entity-name="TechDataCalendar" description="${description} [${calendarId}]">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="fromDate" title="${uiLabelMap.CommonFromDate}"><date-time/></field>
+        <field name="thruDate" title="${uiLabelMap.CommonThruDate}"><date-time/></field>
         <field name="submitButton" title="${uiLabelMap.CommonAdd}"><submit button-type="button"/></field>
     </form>
 </forms>
