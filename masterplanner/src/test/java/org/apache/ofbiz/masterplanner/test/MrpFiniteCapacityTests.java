@@ -101,6 +101,9 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
     private static final String TEST_MEMBER_THREE_DAY = "MRPFCTEST_M3D";
     /** The id of the test asset, calendar and week used to check holidays; no demo row names them. */
     private static final String TEST_HOLIDAY = "MRPFCTEST_HOL";
+    /** A machine whose calendar gives the run's day two hours of overtime, and one with the same week but none. */
+    private static final String TEST_OVERTIME = "MRPFCTEST_OT";
+    private static final String TEST_NO_OVERTIME = "MRPFCTEST_NOT";
     /**
      * A facility id no production run names, to build a capacity context with nothing booked on its machines. Only
      * read, never written.
@@ -834,6 +837,187 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
     }
 
     /**
+     * Overtime entered as an exception day is honoured: its capacity replaces the day's usual hours, so work that
+     * would run late on a normal day finishes on time. Two machines share an eight-hour week opening at 08:00; one
+     * has ten hours on the run's day. Ten hours of work due at 18:00 that day fits the machine with overtime, and is
+     * late on the other, which finishes it the next morning.
+     */
+    @Test
+    @Order(12)
+    public void testOvertimeOnAnExceptionDayLetsWorkFinishOnTime() throws Exception {
+        Timestamp today = UtilDateTime.getDayStart(UtilDateTime.nowTimestamp());
+        long shift = 8L * 60L * 60L * 1000L;
+        long overtimeDay = 10L * 60L * 60L * 1000L;
+        removeOvertimeFixture();
+        try {
+            GenericValue week = delegator.makeValue("TechDataCalendarWeek",
+                    UtilMisc.toMap("calendarWeekId", TEST_OVERTIME, "description", "MRP test week"));
+            for (String day : UtilMisc.toList("monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+                    "sunday")) {
+                week.set(day + "StartTime", java.sql.Time.valueOf("08:00:00"));
+                week.set(day + "Capacity", (double) shift);
+            }
+            delegator.create(week);
+            for (String calendarId : UtilMisc.toList(TEST_OVERTIME, TEST_NO_OVERTIME)) {
+                delegator.create("TechDataCalendar", UtilMisc.toMap("calendarId", calendarId,
+                        "calendarWeekId", TEST_OVERTIME, "description", "MRP test calendar"));
+                delegator.create("FixedAsset", UtilMisc.toMap("fixedAssetId", calendarId,
+                        "fixedAssetTypeId", "PRODUCTION_EQUIPMENT", "fixedAssetName", "MRP test asset",
+                        "calendarId", calendarId));
+            }
+            delegator.create("TechDataCalendarExcDay", UtilMisc.toMap("calendarId", TEST_OVERTIME,
+                    "exceptionDateStartTime", today, "exceptionCapacity", BigDecimal.valueOf(overtimeDay),
+                    "description", "Two hours of overtime"));
+
+            MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, FACILITY,
+                    new Timestamp(today.getTime() + 60_000L), 3, null);
+            capacity.ensureAsset(TEST_OVERTIME);
+            capacity.ensureAsset(TEST_NO_OVERTIME);
+            MrpCapacityLedger ledger = capacity.getLedger();
+            assertEquals(overtimeDay, ledger.gross(TEST_OVERTIME, 0), "the overtime day offers ten hours");
+            assertEquals(shift, ledger.gross(TEST_OVERTIME, 1), "the next day is back to eight");
+            assertEquals(shift, ledger.gross(TEST_NO_OVERTIME, 0), "without overtime the day offers eight");
+
+            Timestamp due = new Timestamp(today.getTime() + 18L * 60L * 60L * 1000L);
+            MrpCapacityContext.OrderSchedule withOvertime = capacity.scheduleOrder(UtilMisc.toList(
+                    new MrpCapacityContext.TaskLoad("MRPFC_OT_A", TEST_OVERTIME, overtimeDay)), due);
+            MrpCapacityContext.OrderSchedule withoutOvertime = capacity.scheduleOrder(UtilMisc.toList(
+                    new MrpCapacityContext.TaskLoad("MRPFC_OT_B", TEST_NO_OVERTIME, overtimeDay)), due);
+
+            assertFalse(withOvertime.isLate(),
+                    "with overtime the work is on time: " + withOvertime.getCompletionDate());
+            assertTrue(!withOvertime.getCompletionDate().after(due),
+                    "it finishes by 18:00 that day: " + withOvertime.getCompletionDate());
+            assertTrue(withoutOvertime.isLate(),
+                    "without overtime it is late: " + withoutOvertime.getCompletionDate());
+            assertTrue(withoutOvertime.getCompletionDate().after(due),
+                    "finishing the next day: " + withoutOvertime.getCompletionDate());
+        } finally {
+            removeOvertimeFixture();
+        }
+    }
+
+    /**
+     * Overtime on a day the week leaves closed, such as a Saturday, is honoured too. The week works Monday to Friday
+     * from 08:30; the coming Saturday has ten hours as an exception day. Work due that Saturday evening, which the
+     * Friday before cannot hold, finishes on the Saturday, and on the machine without overtime it waits for Monday.
+     */
+    @Test
+    @Order(13)
+    public void testOvertimeOnAClosedWeekendDayIsUsed() throws Exception {
+        long shift = 8L * 60L * 60L * 1000L;
+        long overtimeDay = 10L * 60L * 60L * 1000L;
+        Timestamp saturday = comingSaturdayStart();
+        Timestamp friday = UtilDateTime.addDaysToTimestamp(saturday, -1);
+        removeOvertimeFixture();
+        try {
+            GenericValue week = delegator.makeValue("TechDataCalendarWeek",
+                    UtilMisc.toMap("calendarWeekId", TEST_OVERTIME, "description", "MRP test week"));
+            for (String day : UtilMisc.toList("monday", "tuesday", "wednesday", "thursday", "friday")) {
+                week.set(day + "StartTime", java.sql.Time.valueOf("08:30:00"));
+                week.set(day + "Capacity", (double) shift);
+            }
+            delegator.create(week);
+            for (String calendarId : UtilMisc.toList(TEST_OVERTIME, TEST_NO_OVERTIME)) {
+                delegator.create("TechDataCalendar", UtilMisc.toMap("calendarId", calendarId,
+                        "calendarWeekId", TEST_OVERTIME, "description", "MRP test calendar"));
+                delegator.create("FixedAsset", UtilMisc.toMap("fixedAssetId", calendarId,
+                        "fixedAssetTypeId", "PRODUCTION_EQUIPMENT", "fixedAssetName", "MRP test asset",
+                        "calendarId", calendarId));
+            }
+            delegator.create("TechDataCalendarExcDay", UtilMisc.toMap("calendarId", TEST_OVERTIME,
+                    "exceptionDateStartTime", saturday, "exceptionCapacity", BigDecimal.valueOf(overtimeDay),
+                    "description", "Saturday overtime"));
+
+            // The run starts on the Friday evening, after its shift, so only the Saturday can hold the work in time.
+            Timestamp runStart = new Timestamp(friday.getTime() + 20L * 60L * 60L * 1000L);
+            MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, FACILITY, runStart, 5, null);
+            capacity.ensureAsset(TEST_OVERTIME);
+            capacity.ensureAsset(TEST_NO_OVERTIME);
+            MrpCapacityLedger ledger = capacity.getLedger();
+            assertEquals(overtimeDay, ledger.gross(TEST_OVERTIME, 1), "the Saturday offers ten hours");
+            assertEquals(0L, ledger.gross(TEST_NO_OVERTIME, 1), "without overtime the Saturday is closed");
+
+            Timestamp due = new Timestamp(saturday.getTime() + 20L * 60L * 60L * 1000L);
+            MrpCapacityContext.OrderSchedule withOvertime = capacity.scheduleOrder(UtilMisc.toList(
+                    new MrpCapacityContext.TaskLoad("MRPFC_OTW_A", TEST_OVERTIME, shift)), due);
+            MrpCapacityContext.OrderSchedule withoutOvertime = capacity.scheduleOrder(UtilMisc.toList(
+                    new MrpCapacityContext.TaskLoad("MRPFC_OTW_B", TEST_NO_OVERTIME, shift)), due);
+
+            assertFalse(withOvertime.isLate(),
+                    "with Saturday overtime the work is on time: " + withOvertime.getCompletionDate());
+            // Dated by the day alone, the Saturday opens when the week's next working day does, not at midnight.
+            assertEquals(8L * 60L * 60L * 1000L + 30L * 60L * 1000L,
+                    ledger.shiftStart(TEST_OVERTIME, 1),
+                    "the Saturday opens at 08:30, as Monday does");
+            // Placed backward from its due date, the work ends where the ten-hour window opened at 08:30 does.
+            assertEquals(new Timestamp(saturday.getTime() + (18L * 60L + 30L) * 60L * 1000L),
+                    withOvertime.getCompletionDate(),
+                    "the work ends with the overtime window at 18:30");
+            assertTrue(withoutOvertime.isLate(),
+                    "without it the work is late: " + withoutOvertime.getCompletionDate());
+        } finally {
+            removeOvertimeFixture();
+        }
+    }
+
+    /**
+     * Overtime entered with a time opens its shift then: four hours on the coming Saturday from 13:00 run until 17:00,
+     * so two hours of work placed backward from that evening's due date end at 17:00, where a window opened at
+     * midnight would have closed at 04:00.
+     */
+    @Test
+    @Order(14)
+    public void testOvertimeOpensAtTheTimeEnteredOnTheExceptionDay() throws Exception {
+        long shift = 8L * 60L * 60L * 1000L;
+        long twoHours = 2L * 60L * 60L * 1000L;
+        Timestamp saturday = comingSaturdayStart();
+        Timestamp friday = UtilDateTime.addDaysToTimestamp(saturday, -1);
+        removeOvertimeFixture();
+        try {
+            GenericValue week = delegator.makeValue("TechDataCalendarWeek",
+                    UtilMisc.toMap("calendarWeekId", TEST_OVERTIME, "description", "MRP test week"));
+            for (String day : UtilMisc.toList("monday", "tuesday", "wednesday", "thursday", "friday")) {
+                week.set(day + "StartTime", java.sql.Time.valueOf("08:30:00"));
+                week.set(day + "Capacity", (double) shift);
+            }
+            delegator.create(week);
+            delegator.create("TechDataCalendar", UtilMisc.toMap("calendarId", TEST_OVERTIME,
+                    "calendarWeekId", TEST_OVERTIME, "description", "MRP test calendar"));
+            delegator.create("FixedAsset", UtilMisc.toMap("fixedAssetId", TEST_OVERTIME,
+                    "fixedAssetTypeId", "PRODUCTION_EQUIPMENT", "fixedAssetName", "MRP test asset",
+                    "calendarId", TEST_OVERTIME));
+            delegator.create("TechDataCalendarExcDay", UtilMisc.toMap("calendarId", TEST_OVERTIME,
+                    "exceptionDateStartTime", new Timestamp(saturday.getTime() + 13L * 60L * 60L * 1000L),
+                    "exceptionCapacity", BigDecimal.valueOf(4L * 60L * 60L * 1000L),
+                    "description", "Saturday afternoon overtime"));
+
+            Timestamp runStart = new Timestamp(friday.getTime() + 20L * 60L * 60L * 1000L);
+            MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, FACILITY, runStart, 5, null);
+            capacity.ensureAsset(TEST_OVERTIME);
+            assertEquals(13L * 60L * 60L * 1000L,
+                    capacity.getLedger().shiftStart(TEST_OVERTIME, 1),
+                    "the Saturday opens at 13:00");
+            MrpCapacityContext.OrderSchedule schedule = capacity.scheduleOrder(UtilMisc.toList(
+                    new MrpCapacityContext.TaskLoad("MRPFC_OTT_A", TEST_OVERTIME, twoHours)),
+                    new Timestamp(saturday.getTime() + 20L * 60L * 60L * 1000L));
+            assertEquals(new Timestamp(saturday.getTime() + 17L * 60L * 60L * 1000L), schedule.getCompletionDate(),
+                    "the work ends with the overtime window at 17:00");
+        } finally {
+            removeOvertimeFixture();
+        }
+    }
+
+    private void removeOvertimeFixture() {
+        for (String calendarId : UtilMisc.toList(TEST_OVERTIME, TEST_NO_OVERTIME)) {
+            safeRemoveByAnd("FixedAsset", "fixedAssetId", calendarId);
+            safeRemoveByAnd("TechDataCalendarExcDay", "calendarId", calendarId);
+            safeRemoveByAnd("TechDataCalendar", "calendarId", calendarId);
+        }
+        safeRemoveByAnd("TechDataCalendarWeek", "calendarWeekId", TEST_OVERTIME);
+    }
+
+    /**
      * The start of the coming Saturday (today's, on a Saturday). Every machine calendar of the demo plant rests at
      * weekends, so a one-day fence opening then holds no working time at all, whatever moment the suite runs at. From
      * a weekday the fence held what was left of that day's shift, and a run started early enough made a unit.
@@ -853,7 +1037,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * onto a weekend; the duration has to be walked through the working calendar instead.
      */
     @Test
-    @Order(12)
+    @Order(15)
     public void testCompletionDatesNeverLandOutsideWorkingHours() throws Exception {
         Timestamp now = comingSaturdayStart();
         BigDecimal requested = new BigDecimal("500");
@@ -895,7 +1079,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * requirement twice. The guard is that each mode reads only what it is about to replace.
      */
     @Test
-    @Order(13)
+    @Order(16)
     public void testAnUnconstrainedRunDoesNotPlanTheConstrainedPlansEvents() throws Exception {
         removeProposedRequirementsAtPlant();
         Map<String, BigDecimal> lastCounts = snapshotLastInventoryCount(UtilDateTime.nowTimestamp(),
@@ -960,7 +1144,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * full day's output.
      */
     @Test
-    @Order(14)
+    @Order(17)
     public void testStartingMidShiftOnlyGetsTheRestOfThatShift() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, FACILITY, now, 30, null);
@@ -994,7 +1178,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * exists before it can even start - letting it report units it could never make.
      */
     @Test
-    @Order(15)
+    @Order(18)
     public void testLevelStartingBeyondTheFenceCanMakeNothing() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         BigDecimal requested = new BigDecimal("500");
@@ -1027,7 +1211,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * day, which is visible as a requirement finishing a working day later than its own work content allows.
      */
     @Test
-    @Order(16)
+    @Order(19)
     public void testWorkBeginningAsAShiftOpensBeyondTheFenceIsWorkedThatDay() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         // A short fence, so there is plenty of projected pattern beyond it to measure against.
@@ -1063,7 +1247,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * the demand simply disappears rather than showing up as short.
      */
     @Test
-    @Order(17)
+    @Order(20)
     public void testWhollyBlockedLevelStillReportsItsRequirement() throws Exception {
         Timestamp now = comingSaturdayStart();
         // One day of fence opening on a Saturday, when no machine works, against a demand beyond any machine's
@@ -1103,7 +1287,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * even when the peg lands beyond the planning horizon where no capacity is modelled.
      */
     @Test
-    @Order(18)
+    @Order(21)
     public void testScheduledLinesOccupyTimeAndStartOnWorkingMoments() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         BigDecimal requested = new BigDecimal("500");
@@ -1150,7 +1334,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * — not shifted by the zone's UTC offset, which is what flooring buckets on UTC used to produce.
      */
     @Test
-    @Order(19)
+    @Order(22)
     public void testScheduledTimesFallInsideTheMachineShift() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
@@ -1191,7 +1375,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * it began before its predecessor was finished, even though the ledger was never overbooked.
      */
     @Test
-    @Order(20)
+    @Order(23)
     public void testCompletionDateIsTheEndOfBookedWorkNotTheWholeDay() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
@@ -1239,7 +1423,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * because the component's raw capacity said so, ignoring that the component is not ready in time.
      */
     @Test
-    @Order(21)
+    @Order(24)
     public void testLevelPeggedToItsPartsIsShortByWhatCapacityCannotCover() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         BigDecimal requested = new BigDecimal("500");
@@ -1304,7 +1488,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * the demo ships no lead times at all, which is why this path had no coverage.</p>
      */
     @Test
-    @Order(22)
+    @Order(25)
     public void testAComponentTooSlowToArriveCapsTheLevelRatherThanZeroingIt() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 40);
@@ -1353,7 +1537,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * itself adds nothing and costs real dates.</p>
      */
     @Test
-    @Order(23)
+    @Order(26)
     public void testNewProductionIsNotDelayedByOtherFirmSupplyOfTheSameProduct() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         // The due date sits BEFORE the other supply arrives, which is what makes the floor bite. Dated after it,
@@ -1399,7 +1583,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * while leaving time to spare.</p>
      */
     @Test
-    @Order(24)
+    @Order(27)
     public void testScarceMaterialCapsQuantityWithoutGatingTheLevel() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 40);
@@ -1448,7 +1632,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * millisecond count instead of leaving the step unbounded.
      */
     @Test
-    @Order(25)
+    @Order(28)
     public void testInstantaneousStepsConsumeNoCapacity() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
@@ -1478,7 +1662,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * own tree, dating every component to the parent operation that consumes it.
      */
     @Test
-    @Order(26)
+    @Order(29)
     public void testDeckRequirementsPegToFinishedGoodStarts() throws Exception {
         removeProposedRequirementsAtPlant();
         Map<String, BigDecimal> lastCounts = snapshotLastInventoryCount(UtilDateTime.nowTimestamp(),
@@ -1561,7 +1745,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * quantity asked for until the chain is full, and then holds, whatever day the run starts on.
      */
     @Test
-    @Order(27)
+    @Order(30)
     public void testAskingForMoreNeverDeliversLess() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 9);
@@ -1591,7 +1775,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * is: the shortfall belongs to the constraining level.
      */
     @Test
-    @Order(28)
+    @Order(31)
     public void testShortageIsRecordedOnTheConstrainingLevel() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 9);
@@ -1654,7 +1838,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * feasible quantity.
      */
     @Test
-    @Order(29)
+    @Order(32)
     public void testConstrainedPlannerCommitConsumesCapacity() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 9);
@@ -1702,7 +1886,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * horizon is treated as a lead-time delay rather than a shortage and so deliberately does not bind.</p>
      */
     @Test
-    @Order(30)
+    @Order(33)
     public void testConstrainedPlannerEmitsPurchaseRequirementForScarceRaw() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
@@ -1997,7 +2181,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * shorted. Sized against the full horizon; raws plentiful so material never binds.
      */
     @Test
-    @Order(31)
+    @Order(34)
     public void testConstrainedPlannerDelaysOrderDueTooSoon() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueNow = now;
@@ -2028,7 +2212,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * that the weekend they disagree over is worth machine time, so it cannot pass vacuously.</p>
      */
     @Test
-    @Order(32)
+    @Order(35)
     public void testMaterialGateWalksTheSupplierWorkingCalendar() throws Exception {
         Timestamp ref = nextOccurrenceOfWeekday(Calendar.FRIDAY, 9);
         BigDecimal requested = new BigDecimal("5000");
@@ -2168,7 +2352,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * stamp. Seeds raw inventory + raises minimum stock, then restores/cleans up.
      */
     @Test
-    @Order(33)
+    @Order(36)
     public void testExecuteConstrainedMrpPersistsShortFlagsOnRequirement() throws Exception {
         GenericValue pf = EntityQuery.use(delegator).from("ProductFacility")
                 .where("productId", PRODUCT, "facilityId", FACILITY).queryOne();
@@ -2306,7 +2490,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * This also touches no inventory, so it cannot disturb the facility's data.</p>
      */
     @Test
-    @Order(34)
+    @Order(37)
     public void testNetsOnHandExactlyOnce() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         BigDecimal requested = new BigDecimal("100");
@@ -2331,7 +2515,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * planning horizon raises NO manufacturing requirement for that component.
      */
     @Test
-    @Order(35)
+    @Order(38)
     public void testComponentCoveredByOpenSupplyRunRaisesNoRequirement() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 5);
@@ -2367,7 +2551,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * highest-priority one was short.</p>
      */
     @Test
-    @Order(36)
+    @Order(39)
     public void testFirmSupplyOnASubAssemblyDoesNotShortTheRemainder() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         BigDecimal requested = new BigDecimal("200");
@@ -2397,7 +2581,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * or purchase receipts). Without this the new {@code MrpEvent} column could never be populated.
      */
     @Test
-    @Order(37)
+    @Order(40)
     public void testExecuteConstrainedMrpStampsMrpModeOnMrpEvents() throws Exception {
         Map<String, Object> in = UtilMisc.toMap("facilityId", FACILITY, "userLogin", getUserLogin());
         Map<String, Object> result = getDispatcher().runSync("executeConstrainedMrp", in);
@@ -2434,7 +2618,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * accumulating duplicates, and clears the prior run's events — so repeated runs from the UI stay clean.
      */
     @Test
-    @Order(38)
+    @Order(41)
     public void testExecuteConstrainedMrpIsRegenerativePerMode() throws Exception {
         Map<String, Object> in = UtilMisc.toMap("facilityId", FACILITY, "userLogin", getUserLogin());
 
@@ -2460,7 +2644,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * its own stamped plan.
      */
     @Test
-    @Order(39)
+    @Order(42)
     public void testMrpModesDoNotEraseEachOthersPlan() throws Exception {
         Map<String, Object> constrainedIn = UtilMisc.toMap("facilityId", FACILITY, "userLogin", getUserLogin());
         Map<String, Object> constrained = getDispatcher().runSync("executeConstrainedMrp", constrainedIn);
@@ -2513,7 +2697,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * carrying either flag keeps {@code idealRequiredByDate}.
      */
     @Test
-    @Order(40)
+    @Order(43)
     public void testLatenessIsFlaggedPerRunAndShortageStaysOnTheDemand() throws Exception {
         // Due today, so nothing can be back-scheduled and every run in the tree is necessarily late.
         Map<String, Object> in = UtilMisc.toMap("facilityId", FACILITY, "planningHorizonDays", (Integer) 30,
@@ -2571,7 +2755,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * lead time can no longer be delivered in time, the very same demand must instead be shorted.
      */
     @Test
-    @Order(41)
+    @Order(44)
     public void testProcurableMaterialDelaysRatherThanShortsUntilTheHorizonEnds() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
@@ -2611,7 +2795,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
 
     /** A supplier whose terms have expired supplies nothing: the raw cannot be bought, so it caps the demand. */
     @Test
-    @Order(42)
+    @Order(45)
     public void testARawWhoseSupplierHasExpiredCannotBeBought() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
@@ -2649,7 +2833,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * so a demo raw was bought at once and the fence was never reached at all.</p>
      */
     @Test
-    @Order(43)
+    @Order(46)
     public void testProcurementFenceUsesWorkingDayLeadTime() throws Exception {
         Timestamp reference = UtilDateTime.nowTimestamp();
         int leadDays = 7;
@@ -2721,7 +2905,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * free AMC day, and reported late although Monday's LAM shift could have made the deck in time.</p>
      */
     @Test
-    @Order(44)
+    @Order(47)
     public void testALevelBookedBeforeItsDueDayHasItsPartsReadyFirst() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = weekdayAheadAt(Calendar.WEDNESDAY, 10, 48);
@@ -2755,7 +2939,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * measured against.</p>
      */
     @Test
-    @Order(45)
+    @Order(48)
     public void testAPartIsNeededByTheMomentItsConsumerStarts() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         // AMC works Thursdays and LAM does not, so the deck has to come from Wednesday's shift.
@@ -2797,7 +2981,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * working morning, and past the fence on the horizon's last day.</p>
      */
     @Test
-    @Order(46)
+    @Order(49)
     public void testAPartForAStepWithNoMachineIsNeededWhenThatStepStarts() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = weekdayAheadAt(Calendar.THURSDAY, 10, 48);
@@ -2839,7 +3023,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * Before, such a step took no time at all, which the classic engine never did.</p>
      */
     @Test
-    @Order(47)
+    @Order(50)
     public void testAStepWithATimeButNoMachineTakesItsTimeWithoutCapacity() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = weekdayAheadAt(Calendar.THURSDAY, 10, 48);
@@ -2881,7 +3065,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * time in it, which read as a closed calendar.
      */
     @Test
-    @Order(48)
+    @Order(51)
     public void testALevelDueAtTheRunsStartOnAFreeMachineIsLateForWantOfProductionTime() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         createTestAssembly(null);
@@ -2913,7 +3097,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * nothing was booked on.
      */
     @Test
-    @Order(49)
+    @Order(52)
     public void testALevelWhoseStepsCannotFinishBeforeTheFenceOnAFreeMachineIsShortForWantOfTime() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 5);
@@ -2945,7 +3129,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * as on requirement 20702.
      */
     @Test
-    @Order(50)
+    @Order(53)
     public void testALateFinishedGoodNamesTheLatePartOnItsOwnPeg() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         // Four days hold working time on AMC whatever day the suite runs; five working days of lead time do not.
@@ -2983,7 +3167,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * 2026-11-16).
      */
     @Test
-    @Order(51)
+    @Order(54)
     public void testEachLateMemberOfABatchNamesTheLatePartOnItsOwnPeg() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 4);
@@ -3028,7 +3212,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * which is the demand's main constraint, and the part keeps its lead time.
      */
     @Test
-    @Order(52)
+    @Order(55)
     public void testALevelCutByItsOwnRoutingAfterALatePartNamesItsRouting() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         int leadDays = 18;
@@ -3075,7 +3259,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * reported late, with no constraint anywhere.
      */
     @Test
-    @Order(53)
+    @Order(56)
     public void testALevelIsNotPushedByAPartReadyForTheStepConsumingIt() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = weekdayAheadAt(Calendar.THURSDAY, 10, 48);
@@ -3127,7 +3311,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * other, so both finishing steps start at the same moment.</p>
      */
     @Test
-    @Order(54)
+    @Order(57)
     public void testStepsWithNoMachineRunSideBySide() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = weekdayAheadAt(Calendar.THURSDAY, 10, 48);
@@ -3169,7 +3353,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * later than the one served before it.</p>
      */
     @Test
-    @Order(55)
+    @Order(58)
     public void testBlockedDemandsAreDatedOneAfterAnotherOnTheirMachine() throws Exception {
         // A one-day fence on a Tuesday, when LAM does not work: no deck can be made inside it, so both demands are
         // wholly blocked whatever day the suite runs.
@@ -3208,7 +3392,7 @@ public final class MrpFiniteCapacityTests implements JupiterTestHelper {
      * {@code MrpSupplierTermsTests}; this test is about the surplus being carried forward within one run.</p>
      */
     @Test
-    @Order(56)
+    @Order(59)
     public void testMinimumOrderSurplusServesLaterDemandsInTheSameRun() throws Exception {
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp dueDate = UtilDateTime.addDaysToTimestamp(now, 20);
