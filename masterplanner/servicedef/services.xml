@@ -240,6 +240,8 @@ under the License.
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
         <!-- The demands written into each merged event, kept by name for executeMrp to peg its requirements to. -->
         <attribute name="demandLedger" type="Object" mode="OUT" optional="true"/>
+        <!-- One message per sales forecast line without a facility, which no run plans; executeMrp reports them. -->
+        <attribute name="forecastMessages" type="List" mode="OUT" optional="true"/>
     </service>
 
     <!-- ================================================================================================

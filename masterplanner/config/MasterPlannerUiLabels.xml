@@ -253,6 +253,9 @@
     <property key="ManufacturingMrpRuleTransferOriginNotPlanned">
         <value xml:lang="en">Transfer requirement ${requirementId} to ${destinationFacilityId} serves ${demandTypeNames} there, which planning rule ${mrpRuleId} does not rank, so it is not planned at ${facilityId}.</value>
     </property>
+    <property key="ManufacturingMrpSalesForecastLineNoFacility">
+        <value xml:lang="en">Sales forecast ${salesForecastId}, line ${salesForecastDetailId} for ${productId}, has no facility, so it was not planned.</value>
+    </property>
     <property key="ManufacturingMrpRuleNew">
         <value xml:lang="en">New Planning Rule</value>
     </property>
