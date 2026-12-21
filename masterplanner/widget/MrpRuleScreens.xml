@@ -122,6 +122,9 @@ under the License.
                         <screenlet title="${uiLabelMap.ManufacturingMrpRuleHonorPlanFence}">
                             <include-form name="SetMrpRuleHonorPlanFence" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>
+                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleUseAltRes}">
+                            <include-form name="SetMrpRuleUseAltRes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                        </screenlet>
                         <screenlet name="MrpRuleSettingHistory" title="${uiLabelMap.ManufacturingMrpRuleSettingHistory}" collapsible="true" initially-collapsed="true">
                             <include-grid name="ListMrpRuleSettingHistory" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>

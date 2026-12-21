@@ -49,6 +49,9 @@ under the License.
         <menu-item name="EditProductFacilityAssocs" title="${uiLabelMap.MrpProductPlanning}">
             <link target="EditProductFacilityAssocs"/>
         </menu-item>
+        <menu-item name="FindWorkEffortFixedAssetAssoc" title="${uiLabelMap.ManufacturingMrpRoutingTaskFixedAsset}">
+            <link target="FindWorkEffortFixedAssetAssoc"/>
+        </menu-item>
     </menu>
 
     <!-- Master Planning: running MRP and its results. -->

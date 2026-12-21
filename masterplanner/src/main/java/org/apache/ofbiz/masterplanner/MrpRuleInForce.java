@@ -98,6 +98,13 @@ public final class MrpRuleInForce {
      */
     public static final String SETTING_HONOR_PLAN_FENCE = "MRS_HONOR_PLAN_FENCE";
 
+    /**
+     * Whether a Constrained run may book a routing task on its alternate resources (WorkEffortFixedAssetAssoc of
+     * type FA_ASSOC_ALTERNATE) when its primary cannot make the date. Absent means N: only the primary is used, as
+     * before. The resources a task needs together with its machine (FA_ASSOC_SIMULT) are held either way.
+     */
+    public static final String SETTING_USE_ALT_RES = "MRS_USE_ALT_RES";
+
     /** The remainder no source can cover is made or bought at the destination. */
     public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
     /**
@@ -134,7 +141,8 @@ public final class MrpRuleInForce {
                 SETTING_DEMAND_PRIORITY, SETTING_DATED_DEMAND_FIRST, SETTING_IDLE_CAPACITY_USE,
                 SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL,
                 SETTING_ALLOW_SUBSTITUTES, SETTING_SUBSTITUTE_KEEPS_MINIMUM, SETTING_SUBSTITUTE_WHOLE_ONLY,
-                SETTING_DEMAND_AGGREGATION, SETTING_REQUIREMENT_AGGREGATION, SETTING_HONOR_PLAN_FENCE)));
+                SETTING_DEMAND_AGGREGATION, SETTING_REQUIREMENT_AGGREGATION, SETTING_HONOR_PLAN_FENCE,
+                SETTING_USE_ALT_RES)));
     }
 
     /**

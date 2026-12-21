@@ -688,7 +688,8 @@ public final class MrpCapacityBuilder {
                     if (anchorOffset < 0) {
                         continue; // anchored beyond the horizon; not trackable
                     }
-                    run.tasks.add(new CommittedTask(fixedAssetId, workMillis, anchorOffset));
+                    run.tasks.add(new CommittedTask(fixedAssetId, workMillis, anchorOffset,
+                            companionsOf(task, fixedAssetId)));
                 }
                 readComponentNeeds(run);
                 committed.add(run);
@@ -951,16 +952,56 @@ public final class MrpCapacityBuilder {
         }
     }
 
+    /**
+     * The resources an open run's task holds besides its machine: its WorkEffortFixedAssetAssign rows in force other
+     * than the machine and the machine's members, as the shop floor or the plan assigned them; with no such row, the
+     * simultaneous resources of its machine on the routing task it was made from (WORK_EFF_TEMPLATE).
+     */
+    private List<String> companionsOf(GenericValue runTask, String machineId) throws GenericEntityException {
+        List<String> machines = ledger.membersOf(machineId);
+        List<String> companions = new ArrayList<>();
+        List<GenericValue> assigned = EntityQuery.use(delegator).from("WorkEffortFixedAssetAssign")
+                .where("workEffortId", runTask.getString("workEffortId")).filterByDate().queryList();
+        for (GenericValue assignment : assigned) {
+            String id = assignment.getString("fixedAssetId");
+            if (!id.equals(machineId) && !machines.contains(id) && !companions.contains(id)) {
+                companions.add(id);
+            }
+        }
+        if (UtilValidate.isNotEmpty(assigned)) {
+            return companions;
+        }
+        GenericValue template = EntityQuery.use(delegator).from("WorkEffortAssoc")
+                .where("workEffortIdTo", runTask.getString("workEffortId"), "workEffortAssocTypeId",
+                        "WORK_EFF_TEMPLATE").filterByDate().queryFirst();
+        if (template == null) {
+            return companions;
+        }
+        for (GenericValue row : EntityQuery.use(delegator).from("WorkEffortFixedAssetAssoc")
+                .where("workEffortId", template.getString("workEffortIdFrom"), "fixedAssetId", machineId,
+                        "fixedAssetAssocTypeId", MrpTaskResources.SIMULTANEOUS).filterByDate().queryList()) {
+            companions.add(row.getString("fixedAssetIdTo"));
+        }
+        return companions;
+    }
+
     /** One capacity-bearing step of an open run: which machine, how much work is left, and its own anchor. */
     public static final class CommittedTask {
         private final String fixedAssetId;
         private final long workMillis;
         private final int anchorOffset;
+        private final List<String> companions;
 
-        private CommittedTask(String fixedAssetId, long workMillis, int anchorOffset) {
+        private CommittedTask(String fixedAssetId, long workMillis, int anchorOffset, List<String> companions) {
             this.fixedAssetId = fixedAssetId;
             this.workMillis = workMillis;
             this.anchorOffset = anchorOffset;
+            this.companions = companions;
+        }
+
+        /** The resources this step holds together with its machine for the whole of its work. */
+        public List<String> getCompanions() {
+            return companions;
         }
 
         public String getFixedAssetId() {
