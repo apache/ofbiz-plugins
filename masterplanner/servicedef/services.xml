@@ -349,6 +349,24 @@ under the License.
         <permission-service service-name="masterPlannerPermissionService" main-action="DELETE"/>
         <auto-attributes include="pk" mode="IN"/>
     </service>
+    <service name="createFacilityCalendar" default-entity-name="FacilityCalendar" engine="entity-auto" invoke="create" auth="true">
+        <description>Give a facility a working calendar for a purpose, such as SHIPPING, from a date</description>
+        <permission-service service-name="masterPlannerPermissionService" main-action="CREATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+        <override name="fromDate" optional="true"/>
+    </service>
+    <service name="updateFacilityCalendar" default-entity-name="FacilityCalendar" engine="entity-auto" invoke="update" auth="true">
+        <description>Change the thru date of a facility's calendar</description>
+        <permission-service service-name="masterPlannerPermissionService" main-action="UPDATE"/>
+        <auto-attributes include="pk" mode="IN"/>
+        <auto-attributes include="nonpk" mode="IN" optional="true"/>
+    </service>
+    <service name="deleteFacilityCalendar" default-entity-name="FacilityCalendar" engine="entity-auto" invoke="delete" auth="true">
+        <description>Remove a calendar from a facility</description>
+        <permission-service service-name="masterPlannerPermissionService" main-action="DELETE"/>
+        <auto-attributes include="pk" mode="IN"/>
+    </service>
     <service name="createFacilityAssoc" default-entity-name="FacilityAssoc" engine="entity-auto" invoke="create" auth="true">
         <description>Create a facility association by which one facility (facilityIdTo) may be replenished from another (facilityId), with its transit time</description>
         <permission-service service-name="masterPlannerPermissionService" main-action="CREATE"/>

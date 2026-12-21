@@ -20,55 +20,33 @@ under the License.
 
 <screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
-    <!-- A facility's MRP settings: pick the facility, then edit them. -->
-    <screen name="EditFacilityPlanning">
+    <!-- A facility's calendars, a tab of the facility: the working calendar it keeps for each purpose, such as SHIPPING,
+         on which its days to ship are counted. Stock OFBiz has the FacilityCalendar entity but no screen for it. -->
+    <screen name="EditFacilityCalendars">
         <section>
             <actions>
-                <set field="titleProperty" value="MrpFacilityPlanning"/>
-                <set field="tabButtonItem" value="EditFacilityPlanning"/>
+                <set field="titleProperty" value="ManufacturingCalendars"/>
+                <set field="subTabButtonItem" value="EditFacilityCalendars"/>
                 <set field="facilityId" from-field="parameters.facilityId"/>
-                <entity-one entity-name="Facility" value-field="facility" auto-field-map="true"/>
+                <entity-and entity-name="FacilityCalendar" list="facilityCalendars">
+                    <field-map field-name="facilityId" from-field="facilityId"/>
+                    <order-by field-name="facilityCalendarTypeId"/>
+                    <order-by field-name="-fromDate"/>
+                </entity-and>
             </actions>
             <widgets>
-                <decorator-screen name="CommonPlanningSetupDecorator" location="${parameters.mainDecoratorLocation}">
+                <decorator-screen name="CommonFacilityDecorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
-                        <screenlet title="${uiLabelMap.MrpFacilityPlanning}">
-                            <include-form name="SelectFacilityPlanning" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
+                        <screenlet title="${uiLabelMap.ManufacturingCalendars}">
+                            <include-grid name="ListFacilityCalendars" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
                         </screenlet>
                         <section>
-                            <condition><not><if-empty field="facility"/></not></condition>
+                            <condition>
+                                <if-service-permission service-name="masterPlannerPermissionService" main-action="CREATE"/>
+                            </condition>
                             <widgets>
-                                <screenlet title="${facility.facilityName} [${facility.facilityId}]">
-                                    <include-form name="EditFacilityPlanning" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
-                                </screenlet>
-                            </widgets>
-                        </section>
-                    </decorator-section>
-                </decorator-screen>
-            </widgets>
-        </section>
-    </screen>
-
-    <!-- A facility group's MRP settings: pick the group, then edit them. -->
-    <screen name="EditFacilityGroupPlanning">
-        <section>
-            <actions>
-                <set field="titleProperty" value="MrpFacilityGroupPlanning"/>
-                <set field="tabButtonItem" value="EditFacilityGroupPlanning"/>
-                <set field="facilityGroupId" from-field="parameters.facilityGroupId"/>
-                <entity-one entity-name="FacilityGroup" value-field="facilityGroup" auto-field-map="true"/>
-            </actions>
-            <widgets>
-                <decorator-screen name="CommonPlanningSetupDecorator" location="${parameters.mainDecoratorLocation}">
-                    <decorator-section name="body">
-                        <screenlet title="${uiLabelMap.MrpFacilityGroupPlanning}">
-                            <include-form name="SelectFacilityGroupPlanning" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
-                        </screenlet>
-                        <section>
-                            <condition><not><if-empty field="facilityGroup"/></not></condition>
-                            <widgets>
-                                <screenlet title="${facilityGroup.facilityGroupName} [${facilityGroup.facilityGroupId}]">
-                                    <include-form name="EditFacilityGroupPlanning" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
+                                <screenlet title="${uiLabelMap.MrpAddFacilityCalendar}">
+                                    <include-form name="AddFacilityCalendar" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
                                 </screenlet>
                             </widgets>
                         </section>

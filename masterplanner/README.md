@@ -38,10 +38,20 @@ the database at start-up:
 - `entitydef/entitymodel_view.xml`: view entities for its screens.
 - `data/MasterPlannerSeedData.xml`: its seed data; `data/MasterPlannerDemoData.xml`, its demo data.
 
-What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
-facility's default MRP mode, default planning rule, production time fence); Facility Group Planning (a group's
-default planning rule and level); Facility Associations and Facility Group Associations (the transfer lanes, with the
-transfer time fence); Product Planning (a product's lanes).
+What it adds to facilities and products is set under Planning Setup: Facility Planning, a section of a facility's own
+page (its default MRP mode, default planning rule, production time fence); Facility Group Planning, a section of a
+group's own page (its default planning rule and level); a facility's Calendars tab (the working calendar it keeps for
+each purpose, such as SHIPPING, on which its days to ship are counted); Facility Associations and Facility Group
+Associations (the transfer lanes, with the transfer time fence); Product Facility (Catalog's own screen, where a
+product's minimum stock, reorder quantity and days to ship at a facility are set); Product Facility Association (a
+product's lanes); Supplier Product (Catalog's own supplier screen, with the lead time and the purchasing time fence also
+in its list). Parties holds Party Manager's own find, party group and profile screens, copied as they are, with the
+profile showing a party's information, contact information, identification numbers and roles, so a supplier can be set
+up and given the SUPPLIER role. Facilities and Facility Groups are Facility's own screens, and Products holds Catalog's
+own find, edit and associations screens, copied as they are with only the tabs a planner needs: a facility's record,
+groups and locations; a facility group's record, rollups and facilities; a product's record and associations. Bill of
+Materials, Routings, Routing Tasks and Calendars are Manufacturing's own screens, copied as they are; a routing task
+gains a tab for its alternate and simultaneous resources. Fixed Assets has Accounting's own create and edit form.
 
 ## Install
 
@@ -73,7 +83,7 @@ The finite-capacity integration suite loads the plant itself.
 
 - **Constrained MRP** (OFBIZ-13462): books machine time against the working calendars and material against what is
   on hand and on order, and records the achievable date next to the date each demand needed. Run it from Run MRP,
-  per facility, with the facility's default mode set on Facility Planning.
+  per facility, with the facility's default mode set in its Facility Planning section.
 - **Requirement Pegging** (OFBIZ-13787): every Requirement of both runs is pegged to the demands it serves, with the
   main constraint that made a demand Late or Short. The Unconstrained plan itself is the classic one.
 - **Planning rules** (OFBIZ-13628): a named set of settings, e.g., the demand priority ladder and the use of idle

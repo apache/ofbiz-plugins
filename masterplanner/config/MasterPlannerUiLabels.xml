@@ -22,17 +22,32 @@
     <property key="ManufacturingMrpAddRoutingTaskFixedAsset">
         <value xml:lang="en">Add Routing Task Fixed Asset</value>
     </property>
+    <property key="ManufacturingMrpAddRoutingTaskSkill">
+        <value xml:lang="en">Add Skill</value>
+    </property>
     <property key="ManufacturingMrpAllowSubstitutesNo">
         <value xml:lang="en">No: a short component is never covered by a substitute</value>
     </property>
     <property key="ManufacturingMrpAllowSubstitutesYes">
         <value xml:lang="en">Yes: cover a short component from its substitutes' spare stock at this facility</value>
     </property>
+    <property key="ManufacturingMrpFixedAssetGroup">
+        <value xml:lang="en">Group</value>
+    </property>
     <property key="ManufacturingMrpFixedAssetIdFrom">
         <value xml:lang="en">Of Resource</value>
     </property>
     <property key="ManufacturingMrpFixedAssetIdTo">
         <value xml:lang="en">Alternate or Simultaneous Resource</value>
+    </property>
+    <property key="ManufacturingMrpFixedAssetMembers">
+        <value xml:lang="en">Members</value>
+    </property>
+    <property key="ManufacturingMrpFixedAssetMembersHelp">
+        <value xml:lang="en">The assets whose group is this one. A Constrained run divides a task on this group among them, each on its own calendar. An asset joins a group through the Group field of its own page.</value>
+    </property>
+    <property key="ManufacturingMrpFixedAssets">
+        <value xml:lang="en">Fixed Assets</value>
     </property>
     <property key="ManufacturingMrpHonorPlanFenceNo">
         <value xml:lang="en">No: propose new supply wherever material and machine time allow</value>
@@ -51,6 +66,9 @@
     </property>
     <property key="ManufacturingMrpIsShort">
         <value xml:lang="en">Short</value>
+    </property>
+    <property key="ManufacturingMrpNewFixedAsset">
+        <value xml:lang="en">New Fixed Asset</value>
     </property>
     <property key="ManufacturingMrpPlannedResource">
         <value xml:lang="en">Resource</value>
@@ -694,6 +712,9 @@
     <property key="MrpMasterPlanning">
         <value xml:lang="en">Master Planning</value>
     </property>
+    <property key="MrpParties">
+        <value xml:lang="en">Parties</value>
+    </property>
     <property key="MrpPlanningSetup">
         <value xml:lang="en">Planning Setup</value>
     </property>
@@ -713,14 +734,23 @@
     <property key="MrpFacilityGroupLevelHelp">
         <value xml:lang="en">Where the group sits in the supply network: 0 is the most upstream. A group run plans its members highest level first, and a lane runs from a group to one of the same or a higher level. Empty for a group that is not part of the network.</value>
     </property>
+    <property key="MrpAddFacilityCalendar">
+        <value xml:lang="en">Add a Calendar</value>
+    </property>
     <property key="MrpFacilityGroupPlanning">
         <value xml:lang="en">Facility Group Planning</value>
     </property>
     <property key="MrpFacilityPlanning">
         <value xml:lang="en">Facility Planning</value>
     </property>
+    <property key="MrpProductFacilities">
+        <value xml:lang="en">Product Facility</value>
+    </property>
     <property key="MrpProductPlanning">
-        <value xml:lang="en">Product Planning</value>
+        <value xml:lang="en">Product Facility Association</value>
+    </property>
+    <property key="MrpSupplierProducts">
+        <value xml:lang="en">Supplier Product</value>
     </property>
     <property key="PageTitleEditProductFacilityAssocs">
         <value xml:lang="en">Edit Product Facility Associations</value>
