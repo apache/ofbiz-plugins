@@ -55,6 +55,14 @@ public class MrpRuleInForceTests {
         assertEquals("MRS_REQ_AGGR_ENUM", MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION);
     }
 
+    /** Splitting a task among its resources is a setting the Constrained run reads, so a rule can carry it. */
+    @Test
+    public void constrainedRunsReadSplittingAmongAlternates() {
+        assertEquals("MRS_SPLIT_ALT_RES", MrpRuleInForce.SETTING_SPLIT_ALT_RES);
+        assertTrue(MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED)
+                .contains(MrpRuleInForce.SETTING_SPLIT_ALT_RES));
+    }
+
     /** Planning time fences: honouring them is a setting the engine reads, so a rule can carry it. */
     @Test
     public void constrainedRunsReadHonourPlanningTimeFences() {

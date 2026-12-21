@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests for the pure calendar-expansion helpers in {@link MrpCapacityBuilder}
- * ({@code expandWeek}). No OFBiz container required.
+ * ({@code expandWeek}, {@code exceptionShiftStart}). No OFBiz container required.
  */
 public class MrpCapacityBuilderTests {
 
@@ -135,6 +135,38 @@ public class MrpCapacityBuilderTests {
         cal.clear();
         cal.set(2026, Calendar.JUNE, 1, hourOfDay, 0, 0);
         return new Timestamp(cal.getTimeInMillis());
+    }
+
+    /** Mon-Fri openings at 08:30, weekend none, indexed by Calendar constant. */
+    private static long[] weekdayOpenings() {
+        long[] start = new long[8];
+        for (int day = Calendar.MONDAY; day <= Calendar.FRIDAY; day++) {
+            start[day] = (8L * 60L + 30L) * 60L * 1000L;
+        }
+        return start;
+    }
+
+    @Test
+    public void exceptionDayOpensAtTheTimeItIsDatedAt() {
+        long oneAfternoon = 13L * 60L * 60L * 1000L;
+        assertEquals(oneAfternoon, MrpCapacityBuilder.exceptionShiftStart(weekdayOpenings(), weekdays8h(),
+                Calendar.SATURDAY, oneAfternoon));
+        assertEquals(oneAfternoon, MrpCapacityBuilder.exceptionShiftStart(weekdayOpenings(), weekdays8h(),
+                Calendar.TUESDAY, oneAfternoon));
+    }
+
+    @Test
+    public void exceptionDayDatedWithoutTimeOpensWithTheWeek() {
+        assertEquals(weekdayOpenings()[Calendar.TUESDAY], MrpCapacityBuilder.exceptionShiftStart(weekdayOpenings(),
+                weekdays8h(), Calendar.TUESDAY, 0L));
+    }
+
+    @Test
+    public void closedDayOvertimeWithoutTimeOpensLikeTheNextWorkingDay() {
+        // A Saturday the week leaves closed opens when Monday does, not at midnight.
+        assertEquals(weekdayOpenings()[Calendar.MONDAY], MrpCapacityBuilder.exceptionShiftStart(weekdayOpenings(),
+                weekdays8h(), Calendar.SATURDAY, 0L));
+        assertEquals(0L, MrpCapacityBuilder.exceptionShiftStart(new long[8], new long[8], Calendar.SATURDAY, 0L));
     }
 
     @Test
