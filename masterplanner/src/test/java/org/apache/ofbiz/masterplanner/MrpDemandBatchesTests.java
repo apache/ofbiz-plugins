@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Test;
 public class MrpDemandBatchesTests {
 
     private static final String RUN = "2026-03-02 08:00:00";
+    private static final String DMD = MrpRuleInForce.SETTING_DEMAND_AGGREGATION;
     private static final String WEDNESDAY = "2026-03-04 00:00:00";
     /** No ladder: each type is a rank of its own, in the engine's order. */
     private static final MrpDemandPriority NO_LADDER = new MrpDemandPriority(Map.of(), true);
@@ -63,11 +64,11 @@ public class MrpDemandBatchesTests {
     }
 
     private static MrpBatchBuckets days(int periods) {
-        return new MrpBatchBuckets(false, periods, at(RUN), at("2026-03-31 00:00:00"), null, Locale.UK);
+        return new MrpBatchBuckets(false, periods, at(RUN), null, Locale.UK);
     }
 
     private static MrpBatchBuckets weeks(int periods) {
-        return new MrpBatchBuckets(true, periods, at(RUN), at("2026-03-31 00:00:00"), null, Locale.UK);
+        return new MrpBatchBuckets(true, periods, at(RUN), null, Locale.UK);
     }
 
     private static Demand salesOrder(String orderId, String productId, String quantity, String due) {
@@ -117,7 +118,7 @@ public class MrpDemandBatchesTests {
 
     private static void assertRefused(String label, String period, String periods) {
         try {
-            MrpDemandBatches.aggregationOf("FAC", "RULE", at(RUN), period, periods);
+            MrpDemandBatches.aggregationOf(DMD, "FAC", "RULE", at(RUN), period, periods);
             fail(period + "/" + periods + " should be refused");
         } catch (MrpRunFailure e) {
             assertEquals(label, e.getLabel(), period + "/" + periods);
@@ -127,18 +128,37 @@ public class MrpDemandBatchesTests {
     /** CASE-1: without the setting, or with NONE, nothing merges. */
     @Test
     public void absentAndNoneMeanNoAggregation() {
-        assertFalse(MrpDemandBatches.aggregationOf("FAC", "RULE", at(RUN), null, null).merges());
-        assertFalse(MrpDemandBatches.aggregationOf("FAC", "RULE", at(RUN), "MRP_AGGR_NONE", null).merges());
+        assertFalse(MrpDemandBatches.aggregationOf(DMD, "FAC", "RULE", at(RUN), null, null).merges());
+        assertFalse(MrpDemandBatches.aggregationOf(DMD, "FAC", "RULE", at(RUN), "MRP_AGGR_NONE", null).merges());
         assertEquals("SO-A SO-B", describe(batches(NO_LADDER, null, salesOrder("SO-A", "SKATE", "60", WEDNESDAY),
                 salesOrder("SO-B", "SKATE", "50", WEDNESDAY))));
+    }
+
+    /**
+     * OFBIZ-13832: requirement aggregation is read and refused as demand aggregation is, and its refusal names its own
+     * setting.
+     */
+    @Test
+    public void aRequirementAggregationRefusalNamesItsSetting() {
+        String setting = MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION;
+        assertEquals(new MrpDemandBatches.Aggregation("MRP_AGGR_WEEK", 2),
+                MrpDemandBatches.aggregationOf(setting, "FAC", "RULE", at(RUN), "MRP_AGGR_WEEK", "2"));
+        for (String[] refused : new String[][] {{"MRP_AGGR_NONE", "2"}, {"MRP_AGGR_DAY", "0"}, {"X", null}}) {
+            try {
+                MrpDemandBatches.aggregationOf(setting, "FAC", "RULE", at(RUN), refused[0], refused[1]);
+                fail(refused[0] + "/" + refused[1] + " should be refused");
+            } catch (MrpRunFailure e) {
+                assertEquals(setting, e.getParams().get("settingEnumId"));
+            }
+        }
     }
 
     /** DAY and WEEK carry their periods, the row's qualifier, 1 when it has none. */
     @Test
     public void dayAndWeekCarryTheirPeriods() {
         assertEquals(new MrpDemandBatches.Aggregation("MRP_AGGR_DAY", 1),
-                MrpDemandBatches.aggregationOf("FAC", "RULE", at(RUN), "MRP_AGGR_DAY", null));
-        MrpDemandBatches.Aggregation weeks = MrpDemandBatches.aggregationOf("FAC", "RULE", at(RUN), "MRP_AGGR_WEEK", "2");
+                MrpDemandBatches.aggregationOf(DMD, "FAC", "RULE", at(RUN), "MRP_AGGR_DAY", null));
+        MrpDemandBatches.Aggregation weeks = MrpDemandBatches.aggregationOf(DMD, "FAC", "RULE", at(RUN), "MRP_AGGR_WEEK", "2");
         assertEquals(2, weeks.periods());
         assertTrue(weeks.byWeek());
     }
