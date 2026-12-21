@@ -267,6 +267,26 @@ under the License.
         <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
     </form>
 
+    <!-- Requirement aggregation (OFBIZ-13832), set the same way as demand aggregation and independent of it. -->
+    <form name="SetMrpRuleRequirementAggregation" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_REQ_AGGR_ENUM"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleRequirementAggregationHelp}">
+            <drop-down no-current-selected-key="MRP_AGGR_NONE">
+                <entity-options entity-name="Enumeration" description="${description}" key-field-name="enumId">
+                    <entity-constraint name="enumTypeId" value="MRP_AGGR_PERIOD"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="qualifierValue" title="${uiLabelMap.ManufacturingMrpRuleDemandAggregationPeriods}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleRequirementAggregationPeriodsHelp}"><text size="5"/></field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
     <form name="CloneMrpRule" type="single" target="cloneMrpRule">
         <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
         <field name="newMrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleNewId}"><text size="20" maxlength="20"/></field>
