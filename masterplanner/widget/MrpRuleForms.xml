@@ -287,6 +287,22 @@ under the License.
         <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
     </form>
 
+    <!-- Planning time fences, starting on what the engine does when the rule says nothing. -->
+    <form name="SetMrpRuleHonorPlanFence" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_HONOR_PLAN_FENCE"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleHonorPlanFenceHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpHonorPlanFenceYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpHonorPlanFenceNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
+
     <form name="CloneMrpRule" type="single" target="cloneMrpRule">
         <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
         <field name="newMrpRuleId" title="${uiLabelMap.ManufacturingMrpRuleNewId}"><text size="20" maxlength="20"/></field>

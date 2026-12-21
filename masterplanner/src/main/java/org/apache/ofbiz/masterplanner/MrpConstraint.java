@@ -33,7 +33,8 @@ import java.util.List;
  * @param reasonEnumId the {@code MRP_CONSTRAINT} enumeration
  * @param productId the product the constraint is about
  * @param fixedAssetId the work center, for a capacity or calendar constraint
- * @param calendarId the calendar, for a capacity, calendar, lead time, production lead time or shipping constraint
+ * @param calendarId the calendar, for a capacity, calendar, lead time, production lead time, shipping or time fence
+ *        constraint
  */
 public record MrpConstraint(String reasonEnumId, String productId, String fixedAssetId, String calendarId) {
 
@@ -74,6 +75,14 @@ public record MrpConstraint(String reasonEnumId, String productId, String fixedA
      * no lane for the product never records it: it makes or buys the product, and what limits that is the constraint.
      */
     public static final String TRANSFER = "MRP_CNST_TRANSFER";
+    /**
+     * A planning time fence kept the level's new supply out of the near term ({@link MrpTimeFence}): a purchase that
+     * would have arrived, a production run that would have started, or a transfer that would have shipped inside it was
+     * proposed at the fence's end instead, later than it would have been without it. Names the product and the
+     * calendar the fence was counted on: SUPPLIER for a purchase, the making facility's for a production run, the
+     * source's SHIPPING calendar for a transfer on its lane; none when it was counted in plain days.
+     */
+    public static final String TIME_FENCE = "MRP_CNST_TIME_FENCE";
 
     static MrpConstraint capacity(String productId, String fixedAssetId, String calendarId) {
         return new MrpConstraint(CAPACITY, productId, fixedAssetId, calendarId);
@@ -101,6 +110,10 @@ public record MrpConstraint(String reasonEnumId, String productId, String fixedA
 
     static MrpConstraint transfer(String productId) {
         return new MrpConstraint(TRANSFER, productId, null, null);
+    }
+
+    static MrpConstraint timeFence(String productId, String calendarId) {
+        return new MrpConstraint(TIME_FENCE, productId, null, calendarId);
     }
 
     /**
