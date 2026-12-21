@@ -69,7 +69,7 @@ public class MrpTransferNetworkTests {
         transit(rows, S2, S1, 8);
         transit(rows, PLANT, DC, 3);
         transit(rows, PLANT, S1, 5);
-        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(DC, S4, 1L, BigDecimal.valueOf(2)));
+        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(DC, S4, 1L, BigDecimal.valueOf(2), null));
         return rows;
     }
 
@@ -78,7 +78,7 @@ public class MrpTransferNetworkTests {
     }
 
     private static void transit(MrpTransferNetwork.Rows rows, String from, String to, int days) {
-        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(from, to, null, BigDecimal.valueOf(days)));
+        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(from, to, null, BigDecimal.valueOf(days), null));
     }
 
     private static String sources(MrpTransferNetwork network, String destination, String product) {
@@ -222,11 +222,13 @@ public class MrpTransferNetworkTests {
         when(row.getLong("sequenceNum")).thenReturn(4L);
         when(row.getLong("transitTime")).thenReturn(3L);
         when(row.getBigDecimal("transitTime")).thenThrow(new ClassCastException("java.lang.Long"));
+        when(row.getLong("planFreezeFence")).thenReturn(2L);
         MrpTransferNetwork.FacilityLane lane = MrpTransferNetwork.facilityLane(row);
         assertEquals(DC, lane.sourceFacilityId());
         assertEquals(S1, lane.destinationFacilityId());
         assertEquals(Long.valueOf(4), lane.sequenceNum());
         assertEquals(0, BigDecimal.valueOf(3).compareTo(lane.transitTime()));
+        assertEquals(Long.valueOf(2), lane.planFreezeFence(), "the lane's transfer time fence (OFBIZ-13900)");
         GenericValue none = mock(GenericValue.class);
         when(none.getString("facilityId")).thenReturn(DC);
         when(none.getString("facilityIdTo")).thenReturn(S1);
@@ -239,7 +241,7 @@ public class MrpTransferNetworkTests {
     @Test
     public void aMemberWithNoLevelThatIsASourceIsReported() {
         MrpTransferNetwork.Rows rows = demo();
-        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(S4, DC, 1L, BigDecimal.ONE));
+        rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(S4, DC, 1L, BigDecimal.ONE, null));
         MrpTransferNetwork network = MrpTransferNetwork.of(rows, GROUP_RUN);
         assertTrue(network.reports().stream()
                 .anyMatch(r -> "ManufacturingMrpTransferSourceWithoutLevel".equals(r.label())
