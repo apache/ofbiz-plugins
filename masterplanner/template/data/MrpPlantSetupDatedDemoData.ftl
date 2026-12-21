@@ -42,6 +42,74 @@ under the License.
     <TechDataCalendarExcDay calendarId="CAL_LAM" exceptionDateStartTime="${at(toSaturday + 5, 8, 30)}"
             exceptionCapacity="36000000"/>
 
+    <!-- Two open production runs at the plant. MFGX1000 makes 10 sub-assemblies in three days' time; it is
+         created and not started. MFGX1003 makes 10 decks from them once they are made, but is already running:
+         its operation has declared 3 good decks and 2 rejected. That is the work in progress MRP reads: of its
+         10 decks, 2 are lost and 8 are still expected. -->
+    <WorkEffort workEffortId="MFGX1000" workEffortTypeId="PROD_ORDER_HEADER" currentStatusId="PRUN_CREATED"
+            lastStatusUpdate="${loaded}" workEffortPurposeTypeId="WEPT_PRODUCTION_RUN"
+            workEffortName="Skateboard Deck Sub Assembly" estimatedStartDate="${at(3, 8, 30)}"
+            estimatedCompletionDate="${at(4, 9, 35)}" facilityId="MFG_PLANT" quantityToProduce="10"/>
+    <WorkEffort workEffortId="MFGX1001" workEffortTypeId="PROD_ORDER_TASK" currentStatusId="PRUN_CREATED"
+            lastStatusUpdate="${loaded}" workEffortPurposeTypeId="WEPT_PRODUCTION_RUN"
+            workEffortParentId="MFGX1000" priority="10" workEffortName="LAM" description="LAM"
+            estimatedStartDate="${at(3, 8, 30)}" estimatedCompletionDate="${at(4, 9, 35)}"
+            estimatedMilliSeconds="300000" estimatedSetupMillis="900000" fixedAssetId="LAM" facilityId="MFG_PLANT"
+            quantityToProduce="10"/>
+    <WorkEffort workEffortId="MFGX1002" workEffortTypeId="PROD_ORDER_TASK" currentStatusId="PRUN_CREATED"
+            lastStatusUpdate="${loaded}" workEffortPurposeTypeId="WEPT_PRODUCTION_RUN"
+            workEffortParentId="MFGX1000" priority="20" workEffortName="Shape Deck" description="Shape Deck"
+            estimatedStartDate="${at(4, 9, 35)}" estimatedCompletionDate="${at(4, 9, 35)}"
+            facilityId="MFG_PLANT" quantityToProduce="10"/>
+    <WorkEffort workEffortId="MFGX1003" workEffortTypeId="PROD_ORDER_HEADER" currentStatusId="PRUN_RUNNING"
+            lastStatusUpdate="${loaded}" workEffortPurposeTypeId="WEPT_PRODUCTION_RUN"
+            workEffortName="Skateboard Deck FG" estimatedStartDate="${at(4, 9, 35)}"
+            estimatedCompletionDate="${at(4, 10, 40)}" actualStartDate="${loaded}"
+            facilityId="MFG_PLANT" quantityToProduce="10"/>
+    <WorkEffort workEffortId="MFGX1004" workEffortTypeId="PROD_ORDER_TASK" currentStatusId="PRUN_RUNNING"
+            lastStatusUpdate="${loaded}" workEffortPurposeTypeId="WEPT_PRODUCTION_RUN"
+            workEffortParentId="MFGX1003" priority="10" workEffortName="Apply Transfer to deck"
+            description="Apply Transfer to deck" estimatedStartDate="${at(4, 9, 35)}"
+            estimatedCompletionDate="${at(4, 10, 40)}" actualStartDate="${loaded}"
+            estimatedMilliSeconds="300000" estimatedSetupMillis="900000" fixedAssetId="AMC" facilityId="MFG_PLANT"
+            quantityToProduce="10" quantityProduced="3" quantityRejected="2"/>
+
+<#list ["MFGX1000", "MFGX1001", "MFGX1002"] as workEffortId>
+    <WorkEffortStatus workEffortId="${workEffortId}" statusId="PRUN_CREATED" statusDatetime="${loaded}"
+            setByUserLogin="admin"/>
+</#list>
+<#list ["MFGX1003", "MFGX1004"] as workEffortId>
+<#list ["PRUN_CREATED", "PRUN_DOC_PRINTED", "PRUN_RUNNING"] as statusId>
+    <WorkEffortStatus workEffortId="${workEffortId}" statusId="${statusId}" statusDatetime="${loaded}"
+            setByUserLogin="admin"/>
+</#list>
+</#list>
+
+    <WorkEffortAssoc workEffortIdFrom="MFGX1000" workEffortIdTo="MFGX1003" workEffortAssocTypeId="WORK_EFF_PRECEDENCY"
+            fromDate="${loaded}"/>
+    <WorkEffortAssoc workEffortIdFrom="MANUF20169" workEffortIdTo="MFGX1001" workEffortAssocTypeId="WORK_EFF_TEMPLATE"
+            fromDate="${loaded}" sequenceNum="0"/>
+    <WorkEffortAssoc workEffortIdFrom="MANUF10170" workEffortIdTo="MFGX1002" workEffortAssocTypeId="WORK_EFF_TEMPLATE"
+            fromDate="${loaded}" sequenceNum="0"/>
+    <WorkEffortAssoc workEffortIdFrom="MANUF10171" workEffortIdTo="MFGX1004" workEffortAssocTypeId="WORK_EFF_TEMPLATE"
+            fromDate="${loaded}" sequenceNum="0"/>
+
+    <WorkEffortGoodStandard workEffortId="MFGX1000" productId="DSK15144-00" workEffortGoodStdTypeId="PRUN_PROD_DELIV"
+            fromDate="${at(3, 8, 30)}" statusId="WEGS_CREATED" estimatedQuantity="10"/>
+    <WorkEffortGoodStandard workEffortId="MFGX1001" productId="DRGAMBSK8II" workEffortGoodStdTypeId="PRUNT_PROD_NEEDED"
+            fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="8.3"/>
+    <WorkEffortGoodStandard workEffortId="MFGX1001" productId="DRVM52105036FAS" workEffortGoodStdTypeId="PRUNT_PROD_NEEDED"
+            fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="20"/>
+    <WorkEffortGoodStandard workEffortId="MFGX1001" productId="DRVM60361050XA" workEffortGoodStdTypeId="PRUNT_PROD_NEEDED"
+            fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="20"/>
+    <WorkEffortGoodStandard workEffortId="MFGX1001" productId="DRVM62105036CA" workEffortGoodStdTypeId="PRUNT_PROD_NEEDED"
+            fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="30"/>
+    <WorkEffortGoodStandard workEffortId="MFGX1003" productId="DCGAPSOSR12" workEffortGoodStdTypeId="PRUN_PROD_DELIV"
+            fromDate="${at(4, 9, 35)}" statusId="WEGS_CREATED" estimatedQuantity="10"/>
+<#list ["DCSPPUSA", "DRSASOCWC2", "DRTGPSOSR12", "DSK15144-00"] as productId>
+    <WorkEffortGoodStandard workEffortId="MFGX1004" productId="${productId}" workEffortGoodStdTypeId="PRUNT_PROD_NEEDED"
+            fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="10"/>
+</#list>
     <!-- Two approved sales orders for decks at store 1, due one and two weeks after the load, as a customer would
          place them through the web store. Each is reserved at the store with nothing available, which is how OFBiz
          reserves an order the store cannot yet fill, and how both MRP engines find a sales order to plan. -->

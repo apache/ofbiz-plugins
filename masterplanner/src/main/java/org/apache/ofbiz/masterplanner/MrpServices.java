@@ -466,13 +466,12 @@ public class MrpServices {
                     qtyToProduce = BigDecimal.ZERO;
                 }
                 BigDecimal qtyProduced = genericResult.getBigDecimal("quantityProduced");
-                if (qtyProduced == null) {
-                    qtyProduced = BigDecimal.ZERO;
-                }
-                if (qtyProduced.compareTo(qtyToProduce) >= 0) {
+                // Units rejected at any operation will never come out of the run (MrpRunProgress).
+                BigDecimal qtyDiff = MrpRunProgress.expectedOutput(qtyToProduce, qtyProduced,
+                        MrpRunProgress.rejectedUnits(delegator, genericResult.getString("workEffortId")));
+                if (qtyDiff.signum() <= 0) {
                     continue;
                 }
-                BigDecimal qtyDiff = qtyToProduce.subtract(qtyProduced);
                 String productId = genericResult.getString("productId");
                 BigDecimal eventQuantityTmp = qtyDiff;
                 Timestamp estimatedShipDate = genericResult.getTimestamp("estimatedCompletionDate");

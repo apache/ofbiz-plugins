@@ -694,8 +694,10 @@ public final class MrpCapacityBuilder {
     /**
      * Read the work already committed to open/running production runs at the facility, so that once the caller
      * places it finite planning sees only remaining capacity. Uses the same status filter as material netting
-     * (excludes CLOSED/COMPLETED/CANCELLED, so RUNNING is included). Remaining work per task is scaled
-     * by the run's remaining quantity to produce; unstarted work anchored in the past re-anchors to now.
+     * (excludes CLOSED/COMPLETED/CANCELLED, so RUNNING is included). Each unfinished task is booked for the units
+     * still to pass it, read from the good and rejected units declared on the run's operations
+     * ({@link MrpRunProgress}); the run's own remaining quantity, which dates its supply, is its expected output.
+     * Unstarted work anchored in the past re-anchors to now.
      *
      * @return one entry per open run, with its tasks resolved but <b>nothing debited yet</b> — placement is the
      *         caller's, since a run cannot be laid down until the runs feeding it have been
@@ -711,17 +713,19 @@ public final class MrpCapacityBuilder {
                     .orderBy("estimatedStartDate", "workEffortId")
                     .queryList();
             for (GenericValue header : headers) {
-                BigDecimal remaining = Objects.requireNonNullElse(header.getBigDecimal("quantityToProduce"), BigDecimal.ZERO)
-                        .subtract(Objects.requireNonNullElse(header.getBigDecimal("quantityProduced"), BigDecimal.ZERO));
+                List<GenericValue> tasks = EntityQuery.use(delegator).from("WorkEffort")
+                        .where("workEffortParentId", header.getString("workEffortId"),
+                                "workEffortTypeId", "PROD_ORDER_TASK")
+                        .orderBy("priority").queryList();
+                BigDecimal toProduce = header.getBigDecimal("quantityToProduce");
+                BigDecimal received = header.getBigDecimal("quantityProduced");
+                BigDecimal remaining = MrpRunProgress.expectedOutput(toProduce, received,
+                        MrpRunProgress.rejectedUnits(tasks));
                 if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
                     continue;
                 }
                 CommittedRun run = new CommittedRun(header.getString("workEffortId"),
                         producedProductId(header), remaining);
-                List<GenericValue> tasks = EntityQuery.use(delegator).from("WorkEffort")
-                        .where("workEffortParentId", header.getString("workEffortId"),
-                                "workEffortTypeId", "PROD_ORDER_TASK")
-                        .orderBy("priority").queryList();
                 run.estimatedStartDate = earliestStart(header, tasks);
                 run.setEstimatedCompletionDate(header.getTimestamp("estimatedCompletionDate"));
                 // A run genuinely turning began when it began. Kept apart from the planning date above, which
@@ -732,13 +736,30 @@ public final class MrpCapacityBuilder {
                 // Tasks stay in routing order: a run's steps happen one after another, so the placement walk
                 // must chain them rather than start each from its own anchor.
                 //
-                // An operation is either finished or not: task status is binary, and OFBiz records no per-task
-                // produced quantity. So an operation HALF WAY THROUGH is booked for the run's whole remaining
-                // quantity, as though none of its units had passed that step. That overstates its machine time.
-                // Deliberate: the alternative is to infer progress from the run's produced quantity, which
-                // assumes every operation advances in step, and a guess that UNDERSTATES pushes work off the
-                // machine that genuinely still has to happen. Overstating only delays; understating misleads.
+                // OFBiz records the good and rejected units an operator declares on each operation, so each one is
+                // booked only for the units still to pass it (MrpRunProgress.unitsStillToPass). The good units one
+                // operation passed on wait in front of the next, which may start on them before the one ahead of it
+                // finishes, as stock OFBiz lets it (MrpRunProgress.startLeadMillis).
+                // The good units the operation before passed on, and its time per unit: what waits in front of the next
+                // operation, and how fast the rest arrive. Before the first operation every unit is there.
+                BigDecimal passedOn = header.getBigDecimal("quantityToProduce");
+                long perUnitBefore = 0L;
+                BigDecimal rejectedBefore = BigDecimal.ZERO;
                 for (GenericValue task : tasks) {
+                    BigDecimal stillToPass = MrpRunProgress.unitsStillToPass(toProduce, received, rejectedBefore,
+                            task.getBigDecimal("quantityProduced"), task.getBigDecimal("quantityRejected"));
+                    BigDecimal waiting = MrpRunProgress.unitsWaiting(passedOn, header.getBigDecimal("quantityProduced"),
+                            task.getBigDecimal("quantityProduced"), task.getBigDecimal("quantityRejected"));
+                    long perUnitOfTheOneBefore = perUnitBefore;
+                    long perUnit = MrpRunProgress.zero(task.getBigDecimal("estimatedMilliSeconds")).longValue();
+                    perUnitBefore = perUnit;
+                    // A finished operation passed on every unit still expected; a running one what it declared good.
+                    passedOn = FINISHED_TASK_STATUSES.contains(task.getString("currentStatusId"))
+                            ? header.getBigDecimal("quantityToProduce")
+                            : MrpRunProgress.zero(task.getBigDecimal("quantityProduced"))
+                                    .max(MrpRunProgress.zero(header.getBigDecimal("quantityProduced")));
+                    // Counted before any skip: a finished operation's rejects still never reach the later ones.
+                    rejectedBefore = rejectedBefore.add(MrpRunProgress.zero(task.getBigDecimal("quantityRejected")));
                     // An operation already finished consumed its machine time before this run was planned, so
                     // booking it again takes hours the shop floor has back. It matters only for a run genuinely
                     // turning: nothing else has completed operations.
@@ -753,9 +774,12 @@ public final class MrpCapacityBuilder {
                     if (!ledger.isTracked(fixedAssetId)) {
                         continue;
                     }
+                    if (stillToPass.signum() <= 0) {
+                        continue; // nothing left to pass it, so not even its setup is still ahead
+                    }
                     long workMillis = remainingTaskMillis(task.getBigDecimal("estimatedSetupMillis"),
                             task.getBigDecimal("actualSetupMillis"),
-                            task.getBigDecimal("estimatedMilliSeconds"), remaining);
+                            task.getBigDecimal("estimatedMilliSeconds"), stillToPass);
                     if (workMillis <= 0) {
                         continue;
                     }
@@ -764,7 +788,8 @@ public final class MrpCapacityBuilder {
                         continue; // anchored beyond the horizon; not trackable
                     }
                     run.tasks.add(new CommittedTask(fixedAssetId, workMillis, anchorOffset,
-                            companionsOf(task, fixedAssetId)));
+                            companionsOf(task, fixedAssetId), MrpRunProgress.startLeadMillis(workMillis, perUnit,
+                                    stillToPass, waiting, perUnitOfTheOneBefore)));
                 }
                 readComponentNeeds(run);
                 committed.add(run);
@@ -777,13 +802,13 @@ public final class MrpCapacityBuilder {
     }
 
     /**
-     * Machine time an open run's task still needs: its per-unit time over the quantity left to make, plus its
+     * Machine time an open run's task still needs: its per-unit time over the units still to pass it, plus its
      * setup only if the operation has not already been set up.
      *
      * <p>{@code ProductionRun.getEstimatedTaskTime} always adds the setup, which is right for an operation not yet
      * set up and wrong for one that has been: the machine was set up when the operation began, possibly days ago,
-     * and charging it again books time the floor will not spend. The per-unit term is over the REMAINING
-     * quantity, so a run three-quarters done books a quarter of the work.</p>
+     * and charging it again books time the floor will not spend. The per-unit term is over the units still to pass
+     * this operation, so an operation three-quarters done books a quarter of its work.</p>
      *
      * <p>Setup is dropped only on RECORDED evidence - a populated {@code actualSetupMillis} - never on status: a
      * run can be moved to {@code PRUN_RUNNING} before anything is set up, with the setup still entirely ahead of
@@ -796,11 +821,11 @@ public final class MrpCapacityBuilder {
      * a deployment relying on one would need this to call through it and subtract the setup instead.</p>
      */
     static long remainingTaskMillis(BigDecimal setupMillis, BigDecimal actualSetupMillis,
-            BigDecimal perUnitMillis, BigDecimal remainingQuantity) {
+            BigDecimal perUnitMillis, BigDecimal unitsToPass) {
         boolean alreadySetUp = actualSetupMillis != null && actualSetupMillis.compareTo(BigDecimal.ZERO) > 0;
         BigDecimal total = (alreadySetUp || setupMillis == null) ? BigDecimal.ZERO : setupMillis;
-        if (perUnitMillis != null && remainingQuantity != null) {
-            total = total.add(perUnitMillis.multiply(remainingQuantity));
+        if (perUnitMillis != null && unitsToPass != null) {
+            total = total.add(perUnitMillis.multiply(unitsToPass));
         }
         return Math.max(0L, total.longValue());
     }
@@ -1083,12 +1108,23 @@ public final class MrpCapacityBuilder {
         private final long workMillis;
         private final int anchorOffset;
         private final List<String> companions;
+        private final long startLeadMillis;
 
-        private CommittedTask(String fixedAssetId, long workMillis, int anchorOffset, List<String> companions) {
+        private CommittedTask(String fixedAssetId, long workMillis, int anchorOffset, List<String> companions,
+                long startLeadMillis) {
             this.fixedAssetId = fixedAssetId;
             this.workMillis = workMillis;
             this.anchorOffset = anchorOffset;
             this.companions = companions;
+            this.startLeadMillis = startLeadMillis;
+        }
+
+        /**
+         * How long before the step ahead of it finishes this step may start, on the units already waiting in front of
+         * it: 0 when nothing waits, {@link Long#MAX_VALUE} when every unit it needs is already there.
+         */
+        public long getStartLeadMillis() {
+            return startLeadMillis;
         }
 
         /** The resources this step holds together with its machine for the whole of its work. */

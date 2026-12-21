@@ -173,13 +173,15 @@ public final class MrpCapacityContext {
                 // Otherwise the parts were already due in the past, which the fence start already covers.
             }
             List<Allocation> placed = new ArrayList<>();
-            int cursor = floorOffset;
-            // The moment the work ahead of a step is done: its parts are there, then the step before it finished.
-            // The next step cannot begin earlier on that day, however free its own machine is.
-            Timestamp readyAt = componentFloor;
+            // When the step before finished. The next step starts then, or earlier on the units already waiting in front
+            // of it, but never before its parts are there, however free its own machine is.
+            Timestamp previousEnd = null;
             for (MrpCapacityBuilder.CommittedTask task : run.getTasks()) {
-                long fromOffset = (readyAt == null) ? 0L : workOffsetOf(task.getFixedAssetId(), cursor, readyAt);
-                List<Allocation> taskPlaced = builder.debitForwardFill(task.getFixedAssetId(), cursor, fromOffset,
+                Timestamp readyAt = later(componentFloor, readyAfter(task, previousEnd));
+                int day = (readyAt == null) ? floorOffset
+                        : (int) Math.max(floorOffset, Math.min(dayOffsetOf(readyAt.getTime()), (long) horizonDays - 1));
+                long fromOffset = (readyAt == null) ? 0L : workOffsetOf(task.getFixedAssetId(), day, readyAt);
+                List<Allocation> taskPlaced = builder.debitForwardFill(task.getFixedAssetId(), day, fromOffset,
                         task.getWorkMillis());
                 placed.addAll(taskPlaced);
                 // What the step holds beside its machine is taken for the same hours. Committed work is a fact: a
@@ -190,10 +192,7 @@ public final class MrpCapacityContext {
                         holdAlongside(companion, taskPlaced);
                     }
                 }
-                for (Allocation allocation : taskPlaced) {
-                    cursor = Math.max(cursor, allocation.getDayOffset()); // the next step cannot precede this one
-                }
-                readyAt = later(readyAt, endOfBookedWork(taskPlaced));
+                previousEnd = later(readyAt, endOfBookedWork(taskPlaced));
             }
             run.placed(placed);
             committedRuns.add(run);
@@ -205,6 +204,25 @@ public final class MrpCapacityContext {
                 material.scheduleReceipt(run.getProductId(), run.getRemainingQuantity(), completion);
             }
         }
+    }
+
+    /**
+     * When a step of an open run may start, given when the step before it finished: then, or earlier by the lead the
+     * units already waiting in front of it allow, walked back through the step's own calendar.
+     *
+     * @return the moment, or null when nothing ahead of the step holds it back
+     */
+    private Timestamp readyAfter(MrpCapacityBuilder.CommittedTask task, Timestamp previousEnd) {
+        long lead = task.getStartLeadMillis();
+        if (previousEnd == null || lead == Long.MAX_VALUE) {
+            return null;
+        }
+        if (lead <= 0L) {
+            return previousEnd;
+        }
+        String assetKey = task.getFixedAssetId();
+        return workStartBack(day -> projectedDay(assetKey, day), previousEnd, lead, "asset [" + assetKey + "]",
+                "a step of an open run");
     }
 
     /**

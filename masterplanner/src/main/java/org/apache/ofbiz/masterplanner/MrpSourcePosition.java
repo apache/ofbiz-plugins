@@ -292,7 +292,7 @@ public final class MrpSourcePosition implements MrpTransferSearch.Sources {
                     total = total.add(BigDecimal.ONE);
                 }
             } else if ("NON_SERIAL_INV_ITEM".equals(itemType)) {
-                total = total.add(zero(item.getBigDecimal("quantityOnHandTotal")));
+                total = total.add(MrpRunProgress.zero(item.getBigDecimal("quantityOnHandTotal")));
             }
         }
         return total;
@@ -319,8 +319,9 @@ public final class MrpSourcePosition implements MrpTransferSearch.Sources {
                     delivered.add(deliverable.getString("productId"));
                 }
             }
-            BigDecimal remaining = zero(run.getBigDecimal("quantityToProduce"))
-                    .subtract(zero(run.getBigDecimal("quantityProduced")));
+            BigDecimal remaining = MrpRunProgress.expectedOutput(run.getBigDecimal("quantityToProduce"),
+                    run.getBigDecimal("quantityProduced"),
+                    MrpRunProgress.rejectedUnits(delegator, run.getString("workEffortId")));
             if (remaining.signum() > 0) {
                 for (String productId : delivered) {
                     book.receipt(productId, dated(run.getTimestamp("estimatedCompletionDate")), remaining);
@@ -354,7 +355,7 @@ public final class MrpSourcePosition implements MrpTransferSearch.Sources {
             for (GenericValue issue : EntityQuery.use(delegator).from("WorkEffortAndInventoryAssign")
                     .where("workEffortId", taskId).queryList()) {
                 if (UtilValidate.isNotEmpty(issue.getString("productId"))) {
-                    issuedByProduct.merge(issue.getString("productId"), zero(issue.getBigDecimal("quantity")),
+                    issuedByProduct.merge(issue.getString("productId"), MrpRunProgress.zero(issue.getBigDecimal("quantity")),
                             BigDecimal::add);
                 }
             }
@@ -364,7 +365,7 @@ public final class MrpSourcePosition implements MrpTransferSearch.Sources {
                 if (UtilValidate.isEmpty(productId)) {
                     continue;
                 }
-                BigDecimal outstanding = zero(need.getBigDecimal("estimatedQuantity"))
+                BigDecimal outstanding = MrpRunProgress.zero(need.getBigDecimal("estimatedQuantity"))
                         .subtract(issuedByProduct.getOrDefault(productId, BigDecimal.ZERO));
                 if (outstanding.signum() > 0) {
                     book.demand(productId, productionRun, dated(task.getTimestamp("estimatedStartDate")),
@@ -400,13 +401,13 @@ public final class MrpSourcePosition implements MrpTransferSearch.Sources {
             }
             Timestamp shipDate = r.getTimestamp("requirementStartDate") != null
                     ? r.getTimestamp("requirementStartDate") : r.getTimestamp("requiredByDate");
-            book.claim(r.getString("productId"), dated(shipDate), zero(r.getBigDecimal("quantity")));
+            book.claim(r.getString("productId"), dated(shipDate), MrpRunProgress.zero(r.getBigDecimal("quantity")));
             // An approved residual is made here, so its parts are claimed as well as its product. Only one inside
             // the horizon: its product claim counts only then. One proposed earlier in this run has its parts
             // claimed on the network already, when it was given to this source.
             if ("REQ_APPROVED".equals(r.getString("statusId")) && "Y".equals(r.getString("isXferResidual"))
                     && !dated(shipDate).after(horizonEnd)) {
-                book.heldResiduals.merge(r.getString("productId"), zero(r.getBigDecimal("quantity")),
+                book.heldResiduals.merge(r.getString("productId"), MrpRunProgress.zero(r.getBigDecimal("quantity")),
                         BigDecimal::add);
             }
         }
@@ -441,14 +442,10 @@ public final class MrpSourcePosition implements MrpTransferSearch.Sources {
             return BigDecimal.ZERO;
         }
         return "SERIALIZED_INV_ITEM".equals(item.getString("inventoryItemTypeId")) ? BigDecimal.ONE
-                : zero(item.getBigDecimal("quantityOnHandTotal"));
+                : MrpRunProgress.zero(item.getBigDecimal("quantityOnHandTotal"));
     }
 
     private Timestamp dated(Timestamp date) {
         return date == null || date.before(now) ? now : date;
-    }
-
-    private static BigDecimal zero(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
     }
 }
