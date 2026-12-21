@@ -115,6 +115,12 @@ under the License.
         <security https="true" auth="true"/>
         <response name="success" type="view" value="EditRequirement"/>
     </request-map>
+    <request-map uri="updateRequirement">
+        <security https="true" auth="true"/>
+        <event type="service" invoke="updateRequirement"/>
+        <response name="success" type="view" value="EditRequirement"/>
+        <response name="error" type="view" value="EditRequirement"/>
+    </request-map>
 
     <!-- Lookups -->
     <request-map uri="LookupProduct">

@@ -46,7 +46,9 @@ lanes).
 
 1. Put this directory in `plugins/masterplanner`.
 2. Load the seed data: `./gradlew "ofbiz --load-data readers=seed"`.
-3. Optionally load the demo data: `./gradlew "ofbiz --load-data readers=demo"`.
+3. Optionally load the demo data: `./gradlew "ofbiz --load-data readers=demo"`. The transfer network demo needs the
+   demo data and plant first, and then `./gradlew "ofbiz --load-data readers=mrpTransferDemo"`. The demo plant
+   set up for planning needs both, and then `./gradlew "ofbiz --load-data readers=mrpPlantSetupDemo"`.
 4. Start OFBiz. The application is the **Supply Chain Planner** tab, mounted at `/masterplanner`, with Master
    Planner as its first module, under two tabs: Planning Setup (its settings for facilities, facility groups and
    products) and Master Planning (running MRP and its results); later planning modules join it there. It opens on its
@@ -76,6 +78,8 @@ The finite-capacity integration suite loads the plant itself.
 - **Planning rules** (OFBIZ-13628): a named set of settings, e.g., the demand priority ladder and the use of idle
   capacity, decides how a run plans, without any code change.
 - **Facility Group runs** (OFBIZ-13630): a whole network of facilities is planned in one run, level by level.
+- **Transfer planning** (OFBIZ-13666): a shortfall at a store or DC is covered from its configured source facilities
+  first, and only what cannot be covered that way is made or bought.
 
 ## Tests
 

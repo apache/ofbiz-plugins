@@ -20,6 +20,7 @@ package org.apache.ofbiz.masterplanner;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -101,6 +102,8 @@ public final class MrpFacilityGroupRun {
             return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpRuleModeTakesNoRules",
                     UtilMisc.toMap("mrpModeEnumId", requestedMode), locale));
         }
+        // One moment for the whole cycle: the members, their lanes and their levels are all read as of it.
+        Timestamp now = UtilDateTime.nowTimestamp();
 
         List<String> members;
         try {
@@ -110,7 +113,7 @@ public final class MrpFacilityGroupRun {
                         "ManufacturingMrpFacilityGroupIsNotValid", UtilMisc.toMap("facilityGroupId", facilityGroupId),
                         locale));
             }
-            members = membersOf(delegator, facilityGroupId, UtilDateTime.nowTimestamp());
+            members = membersOf(delegator, facilityGroupId, now);
         } catch (GenericEntityException e) {
             return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpFacilityGroupCannotBeLoad",
                     UtilMisc.toMap("errorString", e.getMessage()), locale));
@@ -138,6 +141,53 @@ public final class MrpFacilityGroupRun {
                         UtilMisc.toMap("facilityId", facilityId, "facilityGroupId", facilityGroupId), locale));
             }
         }
+        // Transfer planning (OFBIZ-7356): plan by level, highest first, so every in-run source is planned after
+        // the destinations drawing on it; a facility with two levels stops the run here, before anything is written.
+        // Transfers are Constrained-only, and an Unconstrained cycle must not change: a cycle whose members all plan
+        // Unconstrained resolves no network and keeps the membership order, with no new reason to refuse.
+        MrpTransferNetwork network = null;
+        List<Object> msgResult = new LinkedList<>();
+        if (anyMemberPlansConstrained(delegator, members, requestedMode)) {
+            try {
+                network = MrpTransferNetwork.forGroupRun(delegator, now, members);
+            } catch (MrpRunFailure e) {
+                return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, e.getLabel(), e.getParams(),
+                        locale));
+            } catch (GenericEntityException e) {
+                // The label names whatever could not be planned; here that is the whole group.
+                Debug.logError(e, "Facility group MRP: could not read the transfer lanes for " + facilityGroupId,
+                        MODULE);
+                return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE,
+                        "ManufacturingMrpTransferNetworkNotReadable",
+                        UtilMisc.toMap("facilityId", facilityGroupId, "errorString", e.getMessage()), locale));
+            }
+            members = network.runOrder();
+            for (MrpTransferNetwork.Report report : network.reports()) {
+                msgResult.add(UtilProperties.getMessage(MRP_RESOURCE, report.label(), report.params(), locale));
+            }
+        }
+        // The rule each member plans under in this run, settled exactly as the member settles its own, so a source in
+        // the run is netted under that rule rather than its default. A pick a member cannot use is left out here; the
+        // member refuses it on its turn, and that fails the cycle.
+        Map<String, String> runRuleIds = new HashMap<>();
+        if (network != null) {
+            for (String facilityId : members) {
+                try {
+                    MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(delegator,
+                            MrpServices.resolveMode(delegator, facilityId, requestedMode), facilityId, facilityGroupId,
+                            memberRuleIds.get(facilityId), groupPickRuleId);
+                    if (rule != null) {
+                        runRuleIds.put(facilityId, rule.getMrpRuleId());
+                    }
+                } catch (GenericEntityException e) {
+                    Debug.logError(e, "Facility group MRP: could not read the planning rules for " + facilityId,
+                            MODULE);
+                    return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE,
+                            "ManufacturingMrpGroupMemberFailed", UtilMisc.toMap("facilityId", facilityId,
+                                    "facilityGroupId", facilityGroupId, "errorString", e.getMessage()), locale));
+                }
+            }
+        }
         long cycleStart = System.nanoTime();
         // What a cycle that never finished left for these facilities - the server stopped mid-run - goes before
         // anything is planned, so the members see only the plans of record.
@@ -156,7 +206,6 @@ public final class MrpFacilityGroupRun {
         long clearMillis = (System.nanoTime() - cycleStart) / 1_000_000L;
         String mrpBatchId = delegator.getNextSeqId("MrpRun");
 
-        List<Object> msgResult = new LinkedList<>();
         // What replacing the previous plans has to say comes before the members' own messages, as it is about the
         // plans the members replace; it is known only once they are replaced, at the end.
         int replacedMessagesAt = msgResult.size();
@@ -165,6 +214,8 @@ public final class MrpFacilityGroupRun {
         Map<String, Map<String, Long>> memberTimings = new LinkedHashMap<>();
         // The runs of the members planned so far, removed again should a later member fail.
         List<String> memberRuns = new ArrayList<>();
+        // The gaps the sources found on approved transfer requirements, written when the cycle publishes its plan.
+        List<Object> approvedTransferGaps = new ArrayList<>();
         for (String facilityId : members) {
             // A member names its facility and never the group, or it would start a cycle of its own. It carries the
             // batch, so its plan is a draft of this cycle and the classic engine leaves the earlier members alone.
@@ -182,6 +233,12 @@ public final class MrpFacilityGroupRun {
             // Every member gets the rule picked for the whole run; its own pick and its mode decide whether it is used.
             if (UtilValidate.isNotEmpty(groupPickRuleId)) {
                 memberIn.put("groupMrpRuleId", groupPickRuleId);
+            }
+            // The network resolved once for the cycle, and the rules its members plan under, so a source in the run
+            // is netted under the rule it plans under in this run.
+            if (network != null) {
+                memberIn.put("transferNetwork", network);
+                memberIn.put("runMemberRuleIds", runRuleIds);
             }
             // Handed to every member exactly as a single-facility run would receive them.
             MrpServices.copyNonEmpty(context, memberIn, "planningHorizonDays", "mrpName", "defaultYearsOffset");
@@ -213,6 +270,9 @@ public final class MrpFacilityGroupRun {
                 if (memberResult.get("msgResult") instanceof List) {
                     msgResult.addAll((List<?>) memberResult.get("msgResult"));
                 }
+                if (memberResult.get("approvedTransferGaps") instanceof List) {
+                    approvedTransferGaps.addAll((List<?>) memberResult.get("approvedTransferGaps"));
+                }
             } catch (GenericServiceException | GenericEntityException e) {
                 Debug.logError(e, "executeMrpForFacilityGroup: member " + facilityId + " of " + facilityGroupId
                         + " failed", MODULE);
@@ -224,7 +284,8 @@ public final class MrpFacilityGroupRun {
         Map<String, Object> published;
         try {
             published = runStep(dispatcher, "publishMrpGroupRun", UtilMisc.toMap("mrpBatchId", mrpBatchId,
-                    "facilityIds", members, "userLogin", context.get("userLogin"), "locale", locale));
+                    "facilityIds", members, "approvedTransferGaps", approvedTransferGaps,
+                    "userLogin", context.get("userLogin"), "locale", locale));
         } catch (GenericServiceException e) {
             published = ServiceUtil.returnError(e.getMessage());
         }
@@ -250,6 +311,20 @@ public final class MrpFacilityGroupRun {
         result.put("msgResult", msgResult);
         result.put("memberTimings", memberTimings);
         return result;
+    }
+
+    /**
+     * Whether any member is about to plan in Constrained mode, its mode resolved exactly as its own run resolves it.
+     * Only then does the cycle resolve the transfer network, since transfers are planned by the Constrained engine
+     * alone and an all-Unconstrained cycle must plan exactly as it did before.
+     */
+    private static boolean anyMemberPlansConstrained(Delegator delegator, List<String> members, String requestedMode) {
+        for (String facilityId : members) {
+            if (MrpServices.MODE_CONSTRAINED.equals(MrpServices.resolveMode(delegator, facilityId, requestedMode))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

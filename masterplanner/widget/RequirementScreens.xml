@@ -75,9 +75,15 @@ under the License.
             <widgets>
                 <decorator-screen name="CommonMrpDecorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
-                        <screenlet title="${uiLabelMap.PageTitleEditRequirement}">
-                            <include-form name="RequirementHeader" location="component://masterplanner/widget/RequirementForms.xml"/>
-                        </screenlet>
+                        <!-- Only an existing requirement: requirements are created by MRP or in Order, not here. -->
+                        <section>
+                            <condition><not><if-empty field="requirement"/></not></condition>
+                            <widgets>
+                                <screenlet title="${uiLabelMap.PageTitleEditRequirement}">
+                                    <include-form name="EditRequirement" location="component://masterplanner/widget/RequirementForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                        </section>
                         <!-- Only a pegged requirement has these. -->
                         <section>
                             <condition><not><if-empty field="requirementPeggings"/></not></condition>
