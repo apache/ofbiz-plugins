@@ -844,8 +844,14 @@ public final class MrpDemandAggregationTests implements JupiterTestHelper {
 
     /** The proposed Constrained requirements of a product at a facility, in the order they were created. */
     private List<GenericValue> requirements(String facilityId, String productId) throws GenericEntityException {
-        return EntityQuery.use(delegator).from("Requirement").where("facilityId", facilityId, "productId", productId,
-                "statusId", "REQ_PROPOSED", "mrpModeEnumId", CONSTRAINED).orderBy("requirementId").queryList();
+        return EntityQuery.use(delegator).from("Requirement").where(
+                EntityCondition.makeCondition("facilityId", facilityId),
+                EntityCondition.makeCondition("productId", productId),
+                EntityCondition.makeCondition("statusId", "REQ_PROPOSED"),
+                EntityCondition.makeCondition("mrpModeEnumId", CONSTRAINED),
+                EntityCondition.makeCondition("mrpRuleId",
+                        MrpTestPlans.latestConstrainedRule(delegator, facilityId)))
+                .orderBy("requirementId").queryList();
     }
 
     /** Every Constrained requirement of a facility, whatever its status, by id. */
