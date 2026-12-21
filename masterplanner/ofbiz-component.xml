@@ -53,6 +53,9 @@ under the License.
             location="data/MrpPlantBootstrapData.xml"/>
     <entity-resource type="data" reader-name="mrpPlantDemo" loader="main" location="data/MrpPlantDemoData.xml"/>
 
+    <!-- An example planning rule; no facility takes it as its default, so loading it changes no plan. -->
+    <entity-resource type="data" reader-name="demo" loader="main" location="data/MrpRuleDemoData.xml"/>
+
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
 
     <test-suite loader="main" location="testdef/mrpfinitecapacitytests.xml"/>

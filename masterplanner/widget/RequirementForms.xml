@@ -56,6 +56,13 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="MrpRule" key-field-name="mrpRuleId" description="${ruleName} [${mrpRuleId}]">
+                    <entity-order-by field-name="ruleName"/>
+                </entity-options>
+            </drop-down>
+        </field>
         <field name="submitButton" title="${uiLabelMap.CommonFind}" widget-style="smallSubmit">
             <submit button-type="button"/>
         </field>
@@ -106,6 +113,14 @@ under the License.
         <field name="mrpModeEnumId" title="${uiLabelMap.ManufacturingMrpMode}">
             <display-entity entity-name="Enumeration" key-field-name="enumId" description="${description}"/>
         </field>
+        <!-- Empty for an Unconstrained requirement or one planned under the engine's defaults. -->
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" widget-style="buttontext"
+                use-when="mrpRuleId!=null">
+            <hyperlink description="${mrpRuleId}" target="EditMrpRule">
+                <parameter param-name="mrpRuleId"/>
+            </hyperlink>
+        </field>
+        <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" use-when="mrpRuleId==null"><display/></field>
         <field name="isLate" title="${uiLabelMap.ManufacturingMrpIsLate}"><display/></field>
         <field name="isShort" title="${uiLabelMap.ManufacturingMrpIsShort}"><display/></field>
         <field name="unmetQuantity" title="${uiLabelMap.ManufacturingMrpUnmetQuantity}">

@@ -46,6 +46,14 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <field name="defaultMrpRuleId" title="${uiLabelMap.ProductFacilityDefaultMrpRule}"
+                tooltip="${uiLabelMap.ProductFacilityDefaultMrpRuleHelp}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="MrpRule" key-field-name="mrpRuleId" description="${ruleName} [${mrpRuleId}]">
+                    <entity-order-by field-name="ruleName"/>
+                </entity-options>
+            </drop-down>
+        </field>
         <field name="submitButton" title="${uiLabelMap.CommonUpdate}"><submit button-type="button"/></field>
     </form>
 </forms>
