@@ -1158,8 +1158,8 @@ public final class MrpConstrainedService {
     }
 
     /**
-     * Net the output of open production runs as firm supply. The classic engine takes the same quantity —
-     * {@code quantityToProduce} less {@code quantityProduced} — but dates it from the header's stored estimate.
+     * Net the output of open production runs as firm supply. The classic engine takes the same quantity, the run's
+     * expected output ({@link MrpRunProgress#expectedOutput}), but dates it from the header's stored estimate.
      * A constrained run cannot: that estimate ignores the queue in front of the machine. The date used here is
      * where the run's remaining work actually came to rest once stacked into the capacity ledger behind
      * everything already committed, which is the same end-of-booked-work rule a planned requirement is dated by.
