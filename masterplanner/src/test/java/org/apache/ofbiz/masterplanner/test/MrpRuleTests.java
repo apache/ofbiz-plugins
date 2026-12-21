@@ -183,32 +183,36 @@ public final class MrpRuleTests implements JupiterTestHelper {
     /**
      * The rule vocabulary is seeded, and carries nothing the engine cannot honour.
      *
-     * <p>Reference data has no behaviour of its own to assert, so what this pins is that the seed file loaded
-     * and that no value arrived for a feature that is not built. The rule screens' drop-downs filter by
-     * enumeration type, and the ladder's by event class, and no other test would notice a missing value until a
-     * planner saw an empty list.</p>
+     * <p>Reference data has no behaviour of its own to assert, so what this pins is that the seed files loaded
+     * and that every value arrived for the features this build has: the three settings of the rule model and the
+     * three transfer planning (OFBIZ-7356) adds, and seven demand types, i.e., MRP event types of class Demand - the
+     * five of the rule model and the two of transfer, in-flight Inventory Transfers and transfer requirements. The
+     * rule screens' drop-downs filter by enumeration type, and the ladder's by event class, and no other test would
+     * notice a missing value until a planner saw an empty list.</p>
      */
     @Test
     @Order(1)
-    public void testRuleVocabularyIsSeededWithoutTransferValues() throws Exception {
-        assertEquals(3,
+    public void testRuleVocabularyIsSeeded() throws Exception {
+        assertEquals(6,
                 EntityQuery.use(delegator).from("Enumeration")
                         .where("enumTypeId", "MRP_RULE_SETTING").queryCount(),
-                "three settings, all of them honoured by this build");
-        assertEquals(5,
+                "three rule-model settings and three transfer settings, all honoured by this build");
+        assertEquals(7,
                 EntityQuery.use(delegator).from("MrpEventType")
                         .where("mrpEventClassEnumId", MrpDemandPriority.DEMAND_CLASS).queryCount(),
-                "five demand types; inter-facility transfer ships with transfer");
+                "five demand types and the two of transfer");
         assertEquals(3,
                 EntityQuery.use(delegator).from("Enumeration")
                         .where("enumTypeId", "MRP_IDLE_CAPC_USE").queryCount(),
                 "three idle-capacity options");
-        assertNull(EntityQuery.use(delegator).from("MrpEventType")
-                        .where("mrpEventTypeId", "INV_XFER_REQ").queryOne(),
-                "the transfer demand type must not be seeded here");
-        assertNull(EntityQuery.use(delegator).from("Enumeration")
-                        .where("enumId", "MRS_GEN_XFER_REQ").queryOne(),
-                "nor any transfer setting");
+        for (String demandType : UtilMisc.toList("INV_XFER_REQ", "TRANSFER_REQ_REQ")) {
+            GenericValue type = EntityQuery.use(delegator).from("MrpEventType")
+                    .where("mrpEventTypeId", demandType).queryOne();
+            assertEquals(MrpDemandPriority.DEMAND_CLASS,
+                    type.getString("mrpEventClassEnumId"),
+                    demandType + " is a demand type");
+            assertTrue(UtilValidate.isNotEmpty(type.getString("eventTypeName")), demandType + " has a name to pick it by");
+        }
     }
 
     /**
@@ -327,7 +331,10 @@ public final class MrpRuleTests implements JupiterTestHelper {
                 "splitting a job around a waiting order is not placeable yet, so refuse the value");
     }
 
-    /** A demand type the engine does not plan is refused, because ranking it would rank nothing. */
+    /**
+     * A demand type the engine does not plan is refused, because ranking it would rank nothing. The transfer classes
+     * are planned by this build, so the refusal is shown with an id that names no demand type at all.
+     */
     @Test
     @Order(7)
     public void testAnUnknownDemandTypeIsRefused() throws Exception {
@@ -336,11 +343,10 @@ public final class MrpRuleTests implements JupiterTestHelper {
 
         Map<String, Object> result = getDispatcher().runSync("createMrpRuleSetting", UtilMisc.toMap(
                 "mrpRuleId", "MRPRULE_V", "settingEnumId", "MRS_DMD_EVT_TYPE",
-                "settingValue", "INV_XFER_REQ", "sequenceNum", 10L,
+                "settingValue", "NO_SUCH_EVENT_TYPE", "sequenceNum", 10L,
                 "userLogin", getUserLogin()));
 
-        assertTrue(ServiceUtil.isError(result),
-                "transfer demand has no engine class until transfer is built");
+        assertTrue(ServiceUtil.isError(result), "a type the engine has no class for");
     }
 
     /** An MRP event type that is not demand, such as a receipt, is refused: the ladder ranks demand. */
@@ -809,9 +815,10 @@ public final class MrpRuleTests implements JupiterTestHelper {
 
         createRule("MRPRULE_DEFAULTS");
         makeDefault("MRPRULE_DEFAULTS");
-        String[] ladder = {"SALES_ORDER_SHIP", "MANUF_ORDER_REQ", "INTERNAL_REQ_REQ",
-                "REQUIRED_MRP", "SALES_FORECAST"};
-        long[] ranks = {10L, 20L, 30L, 50L, 60L};
+        // Every type the engine plans, at its own class: a ladder that leaves a type out does not plan it.
+        String[] ladder = {"SALES_ORDER_SHIP", "MANUF_ORDER_REQ", "INTERNAL_REQ_REQ", "INV_XFER_REQ",
+                "TRANSFER_REQ_REQ", "REQUIRED_MRP", "SALES_FORECAST"};
+        long[] ranks = {10L, 20L, 30L, 40L, 50L, 60L, 70L};
         for (int i = 0; i < ladder.length; i++) {
             delegator.create("MrpRuleSetting", UtilMisc.toMap("mrpRuleId", "MRPRULE_DEFAULTS",
                     "mrpRuleSettingSeqId", String.format("%05d", i + 1),
@@ -819,10 +826,10 @@ public final class MrpRuleTests implements JupiterTestHelper {
                     "sequenceNum", ranks[i]));
         }
         delegator.create("MrpRuleSetting", UtilMisc.toMap("mrpRuleId", "MRPRULE_DEFAULTS",
-                "mrpRuleSettingSeqId", "00006", "settingEnumId", "MRS_DATED_DMD_FIRST",
+                "mrpRuleSettingSeqId", "00008", "settingEnumId", "MRS_DATED_DMD_FIRST",
                 "settingValue", "Y"));
         delegator.create("MrpRuleSetting", UtilMisc.toMap("mrpRuleId", "MRPRULE_DEFAULTS",
-                "mrpRuleSettingSeqId", "00007", "settingEnumId", "MRS_IDL_CAP_USE_ENUM",
+                "mrpRuleSettingSeqId", "00009", "settingEnumId", "MRS_IDL_CAP_USE_ENUM",
                 "settingValue", "MRP_CAPC_FULL"));
 
         assertEquals("MRPRULE_DEFAULTS", defaultRuleFor("MRP_CONSTRAINED"));
