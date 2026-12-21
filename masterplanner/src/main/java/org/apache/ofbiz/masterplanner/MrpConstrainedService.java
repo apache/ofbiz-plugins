@@ -339,7 +339,7 @@ public final class MrpConstrainedService {
             collectTransferDemands(delegator, network, shippingLegs, facilityId, mrpBatchId, now, demands,
                     transferDrafts);
             collectSafetyStockDemands(productFacilities, demands);
-            collectSalesForecastDemands(delegator, facilityId, now, demands);
+            collectSalesForecastDemands(delegator, locale, facilityId, now, demands, msgResult);
             // A rule that ranks demand types plans only those here. The rest is taken out before the horizon is applied,
             // so a demand the rule does not plan is never reported as left for a later run, which would not plan it
             // either.
@@ -2216,46 +2216,31 @@ public final class MrpConstrainedService {
     }
 
     /**
-     * Unconsumed sales-forecast demand, harvested exactly as the classic engine does: every {@code SalesForecast}
-     * of the facility's owning organisation whose {@code CustomTimePeriod} has not already expired, one demand per
-     * {@code SalesForecastDetail} line, due at the period's start - or undated when the period has none.
+     * Unconsumed sales-forecast demand: one demand per {@code SalesForecastDetail} line at this facility whose
+     * {@code CustomTimePeriod} has not already expired, due at the period's start - or undated, as minimum stock is,
+     * when the forecast has no period or its period no start. A line without a facility is planned nowhere, and is
+     * reported in the run's messages instead (see {@link MrpForecastLines}).
      *
      * <p>Planned in the last priority class, so a forecast never takes material or machine time from committed
      * demand or from rebuilding the buffer — it consumes only what those leave behind.</p>
      */
-    private static void collectSalesForecastDemands(Delegator delegator, String facilityId, Timestamp now,
-            List<Demand> demands) {
+    private static void collectSalesForecastDemands(Delegator delegator, Locale locale, String facilityId,
+            Timestamp now, List<Demand> demands, List<Object> msgResult) {
         try {
-            GenericValue facility = EntityQuery.use(delegator).from("Facility")
-                    .where("facilityId", facilityId).cache(true).queryOne();
-            if (facility == null || facility.getString("ownerPartyId") == null) {
-                return; // no owning organisation, so no forecast to read
-            }
-            for (GenericValue forecast : EntityQuery.use(delegator).from("SalesForecast")
-                    .where("organizationPartyId", facility.getString("ownerPartyId")).queryList()) {
-                GenericValue period = EntityQuery.use(delegator).from("CustomTimePeriod")
-                        .where("customTimePeriodId", forecast.getString("customTimePeriodId")).cache(true).queryOne();
-                if (period == null) {
+            MrpForecastLines lines = MrpForecastLines.read(delegator, facilityId, now);
+            for (MrpForecastLines.Line line : lines.planned()) {
+                GenericValue detail = line.detail();
+                String productId = detail.getString("productId");
+                BigDecimal quantity = detail.getBigDecimal("quantity");
+                if (!isPlannable(productId, quantity)) {
                     continue;
                 }
-                Timestamp thruDate = period.getTimestamp("thruDate");
-                if (thruDate != null && thruDate.before(now)) {
-                    continue; // the period is over; its forecast can no longer be consumed
-                }
-                Timestamp dueDate = period.getTimestamp("fromDate");
-                for (GenericValue detail : EntityQuery.use(delegator).from("SalesForecastDetail")
-                        .where("salesForecastId", forecast.getString("salesForecastId")).queryList()) {
-                    String productId = detail.getString("productId");
-                    BigDecimal quantity = detail.getBigDecimal("quantity");
-                    if (!isPlannable(productId, quantity)) {
-                        continue;
-                    }
-                    demands.add(new Demand(productId, quantity, dueDate, "SALES_FORECAST",
-                            detail.getString("salesForecastDetailId"), Demand.PRIORITY_FORECAST)
-                            .withPeggingIdentity(MrpPegging.salesForecastLine(detail.getString("salesForecastId"),
-                                    detail.getString("salesForecastDetailId"))));
-                }
+                demands.add(new Demand(productId, quantity, line.dueDate(), "SALES_FORECAST",
+                        detail.getString("salesForecastDetailId"), Demand.PRIORITY_FORECAST)
+                        .withPeggingIdentity(MrpPegging.salesForecastLine(detail.getString("salesForecastId"),
+                                detail.getString("salesForecastDetailId"))));
             }
+            msgResult.addAll(lines.messages(locale));
         } catch (GenericEntityException e) {
             Debug.logWarning("Constrained MRP: error reading forecast demand: " + e.getMessage(), MODULE);
         }

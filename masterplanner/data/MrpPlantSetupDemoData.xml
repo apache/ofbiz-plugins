@@ -184,6 +184,13 @@ under the License.
     <InventoryItemDetail inventoryItemId="MFGX9008" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-05 08:00:00.000"
             availableToPromiseDiff="50" quantityOnHandDiff="50" accountingQuantityDiff="50"/>
 
+    <!-- A forecast of 300 decks at store 1, with no period: it is planned as undated demand, after every dated
+         demand. -->
+    <SalesForecast salesForecastId="MFGX_FCST" organizationPartyId="Company" internalPartyId="SALES"
+            currencyUomId="USD" forecastAmount="100000.00"/>
+    <SalesForecastDetail salesForecastId="MFGX_FCST" salesForecastDetailId="00001" productId="DCGAPSOSR12"
+            facilityId="MFG_STORE1" quantity="300" amount="100000.00"/>
+
     <!-- The roles the demo sales orders give OFBiz's demo customer, which the dated part of the setup writes. -->
     <PartyRole partyId="DemoCustCompany" roleTypeId="SHIP_TO_CUSTOMER"/>
     <PartyRole partyId="DemoCustCompany" roleTypeId="PLACING_CUSTOMER"/>

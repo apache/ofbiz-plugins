@@ -425,4 +425,11 @@ under the License.
         <field name="planFreezeFence" type="numeric"><description>The purchasing planning time fence, in working days of the SUPPLIER calendar from the run's start: the days ahead in which this supplier takes no new orders to deliver this product. Honoured by a Constrained MRP run whose rule sets MRS_HONOR_PLAN_FENCE; empty or 0 means no fence.</description></field>
     </extend-entity>
 
+    <extend-entity entity-name="SalesForecastDetail">
+        <field name="facilityId" type="id"><description>The facility whose run plans this line. A line without one is planned nowhere, and the runs of the facilities its forecast's organization owns report it.</description></field>
+        <relation type="one" fk-name="SALFCDTL_FAC" rel-entity-name="Facility">
+            <key-map field-name="facilityId"/>
+        </relation>
+    </extend-entity>
+
 </entitymodel>
