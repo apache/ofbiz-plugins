@@ -197,4 +197,8 @@ under the License.
     <PartyRole partyId="DemoCustCompany" roleTypeId="SHIP_TO_CUSTOMER"/>
     <PartyRole partyId="DemoCustCompany" roleTypeId="PLACING_CUSTOMER"/>
     <PartyRole partyId="DemoCustCompany" roleTypeId="END_USER_CUSTOMER"/>
+
+    <!-- The deck routing yields 95 good decks in 100. -->
+    <WorkEffortGoodStandard workEffortId="MANUF10165" productId="DCGAPSOSR12" workEffortGoodStdTypeId="PROD_YIELD"
+            fromDate="2024-01-01 00:00:00" estimatedQuantity="0.95"/>
 </entity-engine-xml>

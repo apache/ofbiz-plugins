@@ -26,4 +26,19 @@ under the License.
         <condition field-name="productionRunId" operator="is-not-empty"/>
         <action service="assignPlannedFixedAssets" mode="sync"/>
     </eca>
+    <!-- A new Production Run plans with the PROD_YIELD rows of the routing and operations it was made from. -->
+    <eca service="createProductionRun" event="return">
+        <condition field-name="productionRunId" operator="is-not-empty"/>
+        <action service="copyProductionRunYields" mode="sync"/>
+    </eca>
+    <!-- A yield above 1 is most often a percentage typed as such, so it is refused before a PROD_YIELD row is saved. -->
+    <eca service="createWorkEffortGoodStandard" event="invoke">
+        <condition field-name="workEffortGoodStdTypeId" operator="equals" value="PROD_YIELD"/>
+        <action service="checkWorkEffortYield" mode="sync" ignore-error="false" ignore-failure="false"/>
+    </eca>
+    <eca service="updateWorkEffortGoodStandard" event="invoke">
+        <condition field-name="workEffortGoodStdTypeId" operator="equals" value="PROD_YIELD"/>
+        <condition field-name="estimatedQuantity" operator="is-not-empty"/>
+        <action service="checkWorkEffortYield" mode="sync" ignore-error="false" ignore-failure="false"/>
+    </eca>
 </service-eca>

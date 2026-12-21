@@ -71,7 +71,22 @@ public final class MrpBottleneckSizer {
         // Floored to WHOLE finished-good units: a partly-built assembly is not a unit of supply, so a node that
         // supports 16.33 units really supports 16. Only the finished-good count is whole - component quantities
         // stay fractional where the BOM ratio is (e.g. 0.83 of an adhesive per unit).
-        return availableUnits.divide(ratioPerFg, 0, RoundingMode.DOWN).setScale(QTY_SCALE);
+        return wholeUnits(availableUnits, ratioPerFg);
+    }
+
+    /**
+     * The whole units a quantity supports at the given quantity per unit, rounded down once taken to the quantity
+     * scale every quantity is kept at. A ratio per finished-good unit under a planned yield is a quotient cut to a few
+     * decimals, 1 / 0.95 kept as 1.0526315789, so a quantity that fits it exactly may come out a hair under a whole
+     * unit; rounded down as it stands, it would be a unit short.
+     *
+     * @param quantity the units available
+     * @param perUnit the units one unit consumes; positive
+     * @return the whole units supported, at the quantity scale
+     */
+    public static BigDecimal wholeUnits(BigDecimal quantity, BigDecimal perUnit) {
+        return quantity.divide(perUnit, QTY_SCALE, RoundingMode.HALF_UP).setScale(0, RoundingMode.DOWN)
+                .setScale(QTY_SCALE);
     }
 
     /**

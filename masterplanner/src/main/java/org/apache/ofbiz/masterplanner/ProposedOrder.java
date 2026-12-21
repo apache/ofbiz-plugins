@@ -20,6 +20,7 @@
 package org.apache.ofbiz.masterplanner;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -66,6 +67,7 @@ public class ProposedOrder {
     private Timestamp requiredByDate;
     private Timestamp requirementStartDate;
     private BigDecimal quantity;
+    private BigDecimal plannedYield = BigDecimal.ONE;
 
 
     public ProposedOrder(GenericValue product, String facilityId, String manufacturingFacilityId, boolean isBuilt, Timestamp requiredByDate,
@@ -85,6 +87,34 @@ public class ProposedOrder {
      **/
     public BigDecimal getQuantity() {
         return quantity;
+    }
+
+    /**
+     * Sets the planned yield the order is started with, so its quantity is the units to start.
+     * @param plannedYield the yield as a decimal, 1 for none
+     */
+    public void setPlannedYield(BigDecimal plannedYield) {
+        this.plannedYield = plannedYield == null ? BigDecimal.ONE : plannedYield;
+    }
+
+    /**
+     * Gets the good units the order is expected to deliver: the units started times the planned yield, rounded down
+     * to whole units unless the product is measured by weight, volume, length or area.
+     * @return the expected output
+     */
+    public BigDecimal getExpectedOutput() {
+        if (plannedYield.compareTo(BigDecimal.ONE) >= 0) {
+            return quantity;
+        }
+        boolean wholeUnits = true;
+        try {
+            wholeUnits = MrpYieldRows.countedInWholeUnits(product);
+        } catch (GenericEntityException e) {
+            Debug.logWarning("MRP: cannot read the unit of " + productId + ", counted in whole units: " + e.getMessage(),
+                    MODULE);
+        }
+        return MrpYield.goodUnits(quantity, plannedYield, wholeUnits)
+                .setScale(MrpBottleneckSizer.QTY_SCALE, RoundingMode.HALF_UP);
     }
     /**
      * get the requirementStartDate property.

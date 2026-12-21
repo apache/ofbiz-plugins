@@ -319,11 +319,10 @@ public final class MrpSourcePosition implements MrpTransferSearch.Sources {
                     delivered.add(deliverable.getString("productId"));
                 }
             }
-            BigDecimal remaining = MrpRunProgress.expectedOutput(run.getBigDecimal("quantityToProduce"),
-                    run.getBigDecimal("quantityProduced"),
-                    MrpRunProgress.rejectedUnits(delegator, run.getString("workEffortId")));
-            if (remaining.signum() > 0) {
-                for (String productId : delivered) {
+            for (String productId : delivered) {
+                // Its declared rejects and the planned yields copied onto it for the product (MrpYieldRows.openRun).
+                BigDecimal remaining = MrpYieldRows.openRun(delegator, run, productId).expectedOutput();
+                if (remaining.signum() > 0) {
                     book.receipt(productId, dated(run.getTimestamp("estimatedCompletionDate")), remaining);
                 }
             }

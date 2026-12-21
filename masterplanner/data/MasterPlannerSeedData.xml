@@ -22,6 +22,10 @@ under the License.
     <!-- The MRP plugin's seed data: its enumerations, MRP event types and requirement statuses, and the event
          types of the release it classifies, stored over the shipped rows with the fields the plugin adds. -->
 
+    <!-- Planned yield of a product at a routing, a routing operation, or a Production Run's header or task: the good
+         units expected per unit started, a decimal in estimatedQuantity (0.98 for 98%). -->
+    <WorkEffortGoodStandardType workEffortGoodStdTypeId="PROD_YIELD" description="Planned yield of a product at a work effort" hasTable="N"/>
+
     <!-- What an MRP event is: Demand and Supply are what a run reads, Proposed Demand and Proposed Supply what it
          writes. Demand is the demand MRP plans, so it is what a planning rule can rank. -->
     <EnumerationType description="MRP Event Class" enumTypeId="MRP_EVENT_CLASS" hasTable="N"/>

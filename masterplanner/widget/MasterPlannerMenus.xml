@@ -117,11 +117,21 @@ under the License.
                 <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
             </link>
         </menu-item>
+        <menu-item name="routingYields" title="${uiLabelMap.ManufacturingRoutingYields}">
+            <link target="EditRoutingYields">
+                <parameter param-name="workEffortId" from-field="routing.workEffortId"/>
+            </link>
+        </menu-item>
     </menu>
     <menu name="RoutingTaskTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml"
             selected-menuitem-context-field-name="subTabButtonItem">
         <menu-item name="editRoutingTask" title="${uiLabelMap.ManufacturingEditRoutingTask}">
             <link target="EditRoutingTask">
+                <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
+            </link>
+        </menu-item>
+        <menu-item name="routingTaskYields" title="${uiLabelMap.ManufacturingRoutingYields}">
+            <link target="EditRoutingTaskYields">
                 <parameter param-name="workEffortId" from-field="routingTask.workEffortId"/>
             </link>
         </menu-item>

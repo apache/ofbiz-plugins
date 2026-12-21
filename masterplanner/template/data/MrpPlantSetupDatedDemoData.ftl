@@ -42,10 +42,10 @@ under the License.
     <TechDataCalendarExcDay calendarId="CAL_LAM" exceptionDateStartTime="${at(toSaturday + 5, 8, 30)}"
             exceptionCapacity="36000000"/>
 
-    <!-- Two open production runs at the plant. MFGX1000 makes 10 sub-assemblies in three days' time; it is
-         created and not started. MFGX1003 makes 10 decks from them once they are made, but is already running:
-         its operation has declared 3 good decks and 2 rejected. That is the work in progress MRP reads: of its
-         10 decks, 2 are lost and 8 are still expected. -->
+    <!-- Two open production runs at the plant. MFGX1000 makes 10 sub-assemblies, laminating at 90 good in 100, in
+         three days' time; it is created and not started. MFGX1003 makes 10 decks from them at 95 good in 100 once
+         they are made, but is already running: its operation has declared 3 good decks and 2 rejected. That is the
+         work in progress MRP reads: of its 10 decks, 2 are lost and 8 are still expected. -->
     <WorkEffort workEffortId="MFGX1000" workEffortTypeId="PROD_ORDER_HEADER" currentStatusId="PRUN_CREATED"
             lastStatusUpdate="${loaded}" workEffortPurposeTypeId="WEPT_PRODUCTION_RUN"
             workEffortName="Skateboard Deck Sub Assembly" estimatedStartDate="${at(3, 8, 30)}"
@@ -104,8 +104,12 @@ under the License.
             fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="20"/>
     <WorkEffortGoodStandard workEffortId="MFGX1001" productId="DRVM62105036CA" workEffortGoodStdTypeId="PRUNT_PROD_NEEDED"
             fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="30"/>
+    <WorkEffortGoodStandard workEffortId="MFGX1001" productId="DSK15144-00" workEffortGoodStdTypeId="PROD_YIELD"
+            fromDate="${loaded}" estimatedQuantity="0.9"/>
     <WorkEffortGoodStandard workEffortId="MFGX1003" productId="DCGAPSOSR12" workEffortGoodStdTypeId="PRUN_PROD_DELIV"
             fromDate="${at(4, 9, 35)}" statusId="WEGS_CREATED" estimatedQuantity="10"/>
+    <WorkEffortGoodStandard workEffortId="MFGX1003" productId="DCGAPSOSR12" workEffortGoodStdTypeId="PROD_YIELD"
+            fromDate="${loaded}" estimatedQuantity="0.95"/>
 <#list ["DCSPPUSA", "DRSASOCWC2", "DRTGPSOSR12", "DSK15144-00"] as productId>
     <WorkEffortGoodStandard workEffortId="MFGX1004" productId="${productId}" workEffortGoodStdTypeId="PRUNT_PROD_NEEDED"
             fromDate="${loaded}" statusId="WEGS_CREATED" estimatedQuantity="10"/>
