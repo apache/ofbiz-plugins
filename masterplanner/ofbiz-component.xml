@@ -50,6 +50,7 @@ under the License.
     <entity-resource type="data" reader-name="mrpPlantBootstrap" loader="main"
             location="data/MrpPlantBootstrapData.xml"/>
     <entity-resource type="data" reader-name="mrpPlantDemo" loader="main" location="data/MrpPlantDemoData.xml"/>
+    <entity-resource type="data" reader-name="demo" loader="main" location="data/MasterPlannerDemoData.xml"/>
 
     <!-- An example planning rule; no facility takes it as its default, so loading it changes no plan. -->
     <entity-resource type="data" reader-name="demo" loader="main" location="data/MrpRuleDemoData.xml"/>

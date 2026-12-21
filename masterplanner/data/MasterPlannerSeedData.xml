@@ -92,6 +92,16 @@ under the License.
     <Enumeration description="Split the demand holding the priority claim into the window (not yet supported)" enumCode="PARTIAL" enumId="MRP_CAPC_PARTIAL" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="20"/>
     <Enumeration description="Idle capacity may not be used by lower-priority demand" enumCode="NONE" enumId="MRP_CAPC_NONE" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="30"/>
 
+    <!-- Transfer's own reference data. PROP_TRANSFER_RECP and the TRANSFER_REQUIREMENT requirement type ship with the
+         release; the MRP event classes ship with OFBIZ-13462, and the first three rule settings and the idle-capacity
+         values with OFBIZ-13628. Only what transfer adds is here. -->
+
+    <!-- The lane types. FacilityAssocType's types facility and product lanes, beside the stock BACKUP_WAREHOUSE,
+         which MRP does not read; FacilityGroupAssocType's is new and types the group lanes. Seed, not demo: any
+         network needs them. -->
+    <FacilityAssocType facilityAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facilities"/>
+    <FacilityGroupAssocType facilityGroupAssocTypeId="BACKUP_FACILITY" description="Replenishment lane between two facility groups"/>
+
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>
 

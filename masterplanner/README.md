@@ -35,10 +35,12 @@ the database at start-up:
 
 - `entitydef/entitymodel.xml`: its own entities, and the fields, relations and indexes it adds to stock
   entities with `extend-entity`, under their own names.
-- `data/MasterPlannerSeedData.xml`: its seed data.
+- `data/MasterPlannerSeedData.xml`: its seed data; `data/MasterPlannerDemoData.xml`, its demo data.
 
 What it adds to facilities and products is set on its own screens, under Planning Setup: Facility Planning (a
-facility's default MRP mode, default planning rule); Facility Group Planning (a group's default planning rule).
+facility's default MRP mode, default planning rule); Facility Group Planning (a group's default planning rule and
+level); Facility Associations and Facility Group Associations (the transfer lanes); Product Planning (a product's
+lanes).
 
 ## Install
 
