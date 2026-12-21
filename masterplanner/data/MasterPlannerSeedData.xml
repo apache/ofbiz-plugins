@@ -125,6 +125,17 @@ under the License.
     <Enumeration description="Make or buy the remainder at the destination" enumCode="MRP_RESID_DEST" enumId="MRP_RESID_DEST" enumTypeId="MRP_XFER_RESIDUAL" sequenceId="10"/>
     <Enumeration description="Send the remainder, whole, to a source on the destination's lanes, which plans it: the first that can make it from its spare components, else the last" enumCode="MRP_RESID_SOURCE" enumId="MRP_RESID_SOURCE" enumTypeId="MRP_XFER_RESIDUAL" sequenceId="20"/>
 
+    <!-- Component substitution's own reference data (OFBIZ-13794). The substitutes themselves are ProductAssoc rows of
+         the existing type PRODUCT_SUBSTITUTE: productId the component, productIdTo the substitute, quantity how many
+         substitute units replace one component unit (empty means one). -->
+    <Enumeration description="Cover a component short at the facility from its substitutes' spare stock (Y/N, absent means N)" enumCode="MRS_ALLOW_PROD_SUBST" enumId="MRS_ALLOW_PROD_SUBST" enumTypeId="MRP_RULE_SETTING" sequenceId="80"/>
+    <Enumeration description="A substitution keeps the substitute's minimum stock (Y/N, absent means Y)" enumCode="MRS_SUBST_KEEP_MIN" enumId="MRS_SUBST_KEEP_MIN" enumTypeId="MRP_RULE_SETTING" sequenceId="90"/>
+    <Enumeration description="A short level is supplied wholly by one substitute or not substituted (Y/N, absent means N)" enumCode="MRS_SUBST_WHOLE_ONLY" enumId="MRS_SUBST_WHOLE_ONLY" enumTypeId="MRP_RULE_SETTING" sequenceId="95"/>
+    <!-- What a substitution draws from the substitute and what it covers of the component, so the trail of both
+         products adds up on the MRP Log. Proposed, not Demand: a planning rule never ranks them. -->
+    <MrpEventType mrpEventTypeId="PROP_SUBST_ISSUE" description="Substitute drawn in place of a short component" eventTypeName="Substitute Issue" mrpEventClassEnumId="MRP_EVTC_PROP_DEMAND"/>
+    <MrpEventType mrpEventTypeId="PROP_SUBST_RECP" description="Short component covered by a substitute" eventTypeName="Substitute Receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+
 
     <StatusItem description="Draft" sequenceId="00" statusCode="DRAFT" statusId="REQ_DRAFT" statusTypeId="REQUIREMENT_STATUS"/>
 

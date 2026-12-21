@@ -57,7 +57,9 @@ public final class MrpRuleServices {
             MrpRuleInForce.SETTING_TRANSFER_RESIDUAL, "MRP_XFER_RESIDUAL");
     /** Settings taking a plain Y or N. */
     private static final List<String> FLAG_SETTINGS = UtilMisc.toList(MrpRuleInForce.SETTING_DATED_DEMAND_FIRST,
-            MrpRuleInForce.SETTING_GENERATE_TRANSFERS, MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM);
+            MrpRuleInForce.SETTING_GENERATE_TRANSFERS, MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM,
+            MrpRuleInForce.SETTING_ALLOW_SUBSTITUTES, MrpRuleInForce.SETTING_SUBSTITUTE_KEEPS_MINIMUM,
+            MrpRuleInForce.SETTING_SUBSTITUTE_WHOLE_ONLY);
 
     private MrpRuleServices() {
     }

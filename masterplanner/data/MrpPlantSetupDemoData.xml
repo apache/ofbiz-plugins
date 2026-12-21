@@ -27,11 +27,15 @@ under the License.
     <!-- The plant's planning rules. Both rank the demand types the same way; they differ in what idle
          machine time is used for. PLNT_USE_IDLE_CAPC is the plant's default. -->
     <MrpRule mrpRuleId="PLNT_USE_IDLE_CAPC" ruleName="Plant: use idle capacity"
-            description="Dated demand first, idle machine time filled with later demand"/>
+            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
             settingValue="Y" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="02" settingEnumId="MRS_IDL_CAP_USE_ENUM"
             settingValue="MRP_CAPC_FULL" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="03" settingEnumId="MRS_ALLOW_PROD_SUBST"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="04" settingEnumId="MRS_SUBST_KEEP_MIN"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="05" settingEnumId="MRS_DMD_EVT_TYPE"
             settingValue="SALES_ORDER_SHIP" sequenceNum="10" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="06" settingEnumId="MRS_DMD_EVT_TYPE"
@@ -90,6 +94,30 @@ under the License.
     <SupplierProduct productId="DRTGPSOSR12" partyId="SUP_003" availableFromDate="2024-01-01 00:00:00"
             supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="2" minimumOrderQuantity="1" lastPrice="2.50"
             currencyUomId="USD" supplierProductId="DRTGPSOSR12_SUP" canDropShip="N"/>
+
+    <!-- A second-grade veneer core can stand in for the veneer core when the core runs short. It is cheaper, comes
+         from the same supplier, and the plant keeps ten of it. The plant holds 50 and none of the veneer core, so a
+         run with substitution allowed can use the 40 above the minimum stock instead of waiting for the supplier. -->
+    <Product productId="DRVM62105036CB" productTypeId="RAW_MATERIAL" internalName="veneer maple core, second grade"
+            productName="veneer maple core, second grade" inventoryItemTypeId="NON_SERIAL_INV_ITEM"
+            isVirtual="N" isVariant="N" billOfMaterialLevel="2" inShippingBox="N"
+            lotIdFilledIn="Allowed"/>
+    <ProductPrice productId="DRVM62105036CB" productPriceTypeId="DEFAULT_PRICE" productPricePurposeId="PURCHASE"
+            currencyUomId="USD" productStoreGroupId="_NA_" fromDate="2024-01-01 00:00:00" price="4.50"/>
+    <ProductPrice productId="DRVM62105036CB" productPriceTypeId="LIST_PRICE" productPricePurposeId="PURCHASE"
+            currencyUomId="USD" productStoreGroupId="_NA_" fromDate="2024-01-01 00:00:00" price="4.50"/>
+    <SupplierProduct productId="DRVM62105036CB" partyId="SUP_001" availableFromDate="2024-01-01 00:00:00"
+            supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="5" minimumOrderQuantity="0" lastPrice="4.50"
+            currencyUomId="USD" supplierProductId="SUP_DRVM62105036CB" canDropShip="N"/>
+    <ProductFacility productId="DRVM62105036CB" facilityId="MFG_PLANT" minimumStock="10" reorderQuantity="10"
+            daysToShip="1"/>
+    <ProductAssoc productId="DRVM62105036CA" productIdTo="DRVM62105036CB" productAssocTypeId="PRODUCT_SUBSTITUTE"
+            fromDate="2024-01-01 00:00:00"/>
+    <InventoryItem inventoryItemId="MFGX9008" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DRVM62105036CB"
+            facilityId="MFG_PLANT" ownerPartyId="Company" currencyUomId="USD" unitCost="4.50"
+            datetimeReceived="2026-01-05 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9008" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-05 08:00:00.000"
+            availableToPromiseDiff="50" quantityOnHandDiff="50" accountingQuantityDiff="50"/>
 
     <!-- The roles the demo sales orders give OFBiz's demo customer, which the dated part of the setup writes. -->
     <PartyRole partyId="DemoCustCompany" roleTypeId="SHIP_TO_CUSTOMER"/>

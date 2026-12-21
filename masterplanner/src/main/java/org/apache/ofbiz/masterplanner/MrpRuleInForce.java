@@ -63,6 +63,18 @@ public final class MrpRuleInForce {
      * {@link #RESIDUAL_AT_SOURCE}. Read from the destination's rule; absent means {@code MRP_RESID_DEST}.
      */
     public static final String SETTING_TRANSFER_RESIDUAL = "MRS_XFER_RESID_ENUM";
+    /**
+     * Whether a component short at the facility may be covered from the spare stock of its substitutes
+     * (ProductAssoc PRODUCT_SUBSTITUTE) before its lanes are searched (OFBIZ-13794). Absent means N.
+     */
+    public static final String SETTING_ALLOW_SUBSTITUTES = "MRS_ALLOW_PROD_SUBST";
+    /** Whether a substitution leaves the substitute's minimum stock in place. Absent means Y. */
+    public static final String SETTING_SUBSTITUTE_KEEPS_MINIMUM = "MRS_SUBST_KEEP_MIN";
+    /**
+     * Whether a short level is supplied wholly by one substitute or not substituted at all, rather than from several
+     * substitutes together. Absent means N.
+     */
+    public static final String SETTING_SUBSTITUTE_WHOLE_ONLY = "MRS_SUBST_WHOLE_ONLY";
 
     /** The remainder no source can cover is made or bought at the destination. */
     public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
@@ -91,7 +103,8 @@ public final class MrpRuleInForce {
     public static Set<String> knownSettings() {
         return Collections.unmodifiableSet(new LinkedHashSet<>(UtilMisc.toList(
                 SETTING_DEMAND_PRIORITY, SETTING_DATED_DEMAND_FIRST, SETTING_IDLE_CAPACITY_USE,
-                SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL)));
+                SETTING_GENERATE_TRANSFERS, SETTING_TRANSFER_KEEPS_MINIMUM, SETTING_TRANSFER_RESIDUAL,
+                SETTING_ALLOW_SUBSTITUTES, SETTING_SUBSTITUTE_KEEPS_MINIMUM, SETTING_SUBSTITUTE_WHOLE_ONLY)));
     }
 
     /**
