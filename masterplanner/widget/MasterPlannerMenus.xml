@@ -41,6 +41,10 @@ under the License.
 
     <!-- Master Planning: running MRP and its results. -->
     <menu name="MasterPlanningTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml">
+        <!-- First, because a planner configures the rules a run obeys before running it. -->
+        <menu-item name="FindMrpRule" title="${uiLabelMap.ManufacturingMrpRules}">
+            <link target="FindMrpRule"/>
+        </menu-item>
         <menu-item name="RunMrp" title="${uiLabelMap.ManufacturingRunMrp}">
             <link target="RunMrp"/>
         </menu-item>

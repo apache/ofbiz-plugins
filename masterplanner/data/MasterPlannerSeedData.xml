@@ -69,6 +69,29 @@ under the License.
     <Enumeration description="Production lead time: there is no time to make the level before the need, though no work center was booked or closed" enumCode="PROD_LEAD_TIME" enumId="MRP_CNST_MFG_LT" enumTypeId="MRP_CONSTRAINT" sequenceId="07"/>
     <Enumeration description="Shipping: the days to ship leave too little time to be ready by the ship date" enumCode="SHIPPING" enumId="MRP_CNST_SHIPPING" enumTypeId="MRP_CONSTRAINT" sequenceId="05"/>
 
+    <!-- Reference data for MRP planning rules. A setting nothing reads is not seeded, and no rule is seeded, so
+         loading it changes no plan anywhere. -->
+
+    <!-- Planning-rule setting keys. Names ending _ENUM take an Enumeration id, _EVT_TYPE an MrpEventType id, and
+         the others a scalar. Every id is prefixed because enumId alone is Enumeration's primary key, so the whole
+         system shares one namespace. -->
+    <EnumerationType description="MRP Rule Setting" enumTypeId="MRP_RULE_SETTING" hasTable="N"/>
+    <!-- The demand types are the MrpEventTypes of class Demand (MRP_EVTC_DEMAND): the type a demand is recorded as
+         on its MrpEvent and its RequirementPegging, named for the planner by eventTypeName. -->
+    <Enumeration description="Demand type priority (value is an MrpEventType id of class Demand; sequenceNum carries the rank)" enumCode="MRS_DMD_EVT_TYPE" enumId="MRS_DMD_EVT_TYPE" enumTypeId="MRP_RULE_SETTING" sequenceId="10"/>
+    <!-- Absent means Y, the engine's default: undated demands sort last inside their class. -->
+    <Enumeration description="Within a priority class, dated demand is served ahead of undated (Y/N, absent means Y)" enumCode="MRS_DATED_DMD_FIRST" enumId="MRS_DATED_DMD_FIRST" enumTypeId="MRP_RULE_SETTING" sequenceId="20"/>
+    <Enumeration description="Use of idle capacity by lower-priority demand (value is an MRP_IDLE_CAPC_USE id)" enumCode="MRS_IDL_CAP_USE_ENUM" enumId="MRS_IDL_CAP_USE_ENUM" enumTypeId="MRP_RULE_SETTING" sequenceId="30"/>
+
+    <!-- Values for MRS_IDL_CAP_USE_ENUM, which decides who gets a vacant slot in front of an order waiting for its
+         parts. FULL, what an absent setting means: a lower-priority job may take the window only if it completes
+         entirely inside it. NONE keeps strict demand priority at the cost of idle time. PARTIAL needs placement
+         the engine does not have: it is seeded to make the option visible and is refused on save. -->
+    <EnumerationType description="MRP Idle Capacity Use" enumTypeId="MRP_IDLE_CAPC_USE" hasTable="N"/>
+    <Enumeration description="Fill idle capacity only with work that completes entirely within it" enumCode="FULL" enumId="MRP_CAPC_FULL" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="10"/>
+    <Enumeration description="Split the demand holding the priority claim into the window (not yet supported)" enumCode="PARTIAL" enumId="MRP_CAPC_PARTIAL" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="20"/>
+    <Enumeration description="Idle capacity may not be used by lower-priority demand" enumCode="NONE" enumId="MRP_CAPC_NONE" enumTypeId="MRP_IDLE_CAPC_USE" sequenceId="30"/>
+
 
     <FacilityCalendarType facilityCalendarTypeId="SHIPPING" description="Shipping/handling working calendar"/>
 

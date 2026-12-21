@@ -25,6 +25,7 @@ under the License.
             <actions>
                 <set field="titleProperty" value="ManufacturingRunMrp"/>
                 <set field="tabButtonItem" value="RunMrp"/>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/RunMrpRuleChoice.groovy"/>
             </actions>
             <widgets>
                 <decorator-screen name="CommonMrpDecorator" location="${parameters.mainDecoratorLocation}">
@@ -96,6 +97,10 @@ under the License.
                     <order-by field-name="-finishDateTime"/>
                     <limit-range start="0" size="5"/>
                 </entity-condition>
+                <entity-condition entity-name="MrpRun" list="plansOfRecord">
+                    <order-by field-name="facilityId"/>
+                    <order-by field-name="mrpModeEnumId"/>
+                </entity-condition>
                 <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/FindMrpEventPlan.groovy"/>
             </actions>
             <widgets>
@@ -106,6 +111,9 @@ under the License.
                         </screenlet>
                         <screenlet title="${uiLabelMap.ManufacturingMrpJobScheduledOrRunning}">
                             <include-grid name="ListRunningMrpJobs" location="component://masterplanner/widget/MrpForms.xml"/>
+                        </screenlet>
+                        <screenlet title="${uiLabelMap.ManufacturingMrpPlansOfRecord}">
+                            <include-grid name="ListMrpPlansOfRecord" location="component://masterplanner/widget/MrpForms.xml"/>
                         </screenlet>
                         <section>
                             <condition>

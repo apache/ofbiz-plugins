@@ -119,7 +119,7 @@ public final class MrpConstrainedPlanner {
     }
 
     /**
-     * Book an already-approved shop order into the capacity ledger and report when it finishes.
+     * Book an already-approved production run requirement into the capacity ledger and report when it finishes.
      *
      * <p>An approved {@code INTERNAL_REQUIREMENT} is a decision already taken: it will be made, so it occupies
      * its machines before any of this run's proposals are sized against what is left. Its completion is derived
@@ -129,7 +129,8 @@ public final class MrpConstrainedPlanner {
      *
      * @return when the order finishes, or null when it books no trackable machine time (no routing, no machine)
      */
-    public Timestamp bookApprovedShopOrder(String productId, BigDecimal quantity, Timestamp requiredByDate) {
+    public Timestamp bookApprovedProductionRunRequirement(String productId, BigDecimal quantity,
+            Timestamp requiredByDate) {
         List<GenericValue> tasks = cachedRoutingTasks(productId);
         if (UtilValidate.isEmpty(tasks) || quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
@@ -139,14 +140,14 @@ public final class MrpConstrainedPlanner {
     }
 
     /**
-     * What an approved shop order will draw from stock: its product's <b>immediate</b> components, scaled to the
-     * order quantity.
+     * What an approved production run requirement will draw from stock: its product's <b>immediate</b>
+     * components, scaled to the requirement's quantity.
      *
      * <p>Only the first BOM level, because those are the parts the order itself consumes. Anything deeper is
      * reached through the ordinary explosion when those component demands are planned in their own right, so
      * taking the whole tree here would count the lower levels twice.</p>
      */
-    public Map<String, BigDecimal> approvedShopOrderComponents(String productId, BigDecimal quantity) {
+    public Map<String, BigDecimal> approvedProductionRunRequirementComponents(String productId, BigDecimal quantity) {
         Map<String, BigDecimal> needs = new LinkedHashMap<>();
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
             return needs;
