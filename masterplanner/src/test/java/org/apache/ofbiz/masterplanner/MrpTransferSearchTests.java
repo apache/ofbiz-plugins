@@ -549,4 +549,24 @@ public class MrpTransferSearchTests {
         assertEquals(MrpTransferSearch.Kind.MAKE_OR_BUY, ownLanes.getKind());
         assertFalse(ownLanes.heldBack());
     }
+
+    /** Until its source plans it, a residual is short at the destination for its whole quantity. */
+    @Test
+    public void aResidualIsShortAtTheDestinationUntilItsSourcePlansIt() {
+        source("DC", 40, 10, 1);
+        source("PLANT", 55, 0, 0);
+        MrpTransferSearch.Decision d = search(groupNetwork(List.of(new String[] {"DC", "2"},
+                new String[] {"PLANT", "5"})), plainDays, true).decide(P, q(100), day(10));
+        MrpConstrainedPlanner.SupplyOrder residual = MrpConstrainedPlanner.SupplyOrder.transfer(P, d);
+        assertTrue(residual.isResidual());
+        assertEquals(0, q(100).compareTo(residual.getUnmetQuantity()));
+    }
+
+    /** With no lane, nothing is transferred: the product is made or bought here, which is no transfer constraint. */
+    @Test
+    public void noLaneIsNoTransferConstraint() {
+        MrpTransferSearch.Decision d = search(network(List.of()), plainDays, true).decide(P, q(100), day(10));
+        assertEquals(MrpTransferSearch.Kind.MAKE_OR_BUY, d.getKind());
+        assertFalse(d.heldBack());
+    }
 }
