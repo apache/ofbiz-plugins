@@ -193,10 +193,10 @@ public final class MrpRuleTests implements JupiterTestHelper {
     @Test
     @Order(1)
     public void testRuleVocabularyIsSeeded() throws Exception {
-        assertEquals(9, EntityQuery.use(delegator).from("Enumeration")
-                        .where("enumTypeId", "MRP_RULE_SETTING").queryCount(),
-                "three rule-model settings, three transfer settings and three substitution settings, all"
-                        + " honoured by this build");
+        assertEquals(10, EntityQuery.use(delegator)
+                        .from("Enumeration").where("enumTypeId", "MRP_RULE_SETTING").queryCount(),
+                "three rule-model settings, three transfer settings, three substitution settings and one"
+                        + " aggregation setting, all honoured by this build");
         assertEquals(7,
                 EntityQuery.use(delegator).from("MrpEventType")
                         .where("mrpEventClassEnumId", MrpDemandPriority.DEMAND_CLASS).queryCount(),
@@ -242,6 +242,12 @@ public final class MrpRuleTests implements JupiterTestHelper {
             assertTrue(UtilMisc.toList(MrpRuleInForce.IDLE_CAPACITY_FULL, MrpRuleInForce.IDLE_CAPACITY_NONE,
                             MrpRuleInForce.IDLE_CAPACITY_PARTIAL).contains(idleUse.getString("enumId")),
                     "the engine does not recognise idle-capacity value " + idleUse.getString("enumId"));
+        }
+        for (GenericValue period : EntityQuery.use(delegator).from("Enumeration")
+                .where("enumTypeId", "MRP_AGGR_PERIOD").queryList()) {
+            assertTrue(UtilMisc.toList(MrpRuleInForce.AGGREGATION_NONE, MrpRuleInForce.AGGREGATION_DAY,
+                            MrpRuleInForce.AGGREGATION_WEEK).contains(period.getString("enumId")),
+                    "the engine does not recognise aggregation value " + period.getString("enumId"));
         }
     }
 
