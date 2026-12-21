@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Set;
 
 import org.apache.ofbiz.base.util.UtilMisc;
@@ -56,6 +57,20 @@ public class MrpRuleInForceTests {
         assertEquals("MRS_GEN_XFER_REQ", MrpRuleInForce.SETTING_GENERATE_TRANSFERS);
         assertEquals("MRS_XFER_KEEP_MINSTK", MrpRuleInForce.SETTING_TRANSFER_KEEPS_MINIMUM);
         assertEquals("MRS_XFER_RESID_ENUM", MrpRuleInForce.SETTING_TRANSFER_RESIDUAL);
+    }
+
+    /**
+     * The three substitution settings are read by the Constrained engine and by no other (OFBIZ-13794), so a rule
+     * used in another mode cannot carry them, and every one of them fits an id field.
+     */
+    @Test
+    public void theSubstitutionSettingsAreReadInTheConstrainedModeOnly() {
+        for (String setting : List.of(MrpRuleInForce.SETTING_ALLOW_SUBSTITUTES,
+                MrpRuleInForce.SETTING_SUBSTITUTE_KEEPS_MINIMUM, MrpRuleInForce.SETTING_SUBSTITUTE_WHOLE_ONLY)) {
+            assertTrue(MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED).contains(setting), setting);
+            assertFalse(MrpRuleInForce.settingsReadIn(MrpServices.MODE_UNCONSTRAINED).contains(setting), setting);
+            assertTrue(setting.length() <= 20, setting + " fits an id field");
+        }
     }
 
     /** The withdrawn MRS_XFER_BEFORE_BUY is not read, and not seeded, so a rule cannot carry it (TCASE-65). */
