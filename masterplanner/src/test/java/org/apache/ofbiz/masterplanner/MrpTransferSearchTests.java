@@ -20,6 +20,7 @@ package org.apache.ofbiz.masterplanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -124,7 +125,7 @@ public class MrpTransferSearchTests {
         long seq = 1;
         for (String[] lane : lanes) {
             rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(lane[0], "S1", seq++,
-                    lane[1] == null ? null : new BigDecimal(lane[1])));
+                    lane[1] == null ? null : new BigDecimal(lane[1]), null));
         }
         return MrpTransferNetwork.of(rows, Collections.emptyList());
     }
@@ -141,7 +142,7 @@ public class MrpTransferSearchTests {
             rows.memberships.add(new MrpTransferNetwork.Membership("G_" + lane[0], lane[0], 1));
             rows.groupLanes.add(new MrpTransferNetwork.GroupLane("G_" + lane[0], "DEST", seq));
             rows.facilityLanes.add(new MrpTransferNetwork.FacilityLane(lane[0], "S1", seq++,
-                    lane[1] == null ? null : new BigDecimal(lane[1])));
+                    lane[1] == null ? null : new BigDecimal(lane[1]), null));
         }
         return MrpTransferNetwork.of(rows, Collections.emptyList());
     }
@@ -568,5 +569,84 @@ public class MrpTransferSearchTests {
         MrpTransferSearch.Decision d = search(network(List.of()), plainDays, true).decide(P, q(100), day(10));
         assertEquals(MrpTransferSearch.Kind.MAKE_OR_BUY, d.getKind());
         assertFalse(d.heldBack());
+    }
+
+    /** A destination honouring the planning time fences, with the lane's fence ending on the day given. */
+    private MrpTransferSearch fenced(MrpTransferSearch search, String source, int fenceEndDay) {
+        MrpTimeFence.Fence fence = new MrpTimeFence.Fence(day(fenceEndDay), null);
+        search.honourTransferFences(facility -> source.equals(facility) ? fence : null);
+        return search;
+    }
+
+    /**
+     * Time fences, CASE-7: a transfer that would ship at once ships at the end of its lane's fence instead, arrives
+     * that much later, Late, and names the fence; without the fence it would have been on time.
+     */
+    @Test
+    public void aTransferShipsNoEarlierThanItsSourcesFence() {
+        source("DC", 200, 50, 0);
+        MrpTransferSearch.Decision d = fenced(search(network(List.<String[]>of(new String[] {"DC", "1"})), plainDays,
+                false), "DC", 2).decide(P, q(100), day(1));
+        assertEquals(MrpTransferSearch.Kind.TRANSFER, d.getKind());
+        assertEquals(day(2), d.getShipDate());
+        assertEquals(day(3), d.getArrivalDate());
+        assertTrue(d.isLate());
+        assertEquals(day(2), d.getTimeFence().end());
+        assertTrue(d.heldBack());
+        assertFalse(d.heldBackWithoutFence(), "on time without the fence");
+    }
+
+    /** Time fences, CASE-3: a transfer shipping after the fence ends anyway is not held back by it. */
+    @Test
+    public void aTransferShippingAfterTheFenceIsNotTouched() {
+        source("DC", 200, 50, 0);
+        MrpTransferSearch.Decision d = fenced(search(network(List.<String[]>of(new String[] {"DC", "1"})), plainDays,
+                false), "DC", 2).decide(P, q(100), day(10));
+        assertEquals(day(9), d.getShipDate());
+        assertFalse(d.isLate());
+        assertNull(d.getTimeFence());
+    }
+
+    /** Time fences, CASE-11: a destination not honouring them ships as before, and so does a source with none. */
+    @Test
+    public void withoutTheFencesATransferShipsAsBefore() {
+        source("DC", 200, 50, 0);
+        MrpTransferSearch.Decision d = search(network(List.<String[]>of(new String[] {"DC", "1"})), plainDays, false)
+                .decide(P, q(40), day(1));
+        assertEquals(NOW, d.getShipDate());
+        assertFalse(d.isLate());
+        assertNull(d.getTimeFence());
+        MrpTransferSearch.Decision other = fenced(search(network(List.<String[]>of(new String[] {"DC", "1"})),
+                plainDays, false), "PLANT", 2).decide(P, q(40), day(1));
+        assertEquals(NOW, other.getShipDate());
+        assertNull(other.getTimeFence());
+    }
+
+    /** Time fences: a transfer late without the fence too is held back by both its legs and the fence. */
+    @Test
+    public void aTransferLateAnywayIsHeldBackByBoth() {
+        source("DC", 200, 50, 0);
+        MrpTransferSearch.Decision d = fenced(search(network(List.<String[]>of(new String[] {"DC", "1"})), plainDays,
+                false), "DC", 2).decide(P, q(100), NOW);
+        assertEquals(day(2), d.getShipDate());
+        assertTrue(d.isLate());
+        assertEquals(day(2), d.getTimeFence().end());
+        assertTrue(d.heldBackWithoutFence());
+    }
+
+    /** Time fences: a residual sent to a source ships no earlier than the fence of its lane either. */
+    @Test
+    public void aResidualShipsNoEarlierThanItsSourcesFence() {
+        source("S2", 50, 40, 0);
+        source("PLANT", 55, 0, 0);
+        MrpTransferSearch.Decision d = fenced(search(groupNetwork(List.of(new String[] {"S2", "8"},
+                new String[] {"PLANT", "5"})), plainDays, true), "PLANT", 7).decide(P, q(60), day(10));
+        assertEquals(MrpTransferSearch.Kind.RESIDUAL, d.getKind());
+        assertEquals("PLANT", d.getSourceFacilityId());
+        assertEquals(day(7), d.getShipDate());
+        assertEquals(day(12), d.getArrivalDate());
+        assertTrue(d.isLate());
+        assertEquals(day(7), d.getTimeFence().end());
+        assertTrue(d.heldBackWithoutFence(), "a residual is held back by its transfer whatever the fence");
     }
 }

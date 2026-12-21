@@ -55,6 +55,17 @@ public class MrpRuleInForceTests {
         assertEquals("MRS_REQ_AGGR_ENUM", MrpRuleInForce.SETTING_REQUIREMENT_AGGREGATION);
     }
 
+    /** Planning time fences: honouring them is a setting the engine reads, so a rule can carry it. */
+    @Test
+    public void constrainedRunsReadHonourPlanningTimeFences() {
+        assertTrue(MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED)
+                .contains(MrpRuleInForce.SETTING_HONOR_PLAN_FENCE));
+        assertEquals("MRS_HONOR_PLAN_FENCE", MrpRuleInForce.SETTING_HONOR_PLAN_FENCE);
+        assertFalse(MrpRuleInForce.settingsReadIn(MrpServices.MODE_UNCONSTRAINED)
+                        .contains(MrpRuleInForce.SETTING_HONOR_PLAN_FENCE),
+                "the Unconstrained mode reads no rule, so never a fence");
+    }
+
     /** Transfer's three settings are read by the Constrained mode, so a rule carrying them can be saved. */
     @Test
     public void constrainedRunsReadTheTransferSettings() {
