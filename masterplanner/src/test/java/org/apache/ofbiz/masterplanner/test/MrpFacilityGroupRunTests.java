@@ -88,6 +88,8 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
     private static final String ORDER = "MRPGRP_SO1";
     private static final String CONSTRAINED = "MRP_CONSTRAINED";
     private static final String UNCONSTRAINED = "MRP_UNCONSTRAINED";
+    /** The organization that owns FAC1 and FAC2 in the forecast cases, as Company owns every MFGX_NETWORK facility. */
+    private static final String ORG = "MRPGRP_ORG";
 
     private Delegator delegator;
 
@@ -162,11 +164,20 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
                 EntityCondition.makeCondition("fixedAssetId", EntityOperator.LIKE, PREFIX + "%"));
         untracked().removeByAnd("TechDataCalendar", UtilMisc.toMap("calendarId", CALENDAR));
         untracked().removeByAnd("TechDataCalendarWeek", UtilMisc.toMap("calendarWeekId", WEEK));
+        // Forecast lines name a fixture facility, and forecasts and periods the fixture organization.
+        untracked().removeByCondition("SalesForecastDetail",
+                EntityCondition.makeCondition("salesForecastId", EntityOperator.LIKE, PREFIX + "%"));
+        untracked().removeByCondition("SalesForecast",
+                EntityCondition.makeCondition("salesForecastId", EntityOperator.LIKE, PREFIX + "%"));
+        untracked().removeByCondition("CustomTimePeriod",
+                EntityCondition.makeCondition("customTimePeriodId", EntityOperator.LIKE, PREFIX + "%"));
         untracked().removeByCondition("ProductFacility", facilityLike);
         untracked().removeByCondition("ProductAssoc", productLike);
         untracked().removeByCondition("ProductKeyword", productLike);
         untracked().removeByCondition("Product", productLike);
         untracked().removeByCondition("Facility", facilityLike);
+        // The facilities named the organization as their owner, so it goes after them.
+        untracked().removeByAnd("Party", UtilMisc.toMap("partyId", ORG));
     }
 
     /**
@@ -189,9 +200,143 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
                 .orderBy("-startDatetime").queryFirst();
     }
 
-    /** A single-facility run belongs to no batch: only a group run gives its headers one. */
+    /** FAC1 and FAC2 owned by one organization, so a forecast line of the organization could be planned at either. */
+    private void ownedByOneOrganization() throws Exception {
+        untracked().create("Party", UtilMisc.toMap("partyId", ORG, "partyTypeId", "PARTY_GROUP"));
+        untracked().storeByCondition("Facility", UtilMisc.toMap("ownerPartyId", ORG),
+                EntityCondition.makeCondition("facilityId", EntityOperator.IN, UtilMisc.toList(FAC1, FAC2)));
+    }
+
+    /**
+     * A forecast of the organization for a period starting in two days, with line 00001 of PRODUCT at the facility
+     * given, or at none when it is null; returns the forecast's id.
+     */
+    private String forecast(String facilityId, long quantity) throws Exception {
+        return forecast(facilityId, quantity, true);
+    }
+
+    /** As {@link #forecast(String, long)}, or with no period at all when withPeriod is false. */
+    private String forecast(String facilityId, long quantity, boolean withPeriod) throws Exception {
+        String periodId = null;
+        if (withPeriod) {
+            periodId = PREFIX + delegator.getNextSeqId("CustomTimePeriod");
+            Timestamp from = UtilDateTime.addDaysToTimestamp(UtilDateTime.nowTimestamp(), 2);
+            untracked().create("CustomTimePeriod", UtilMisc.toMap("customTimePeriodId", periodId,
+                    "periodTypeId", "FISCAL_MONTH", "organizationPartyId", ORG, "fromDate", from,
+                    "thruDate", UtilDateTime.addDaysToTimestamp(from, 30)));
+        }
+        String forecastId = PREFIX + delegator.getNextSeqId("SalesForecast");
+        untracked().create("SalesForecast", UtilMisc.toMap("salesForecastId", forecastId, "organizationPartyId", ORG,
+                "customTimePeriodId", periodId));
+        untracked().create("SalesForecastDetail", UtilMisc.toMap("salesForecastId", forecastId,
+                "salesForecastDetailId", "00001", "productId", PRODUCT, "quantity", BigDecimal.valueOf(quantity),
+                "facilityId", facilityId));
+        return forecastId;
+    }
+
+    /** The facilities whose requirements in one mode are pegged to line 00001 of the forecast, sorted and joined. */
+    private String peggedAt(String forecastId, String mode) throws Exception {
+        List<String> facilities = new ArrayList<>();
+        for (GenericValue peg : EntityQuery.use(delegator).from("RequirementPegging")
+                .where("salesForecastId", forecastId, "salesForecastDetailId", "00001").queryList()) {
+            GenericValue requirement = EntityQuery.use(delegator).from("Requirement")
+                    .where("requirementId", peg.getString("requirementId")).queryOne();
+            if (mode.equals(requirement.getString("mrpModeEnumId"))
+                    && !facilities.contains(requirement.getString("facilityId"))) {
+                facilities.add(requirement.getString("facilityId"));
+            }
+        }
+        Collections.sort(facilities);
+        return String.join(",", facilities);
+    }
+
+    private static int occurrences(String text, String part) {
+        int count = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) {
+            count++;
+        }
+        return count;
+    }
+
+    private void assertAForecastLineIsPlannedOnlyAtItsFacility(String mode) throws Exception {
+        assertAForecastLineIsPlannedOnlyAtItsFacility(mode, true);
+    }
+
+    private void assertAForecastLineIsPlannedOnlyAtItsFacility(String mode, boolean withPeriod) throws Exception {
+        ownedByOneOrganization();
+        String forecastId = forecast(FAC1, 20L, withPeriod);
+        group(NETWORK, FAC1, 1L, FAC2, 2L);
+
+        Map<String, Object> run = runGroupOk(NETWORK, UtilMisc.toMap("mrpMode", mode));
+
+        assertEquals(FAC1, peggedAt(forecastId, mode), "the line is planned at its own facility, and only there");
+        String messages = String.valueOf(run.get("msgResult"));
+        assertFalse(messages.contains("has no facility"), messages);
+    }
+
+    private void assertAForecastLineWithoutAFacilityIsReportedNotPlanned(String mode) throws Exception {
+        ownedByOneOrganization();
+        String forecastId = forecast(null, 20L);
+        // A line with only an amount was never planned, so it is not reported either.
+        untracked().create("SalesForecastDetail", UtilMisc.toMap("salesForecastId", forecastId,
+                "salesForecastDetailId", "00002", "productId", PRODUCT, "amount", new BigDecimal("1000")));
+        group(NETWORK, FAC1, 1L, FAC2, 2L);
+
+        Map<String, Object> run = runGroupOk(NETWORK, UtilMisc.toMap("mrpMode", mode));
+
+        assertEquals("", peggedAt(forecastId, mode), "a line without a facility is planned nowhere");
+        String messages = String.valueOf(run.get("msgResult"));
+        assertEquals(2, occurrences(messages,
+                "Sales forecast " + forecastId + ", line 00001 for " + PRODUCT + ", has no facility, so it was not planned."),
+                "reported once by each member's run: " + messages);
+        assertFalse(messages.contains("line 00002"), messages);
+    }
+
+    /** FC-1: a forecast line at FAC1 is planned at FAC1 only, though FAC2 has the same owner. */
     @Test
     @Order(1)
+    public void testAForecastLineIsPlannedOnlyAtItsFacilityConstrained() throws Exception {
+        assertAForecastLineIsPlannedOnlyAtItsFacility(CONSTRAINED);
+    }
+
+    /** FC-2: a forecast line without a facility is planned nowhere, and each member's run reports it once. */
+    @Test
+    @Order(2)
+    public void testAForecastLineWithoutAFacilityIsReportedNotPlannedConstrained() throws Exception {
+        assertAForecastLineWithoutAFacilityIsReportedNotPlanned(CONSTRAINED);
+    }
+
+    /** FC-3: FC-1 in the Unconstrained engine, run as a group because that engine must never run alone in a test. */
+    @Test
+    @Order(3)
+    public void testAForecastLineIsPlannedOnlyAtItsFacilityUnconstrained() throws Exception {
+        assertAForecastLineIsPlannedOnlyAtItsFacility(UNCONSTRAINED);
+    }
+
+    /** FC-4: FC-2 in the Unconstrained engine. */
+    @Test
+    @Order(4)
+    public void testAForecastLineWithoutAFacilityIsReportedNotPlannedUnconstrained() throws Exception {
+        assertAForecastLineWithoutAFacilityIsReportedNotPlanned(UNCONSTRAINED);
+    }
+
+    /** FC-5: a forecast without a period is due on the day of the run, as minimum stock is, so it is planned. */
+    @Test
+    @Order(5)
+    public void testAForecastWithoutAPeriodIsPlannedAtItsFacilityConstrained() throws Exception {
+        assertAForecastLineIsPlannedOnlyAtItsFacility(CONSTRAINED, false);
+    }
+
+    /** FC-6: FC-5 in the Unconstrained engine. */
+    @Test
+    @Order(6)
+    public void testAForecastWithoutAPeriodIsPlannedAtItsFacilityUnconstrained() throws Exception {
+        assertAForecastLineIsPlannedOnlyAtItsFacility(UNCONSTRAINED, false);
+    }
+
+    /** A single-facility run belongs to no batch: only a group run gives its headers one. */
+    @Test
+    @Order(7)
     public void testASingleFacilityRunBelongsToNoBatch() throws Exception {
         Map<String, Object> run = getDispatcher().runSync("runMrp", UtilMisc.toMap("facilityId", FAC3,
                 "mrpMode", CONSTRAINED, "userLogin", getUserLogin()));
@@ -246,7 +391,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * there, so the engine must read its own run and leave the rest alone.</p>
      */
     @Test
-    @Order(2)
+    @Order(8)
     public void testAClassicCycleMemberKeepsToItsOwnRun() throws Exception {
         String fac3Run = (String) runAsCycleMember(FAC3, UNCONSTRAINED, "MRPGRP_B1").get("mrpId");
         long fac3Events = eventsOf(fac3Run);
@@ -300,7 +445,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-1: a group of one plans exactly what naming the facility does - the promise the feature rests on. */
     @Test
-    @Order(3)
+    @Order(9)
     public void testAGroupOfOnePlansExactlyWhatTheFacilityAlonePlans() throws Exception {
         runConstrainedAlone(FAC1);
         String alone = requirements(FAC1, CONSTRAINED);
@@ -320,7 +465,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-2: with nothing crossing facilities, a group of two is two independent runs. */
     @Test
-    @Order(4)
+    @Order(10)
     public void testAGroupOfTwoPlansWhatTwoSeparateRunsPlan() throws Exception {
         runConstrainedAlone(FAC1);
         runConstrainedAlone(FAC2);
@@ -334,7 +479,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-3: a cycle that plans nothing must not report success. */
     @Test
-    @Order(5)
+    @Order(11)
     public void testAnEmptyOrUnknownGroupIsAnError() throws Exception {
         group(NETWORK);
         assertTrue(ServiceUtil.isError(runGroup(NETWORK, UtilMisc.toMap("mrpMode", CONSTRAINED))), "empty");
@@ -343,7 +488,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-4, group side: one rule for a whole group, a batch naming a group, and member rules alone are refused. */
     @Test
-    @Order(6)
+    @Order(12)
     public void testAGroupRunRefusesInputsThatCannotMeanAnything() throws Exception {
         group(NETWORK, FAC1, 1L);
         assertTrue(ServiceUtil.isError(runGroup(NETWORK, UtilMisc.toMap("mrpRuleId", "MRPGRP_ANY"))),
@@ -362,7 +507,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-8: every member's header carries its own mrpId and the cycle's one batch and group. */
     @Test
-    @Order(7)
+    @Order(13)
     public void testEveryMemberHasItsOwnMrpIdAndTheCyclesBatch() throws Exception {
         group(NETWORK, FAC1, 1L, FAC2, 2L);
 
@@ -397,7 +542,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * requirements can be found together; a single-facility run names none.
      */
     @Test
-    @Order(8)
+    @Order(14)
     public void testEveryRequirementAGroupRunProposesNamesTheGroup() throws Exception {
         defaultMode(FAC1, CONSTRAINED);
         defaultMode(FAC2, UNCONSTRAINED);
@@ -415,7 +560,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-10: members run in sequenceNum then facilityId order, the same way every time. */
     @Test
-    @Order(9)
+    @Order(15)
     public void testMembersTraverseInSequenceThenFacilityOrder() throws Exception {
         group(NETWORK, FAC1, 2L, FAC2, 1L, FAC3, 2L);
 
@@ -434,7 +579,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-5: with no mode given, each member plans in its own default, so a group may be mixed. */
     @Test
-    @Order(10)
+    @Order(16)
     public void testAMixedGroupPlansEachMemberInItsOwnDefaultMode() throws Exception {
         defaultMode(FAC1, CONSTRAINED);
         defaultMode(FAC2, UNCONSTRAINED);
@@ -450,7 +595,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-14: an explicit mode overrides every member's own default. */
     @Test
-    @Order(11)
+    @Order(17)
     public void testAnExplicitModeOverridesEveryMembersDefault() throws Exception {
         defaultMode(FAC1, UNCONSTRAINED);
         defaultMode(FAC2, UNCONSTRAINED);
@@ -465,7 +610,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-6: the cycle clears its members' plans and nobody else's - constrained. */
     @Test
-    @Order(12)
+    @Order(18)
     public void testAConstrainedCycleLeavesANonMembersPlanAlone() throws Exception {
         runConstrainedAlone(FAC3);
         String before = header(FAC3, CONSTRAINED).getString("mrpId");
@@ -483,7 +628,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * every facility's events. The non-member is planned by a cycle of its own, the only way this suite may.
      */
     @Test
-    @Order(13)
+    @Order(19)
     public void testAnUnconstrainedCycleLeavesANonMembersPlanAlone() throws Exception {
         group(OTHER, FAC3, 1L);
         runGroupOk(OTHER, UtilMisc.toMap("mrpMode", UNCONSTRAINED));
@@ -501,7 +646,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** Re-running a cycle replaces each member's previous plan in that mode instead of accumulating it. */
     @Test
-    @Order(14)
+    @Order(20)
     public void testReRunningAnUnconstrainedCycleReplacesItsMembersPlans() throws Exception {
         group(NETWORK, FAC1, 1L, FAC2, 2L);
         runGroupOk(NETWORK, UtilMisc.toMap("mrpMode", UNCONSTRAINED));
@@ -550,7 +695,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * neither recorded as overridden, and the run says where each rule came from.
      */
     @Test
-    @Order(15)
+    @Order(21)
     public void testWithNoChoicesEachMemberPlansUnderItsOwnDefault() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
 
@@ -574,7 +719,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * member that has one: rules are settled per member, and one member's rule never reaches another.
      */
     @Test
-    @Order(16)
+    @Order(22)
     public void testAMemberWithNoRuleAnywherePlansUnderTheEngineDefaults() throws Exception {
         group(NETWORK, FAC1, 1L, FAC2, 2L);
         facilityDefault(FAC2, SOLO_RULE);
@@ -591,7 +736,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** The group's default is read only in a run of that group: run on its own, a member without one uses none. */
     @Test
-    @Order(17)
+    @Order(23)
     public void testTheGroupDefaultIsNotUsedOutsideTheGroupsRun() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
 
@@ -605,7 +750,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * and is recorded as overriding it; a rule picked for a member outranks it.
      */
     @Test
-    @Order(18)
+    @Order(24)
     public void testARulePickedForTheWholeRunOverridesEveryMembersDefault() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
         rule(RUN_RULE);
@@ -634,7 +779,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** A rule for the whole run is refused when the run's mode reads no rule, and when it does not exist. */
     @Test
-    @Order(19)
+    @Order(25)
     public void testARulePickedForTheWholeRunIsRefusedWhereItCannotApply() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
         rule(RUN_RULE);
@@ -653,7 +798,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-15: a member named in memberRuleIds plans under that rule and records the choice; the rest default. */
     @Test
-    @Order(20)
+    @Order(26)
     public void testAChosenMemberRuleIsUsedAndRecorded() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
 
@@ -669,7 +814,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * including that of the member planned successfully before it, whose new plan is removed with the rest.
      */
     @Test
-    @Order(21)
+    @Order(27)
     public void testAFailingMemberRollsTheWholeCycleBack() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
         runGroupOk(NETWORK, UtilMisc.toMap("mrpMode", CONSTRAINED));
@@ -743,7 +888,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * and the previous cycle's events are gone. Run twice over a mixed group, so there was a plan to replace.
      */
     @Test
-    @Order(22)
+    @Order(28)
     public void testASuccessfulCycleLeavesOnlyProposedRequirementsAndFinishedHeaders() throws Exception {
         defaultMode(FAC1, CONSTRAINED);
         defaultMode(FAC2, UNCONSTRAINED);
@@ -782,7 +927,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * the member planned and committed before it included, in either mode - and nothing of the failed cycle.
      */
     @Test
-    @Order(23)
+    @Order(29)
     public void testAFailedCycleLeavesEveryPreviousPlanExactlyAsItWas() throws Exception {
         defaultMode(FAC1, UNCONSTRAINED);
         defaultMode(FAC2, CONSTRAINED);
@@ -805,7 +950,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * facility removes them before it plans - a group run, and a run of one facility alike.
      */
     @Test
-    @Order(24)
+    @Order(30)
     public void testTheNextRunRemovesWhatAnUnfinishedCycleLeft() throws Exception {
         String leftInGroup = (String) runAsCycleMember(FAC1, CONSTRAINED, "MRPGRP_CRASH1").get("mrpId");
         String leftAlone = (String) runAsCycleMember(FAC3, CONSTRAINED, "MRPGRP_CRASH2").get("mrpId");
@@ -832,7 +977,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * the run removes only its drafts. Only the run proposes it, when it publishes the plan.
      */
     @Test
-    @Order(25)
+    @Order(31)
     public void testADraftRequirementCannotBeApprovedNorProposedByHand() throws Exception {
         runAsCycleMember(FAC1, CONSTRAINED, "MRPGRP_B2");
         GenericValue draft = EntityQuery.use(delegator).from("Requirement")
@@ -856,7 +1001,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-18: an Unconstrained member takes no rule - naming one for it is refused, not ignored. */
     @Test
-    @Order(26)
+    @Order(32)
     public void testAnUnconstrainedMemberTakesNoRule() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
 
@@ -871,7 +1016,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-20: a job can carry memberRuleIds as text, converted exactly as the map would be. */
     @Test
-    @Order(27)
+    @Order(33)
     public void testMemberRulesGivenAsTextAreHonoured() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
 
@@ -885,7 +1030,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** A rule for a facility the group does not plan is refused before anything is touched. */
     @Test
-    @Order(28)
+    @Order(34)
     public void testARuleForANonMemberIsRefused() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
 
@@ -935,7 +1080,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * planning work on it from any member raises nothing, because that is what a second plant legitimately does.
      */
     @Test
-    @Order(29)
+    @Order(35)
     public void testAnUnlocatedAssetIsEveryMembersOwnAndRaisesNothing() throws Exception {
         capacityFixture();
         asset("MRPGRP_PRESS_U", CALENDAR, null, null);
@@ -953,7 +1098,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * handed a default week, which would invent a machine.
      */
     @Test
-    @Order(30)
+    @Order(36)
     public void testAUnitNamedFromAnotherFacilityIsReportedAndKeepsItsCalendar() throws Exception {
         capacityFixture();
         asset("MRPGRP_PRESS_L", CALENDAR, null, FAC1);
@@ -970,7 +1115,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
 
     /** GRP-12: a pool whose members stand at two facilities cannot be one unit, and is reported. */
     @Test
-    @Order(31)
+    @Order(37)
     public void testAPoolWhoseMembersDisagreeIsReported() throws Exception {
         capacityFixture();
         asset("MRPGRP_POOL", null, null, null);
@@ -992,7 +1137,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * renaming either one fails this test instead of silently dropping every choice made on the screen.</p>
      */
     @Test
-    @Order(32)
+    @Order(38)
     public void testTheReviewFormsFieldsArriveAsTheMapAJobPasses() throws Exception {
         givenANetworkRuleAndASoloRuleForFac2();
         String prefix = getDispatcher().getDispatchContext().getModelService("runMrp")
@@ -1076,7 +1221,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * for a bought part; a made one was skipped without a word. Now both are reported.
      */
     @Test
-    @Order(33)
+    @Order(39)
     public void testTheClassicEngineReportsAMadeProductItDoesNotStock() throws Exception {
         givenAnAssemblyStockedOnlyAtFac1();
         group(SOLO, FAC1, 1L);
@@ -1096,7 +1241,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * gets no requirement and is reported, made or bought, while the stocked assembly above it is still planned.
      */
     @Test
-    @Order(34)
+    @Order(40)
     public void testTheConstrainedEngineRaisesNoRequirementForALevelItDoesNotStock() throws Exception {
         givenAnAssemblyStockedOnlyAtFac1();
 
@@ -1112,7 +1257,7 @@ public final class MrpFacilityGroupRunTests implements JupiterTestHelper {
      * no supply, no bill of materials exploded, and so no machine time booked for work that will never be done here.
      */
     @Test
-    @Order(35)
+    @Order(41)
     public void testTheConstrainedEnginePlansNothingForADemandItDoesNotStock() throws Exception {
         givenAnAssemblyStockedOnlyAtFac1();
         givenASalesOrderForTheAssemblyAtFac2();
