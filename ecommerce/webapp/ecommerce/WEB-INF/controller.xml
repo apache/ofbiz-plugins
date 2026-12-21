@@ -1277,7 +1277,7 @@ under the License.
     </request-map>
     <request-map uri="readmessage">
         <security https="true" auth="true"/>
-        <event type="service" invoke="setCommEventRoleToRead"/>
+        <event type="service" invoke="setOwnCommEventRoleToRead"/>
         <response name="success" type="view" value="messagedetail"/>
         <response name="error" type="view" value="messagedetail"/>
     </request-map>
@@ -1287,7 +1287,7 @@ under the License.
     </request-map>
     <request-map uri="sendmessage">
         <security https="true" auth="true"/>
-        <event type="service" invoke="createCommunicationEventWithoutPermission"/>
+        <event type="service" invoke="createCommunicationEvent"/>
         <response name="success" type="view" value="messagelist"/>
         <response name="error" type="view" value="messagecreate"/>
     </request-map>
@@ -1302,7 +1302,7 @@ under the License.
     </request-map>
     <request-map uri="contactsubmit">
         <security https="true" auth="true"/>
-        <event type="service" invoke="createCommunicationEventWithoutPermission"/>
+        <event type="service" invoke="createCommunicationEvent"/>
         <response name="success" type="view" value="contactus"/>
         <response name="error" type="view" value="contactus"/>
     </request-map>
