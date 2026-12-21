@@ -910,6 +910,196 @@ public final class MrpCapacityContextTests {
         assertFalse(secondEnd.after(firstStart));
     }
 
+    /** P1 working ten hours every day, P2 and DIE1 eight. */
+    private static MrpCapacityContext pressWithOvertime(Timestamp runStart) {
+        MrpCapacityLedger ledger = everyDay(runStart, EIGHT_HOURS, "P2", "DIE1");
+        long[] ten = new long[HORIZON];
+        long[] shift = new long[HORIZON];
+        java.util.Arrays.fill(ten, EIGHT_HOURS + 4L * HALF_HOUR);
+        java.util.Arrays.fill(shift, SHIFT_OPENS);
+        ledger.registerAsset("P1", ten, shift);
+        return new MrpCapacityContext(ledger, null, runStart, HORIZON);
+    }
+
+    /** Minutes past midnight of a moment. */
+    private static int minuteOfDay(Timestamp moment) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(moment);
+        return cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+    }
+
+    /** P1 works ten hours, its die eight: ten hours of work are placed inside the die's hours, not refused. */
+    @Test
+    public void aMachineWithOvertimeItsDieLacksWorksTheDiesHours() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = pressWithOvertime(monday);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(press(EIGHT_HOURS + 4L * HALF_HOUR,
+                3L * EIGHT_HOURS, true)), midnight(2026, Calendar.DECEMBER, 11));
+        assertFalse(s.isLate());
+        java.util.List<MrpTaskResources.Booking> bookings = s.getResourceBookings().get("T1");
+        assertEquals("P1", bookings.get(0).fixedAssetId());
+        assertEquals("DIE1", bookings.get(1).fixedAssetId());
+        assertTrue(minuteOfDay(bookings.get(0).end()) <= 16 * 60 + 30,
+                "finishes by the die's close: " + bookings.get(0).end());
+    }
+
+    /** The same, late anyway: forward work on P1 stays inside the die's hours each day instead of moving to P2. */
+    @Test
+    public void aLateOrderOnAMachineWithOvertimeWorksTheDiesHours() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = pressWithOvertime(monday);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(press(EIGHT_HOURS + 4L * HALF_HOUR,
+                3L * EIGHT_HOURS, true)), monday);
+        java.util.List<MrpTaskResources.Booking> bookings = s.getResourceBookings().get("T1");
+        assertEquals("P1", bookings.get(0).fixedAssetId());
+        assertEquals(midnight(2026, Calendar.DECEMBER, 8).getTime() + SHIFT_OPENS + 4L * HALF_HOUR,
+                bookings.get(0).end().getTime());
+    }
+
+    /** A die that never works but has an alternate that does: the press works the alternate's hours with it. */
+    @Test
+    public void aDieWithAnAlternateOffersTheAlternatesHours() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityLedger ledger = everyDay(monday, EIGHT_HOURS, "P1", "DIE2");
+        ledger.registerAsset("DIE1", new long[HORIZON], new long[HORIZON]);
+        MrpCapacityContext ctx = new MrpCapacityContext(ledger, null, monday, HORIZON);
+        MrpCapacityContext.TaskLoad load = new MrpCapacityContext.TaskLoad("T1", "P1", 2L * HALF_HOUR);
+        load = load.withAlternatives(java.util.List.of(new MrpCapacityContext.TaskLoad.Alternative(
+                new MrpTaskResources.Option("P1", null, 0L, null, null, java.util.List.of(
+                        new MrpTaskResources.Companion("DIE1", java.util.List.of("DIE2")))), load)));
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(load),
+                midnight(2026, Calendar.DECEMBER, 11));
+        assertFalse(s.isLate());
+        assertEquals("DIE2", s.getResourceBookings().get("T1").get(1).fixedAssetId());
+    }
+
+    /** Presses P1 and P2 working two hours every day from 08:30, splitting on or off. */
+    private static MrpCapacityContext twoHourPresses(Timestamp runStart, boolean split) {
+        MrpCapacityContext ctx = new MrpCapacityContext(everyDay(runStart, 4L * HALF_HOUR, "P1", "P2"), null, runStart,
+                HORIZON);
+        ctx.splitAmongAlternates(split);
+        return ctx;
+    }
+
+    /** Task T1 for {@code units} units on P1 at a minute a unit, with P2 as its alternate at 80 seconds a unit. */
+    private static MrpCapacityContext.TaskLoad divisiblePress(long units, long setup) {
+        java.math.BigDecimal qty = java.math.BigDecimal.valueOf(units);
+        MrpCapacityContext.TaskLoad primary = new MrpCapacityContext.TaskLoad("T1", "P1", setup, MINUTE, qty,
+                setup + units * MINUTE);
+        MrpCapacityContext.TaskLoad alternate = new MrpCapacityContext.TaskLoad("T1", "P2", setup, 80L * 1000L, qty,
+                setup + units * 80L * 1000L);
+        return primary.withAlternatives(java.util.List.of(
+                new MrpCapacityContext.TaskLoad.Alternative(
+                        new MrpTaskResources.Option("P1", null, 0L, null, null, java.util.List.of()), primary),
+                new MrpCapacityContext.TaskLoad.Alternative(
+                        new MrpTaskResources.Option("P2", MrpTaskResources.ALTERNATE, 1L, setup, 80L * 1000L,
+                                java.util.List.of()), alternate)));
+    }
+
+    /** 10:30 on a day: the close of the two-hour presses. */
+    private static Timestamp twoHourClose(int year, int month, int day) {
+        return new Timestamp(midnight(year, month, day).getTime() + SHIFT_OPENS + 4L * HALF_HOUR);
+    }
+
+    /**
+     * Splitting on: by Thursday's close P1 can make 480 units and P2 360, so neither makes 600 alone. P1 takes all it
+     * can, P2 the other 120, and the order is on time.
+     */
+    @Test
+    public void aSplitOrderSharesThePrimaryAndTheAlternate() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = twoHourPresses(monday, true);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(divisiblePress(600L, 0L)),
+                twoHourClose(2026, Calendar.DECEMBER, 10));
+        assertFalse(s.isLate());
+        java.util.List<MrpTaskResources.Booking> b = s.getResourceBookings().get("T1");
+        assertEquals(2, b.size());
+        assertEquals("P1", b.get(0).fixedAssetId());
+        assertEquals(null, b.get(0).assocTypeId());
+        assertEquals(480L * MINUTE, b.get(0).millis());
+        assertEquals("P2", b.get(1).fixedAssetId());
+        assertEquals(MrpTaskResources.ALTERNATE, b.get(1).assocTypeId());
+        assertEquals(120L * 80L * 1000L, b.get(1).millis());
+    }
+
+    /** Each piece pays its own setup: P1 makes 470 units after ten minutes of setup, P2 the 130 left after its own. */
+    @Test
+    public void eachPiecePaysItsSetup() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = twoHourPresses(monday, true);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(divisiblePress(600L, 10L * MINUTE)),
+                twoHourClose(2026, Calendar.DECEMBER, 10));
+        java.util.List<MrpTaskResources.Booking> b = s.getResourceBookings().get("T1");
+        assertEquals(10L * MINUTE + 470L * MINUTE, b.get(0).millis());
+        assertEquals(10L * MINUTE + 130L * 80L * 1000L, b.get(1).millis());
+    }
+
+    /** Splitting on, the primary makes the date alone: it is not split. */
+    @Test
+    public void aSplitIsNotMadeWhenThePrimaryMakesTheDate() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = twoHourPresses(monday, true);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(divisiblePress(300L, 0L)),
+                twoHourClose(2026, Calendar.DECEMBER, 10));
+        assertFalse(s.isLate());
+        assertEquals(1, s.getResourceBookings().get("T1").size());
+        assertEquals("P1", s.getResourceBookings().get("T1").get(0).fixedAssetId());
+    }
+
+    /** Splitting off: the same 600 units stay whole on one press, late. */
+    @Test
+    public void withoutSplittingTheOrderStaysOnOneOption() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = twoHourPresses(monday, false);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(divisiblePress(600L, 0L)),
+                twoHourClose(2026, Calendar.DECEMBER, 10));
+        assertTrue(s.isLate());
+        assertEquals(1, s.getResourceBookings().get("T1").size());
+    }
+
+    /**
+     * Late anyway: due at the run's start. P1 alone needs ten hours, five days; shared, P1's 360 units and P2's 240
+     * fit by Wednesday's close, so the order is split and both pieces start on Monday.
+     */
+    @Test
+    public void aLateOrderIsSplitWhenThatEndsItEarlier() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = twoHourPresses(monday, true);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(divisiblePress(600L, 0L)), monday);
+        java.util.List<MrpTaskResources.Booking> b = s.getResourceBookings().get("T1");
+        assertEquals(2, b.size());
+        assertEquals(360L * MINUTE, b.get(0).millis());
+        assertEquals(240L * 80L * 1000L, b.get(1).millis());
+        assertFalse(b.get(0).end().after(twoHourClose(2026, Calendar.DECEMBER, 9)));
+        assertFalse(b.get(1).end().after(twoHourClose(2026, Calendar.DECEMBER, 9)));
+        assertTrue(b.get(1).start().before(midnight(2026, Calendar.DECEMBER, 8)));
+    }
+
+    /**
+     * An order late anyway whose parts are ready on Monday at 12:30, on P1 (six hours) or its alternate P2 (four).
+     * P2 is chosen and booked from 12:30, when the parts are there, not from the shift's opening at 08:30.
+     */
+    @Test
+    public void anAlternateStartsWhenTheOrdersPartsAreReady() {
+        Timestamp monday = midnight(2026, Calendar.DECEMBER, 7);
+        MrpCapacityContext ctx = new MrpCapacityContext(everyDay(monday, EIGHT_HOURS, "P1", "P2"), null, monday,
+                HORIZON);
+        MrpCapacityContext.TaskLoad primary = new MrpCapacityContext.TaskLoad("T1", "P1", 12L * HALF_HOUR);
+        MrpCapacityContext.TaskLoad alternate = new MrpCapacityContext.TaskLoad("T1", "P2", 8L * HALF_HOUR);
+        MrpCapacityContext.TaskLoad load = primary.withAlternatives(java.util.List.of(
+                new MrpCapacityContext.TaskLoad.Alternative(
+                        new MrpTaskResources.Option("P1", null, 0L, null, null, java.util.List.of()), primary),
+                new MrpCapacityContext.TaskLoad.Alternative(
+                        new MrpTaskResources.Option("P2", MrpTaskResources.ALTERNATE, 1L, null, null,
+                                java.util.List.of()), alternate)));
+        Timestamp ready = new Timestamp(monday.getTime() + SHIFT_OPENS + 8L * HALF_HOUR);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(java.util.List.of(load), monday, ready);
+        MrpTaskResources.Booking booked = s.getResourceBookings().get("T1").get(0);
+        assertEquals("P2", booked.fixedAssetId());
+        assertEquals(ready, booked.start());
+        assertEquals(new Timestamp(ready.getTime() + 8L * HALF_HOUR), booked.end());
+    }
+
     /** A step with no choice records its machine too, so every manufactured requirement has its rows. */
     @Test
     public void plainTaskRecordsItsMachine() {

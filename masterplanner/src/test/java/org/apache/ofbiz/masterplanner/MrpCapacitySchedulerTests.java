@@ -381,6 +381,106 @@ public final class MrpCapacitySchedulerTests {
         assertEquals("P2", machineOf(named));
     }
 
+    // ---- a day window: only part of each day may be used ----
+
+    private static final long HOUR = 60L * MIN;
+
+    /** A window with the same opening and close, as work offsets, on every day. */
+    private static MrpCapacityScheduler.DayWindow window(long opens, long closes) {
+        return new MrpCapacityScheduler.DayWindow() {
+            @Override
+            public long opens(int dayOffset) {
+                return opens;
+            }
+
+            @Override
+            public long closes(int dayOffset) {
+                return closes;
+            }
+        };
+    }
+
+    /** A machine working ten hours every day, from the shift opening. */
+    private MrpCapacityScheduler tenHourMachine() {
+        long[] gross = new long[HORIZON];
+        java.util.Arrays.fill(gross, 10L * HOUR);
+        ledger.registerAsset("M10", gross, null);
+        return new MrpCapacityScheduler(ledger);
+    }
+
+    /** A window closing two hours before the machine does: backward work finishes by the window's close. */
+    @Test
+    public void backwardWorkFinishesInsideTheWindow() {
+        Result r = tenHourMachine().scheduleBackward("M10", 2, Long.MAX_VALUE, 10L * HOUR, window(0L, 8L * HOUR));
+        assertTrue(r.isScheduled());
+        assertArrayEquals(new long[] {0L, 8L * HOUR}, bookedOn(r, 2));
+        assertArrayEquals(new long[] {6L * HOUR, 8L * HOUR}, bookedOn(r, 1));
+    }
+
+    /** A window opening late: backward work does not reach below the window's opening, and spills to the day before. */
+    @Test
+    public void backwardWorkStaysAboveTheWindowsOpening() {
+        Result r = tenHourMachine().scheduleBackward("M10", 2, Long.MAX_VALUE, 8L * HOUR,
+                window(2L * HOUR, 8L * HOUR));
+        assertTrue(r.isScheduled());
+        assertArrayEquals(new long[] {2L * HOUR, 8L * HOUR}, bookedOn(r, 2));
+        assertArrayEquals(new long[] {6L * HOUR, 8L * HOUR}, bookedOn(r, 1));
+    }
+
+    /** Forward work never runs past the window's close, and carries on the next day. */
+    @Test
+    public void forwardWorkStaysInsideTheWindow() {
+        Result r = tenHourMachine().scheduleForward("M10", 0, 10L * HOUR, window(0L, 8L * HOUR));
+        assertTrue(r.isScheduled());
+        assertArrayEquals(new long[] {0L, 8L * HOUR}, bookedOn(r, 0));
+        assertArrayEquals(new long[] {0L, 2L * HOUR}, bookedOn(r, 1));
+        assertEquals(1, r.getEndDayOffset());
+    }
+
+    /** A window opening late: forward work starts at the window's opening, not at the shift's. */
+    @Test
+    public void forwardWorkStartsAtTheWindowsOpening() {
+        Result r = tenHourMachine().scheduleForward("M10", 0, HOUR, window(2L * HOUR, 8L * HOUR));
+        assertArrayEquals(new long[] {2L * HOUR, 3L * HOUR}, bookedOn(r, 0));
+    }
+
+    /** An empty window is a closed day, for both directions. */
+    @Test
+    public void anEmptyWindowIsAClosedDay() {
+        MrpCapacityScheduler s = tenHourMachine();
+        MrpCapacityScheduler.DayWindow closedOnDayOne = new MrpCapacityScheduler.DayWindow() {
+            @Override
+            public long opens(int dayOffset) {
+                return dayOffset == 1 ? 5L * HOUR : 0L;
+            }
+
+            @Override
+            public long closes(int dayOffset) {
+                return dayOffset == 1 ? 5L * HOUR : 8L * HOUR;
+            }
+        };
+        Result forward = s.scheduleForward("M10", 1, HOUR, closedOnDayOne);
+        assertEquals(2, forward.getStartDayOffset());
+        ledger.releaseAll(forward.getAllocations());
+        Result backward = s.scheduleBackward("M10", 2, Long.MAX_VALUE, 10L * HOUR, closedOnDayOne);
+        assertArrayEquals(new long[] {0L, 8L * HOUR}, bookedOn(backward, 2));
+        assertEquals(null, bookedOn(backward, 1));
+        assertArrayEquals(new long[] {6L * HOUR, 8L * HOUR}, bookedOn(backward, 0));
+    }
+
+    /** The whole day as the window places exactly as without one. */
+    @Test
+    public void theWholeDayWindowChangesNothing() {
+        MrpCapacityScheduler s = tenHourMachine();
+        Result without = s.scheduleBackward("M10", 3, 7L * HOUR, 12L * HOUR);
+        long[] day3 = bookedOn(without, 3);
+        long[] day2 = bookedOn(without, 2);
+        ledger.releaseAll(without.getAllocations());
+        Result with = s.scheduleBackward("M10", 3, 7L * HOUR, 12L * HOUR, MrpCapacityScheduler.DayWindow.WHOLE_DAY);
+        assertArrayEquals(day3, bookedOn(with, 3));
+        assertArrayEquals(day2, bookedOn(with, 2));
+    }
+
     /** Which machine a placement landed on: the key its allocations carry. */
     private static String machineOf(Result r) {
         return r.getAllocations().isEmpty() ? null : r.getAllocations().get(0).getAssetKey();
