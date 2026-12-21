@@ -214,6 +214,15 @@
     <property key="ManufacturingMrpTransferSourceWithoutLevel">
         <value xml:lang="en">Facility ${facilityId} has no level, so it is planned first and cannot be a source for the other members of this run.</value>
     </property>
+    <property key="ManufacturingMrpTransferNoTransit">
+        <value xml:lang="en">No transit time is recorded from ${facilityId} to ${facilityIdTo}; transfers on that pair were planned with zero carriage.</value>
+    </property>
+    <property key="ManufacturingMrpTransferNoCandidate">
+        <value xml:lang="en">No facility on the lanes into ${facilityId} can take the remainder of ${quantity} ${productId}; it is planned at ${facilityId}.</value>
+    </property>
+    <property key="ManufacturingMrpTransferSourceNotPlanning">
+        <value xml:lang="en">${facilityId} is not asked to supply ${facilityIdTo}: its planning rule ranks demand types but not Transfer Requirement (TRANSFER_REQ_REQ), so it would not plan one.</value>
+    </property>
     <property key="ManufacturingMrpAssetLocatedElsewhere">
         <value xml:lang="en">${facilityId} planned work on machine ${fixedAssetId}, which stands at ${locatedAtFacilityId}. It was planned on the machine's own calendar, so if both facilities use it, it may be over-committed; if they do not, correct the routing or the machine's location.</value>
     </property>

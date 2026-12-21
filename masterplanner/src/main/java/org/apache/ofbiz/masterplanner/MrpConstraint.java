@@ -68,6 +68,12 @@ public record MrpConstraint(String reasonEnumId, String productId, String fixedA
      * product and the calendar the days to ship were walked through.
      */
     public static final String SHIPPING = "MRP_CNST_SHIPPING";
+    /**
+     * A transfer could not cover the need: the facility has lanes, but their sources could not spare the stock or the
+     * transit made the transfer late. Names the product; the source is on the transfer requirement. A facility with
+     * no lane for the product never records it: it makes or buys the product, and what limits that is the constraint.
+     */
+    public static final String TRANSFER = "MRP_CNST_TRANSFER";
 
     static MrpConstraint capacity(String productId, String fixedAssetId, String calendarId) {
         return new MrpConstraint(CAPACITY, productId, fixedAssetId, calendarId);
@@ -91,6 +97,10 @@ public record MrpConstraint(String reasonEnumId, String productId, String fixedA
 
     static MrpConstraint shipping(String productId, String calendarId) {
         return new MrpConstraint(SHIPPING, productId, null, calendarId);
+    }
+
+    static MrpConstraint transfer(String productId) {
+        return new MrpConstraint(TRANSFER, productId, null, null);
     }
 
     /**
