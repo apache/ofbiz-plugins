@@ -71,6 +71,7 @@ under the License.
             location="data/MrpPlantSetupDatedDemoData.xml"/>
 
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
+    <service-resource type="eca" loader="main" location="servicedef/secas.xml"/>
 
     <test-suite loader="main" location="testdef/mrpfinitecapacitytests.xml"/>
     <test-suite loader="main" location="testdef/mrpruletests.xml"/>

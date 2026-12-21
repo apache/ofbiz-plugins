@@ -318,6 +318,75 @@ under the License.
         </index>
     </extend-entity>
 
+    <entity entity-name="FixedAssetAssocType" package-name="org.apache.ofbiz.accounting.fixedasset" title="Kind of association between two fixed assets of a routing task">
+        <field name="fixedAssetAssocTypeId" type="id"/>
+        <field name="description" type="description"/>
+        <prim-key field="fixedAssetAssocTypeId"/>
+    </entity>
+
+    <entity entity-name="WorkEffortFixedAssetAssoc" package-name="org.apache.ofbiz.workeffort.workeffort" title="An alternate or simultaneous resource of a routing task">
+        <description>One row per resource a routing task may use besides its own machine, WorkEffort.fixedAssetId (the
+            primary). A row hangs off a resource of the task: the primary, or a resource another row of the task reaches.
+            An alternate may replace the resource it hangs off; a simultaneous resource is needed together with it.</description>
+        <field name="workEffortId" type="id"><description>The routing task (ROU_TASK).</description></field>
+        <field name="fixedAssetId" type="id"><description>The resource the row hangs off.</description></field>
+        <field name="fixedAssetIdTo" type="id"><description>The alternate or simultaneous resource.</description></field>
+        <field name="fixedAssetAssocTypeId" type="id"/>
+        <field name="fromDate" type="date-time"/>
+        <field name="thruDate" type="date-time"/>
+        <field name="sequenceNum" type="numeric"><description>Alternate only: its rank against fixedAssetId, which counts
+            as 0. Empty or 0 is equal to it, then 1, 2 and so on.</description></field>
+        <field name="estimatedSetupMillis" type="floating-point"><description>Alternate only: setup per Production Run on
+            this resource. Empty means the routing task's.</description></field>
+        <field name="estimatedMilliSeconds" type="floating-point"><description>Alternate only: run time per unit on this
+            resource. Empty means the routing task's.</description></field>
+        <prim-key field="workEffortId"/>
+        <prim-key field="fixedAssetId"/>
+        <prim-key field="fixedAssetIdTo"/>
+        <prim-key field="fixedAssetAssocTypeId"/>
+        <prim-key field="fromDate"/>
+        <relation type="one" fk-name="WEFAA_WEFF" rel-entity-name="WorkEffort">
+            <key-map field-name="workEffortId"/>
+        </relation>
+        <relation type="one" fk-name="WEFAA_FA" title="From" rel-entity-name="FixedAsset">
+            <key-map field-name="fixedAssetId"/>
+        </relation>
+        <relation type="one" fk-name="WEFAA_FATO" title="To" rel-entity-name="FixedAsset">
+            <key-map field-name="fixedAssetIdTo" rel-field-name="fixedAssetId"/>
+        </relation>
+        <relation type="one" fk-name="WEFAA_TYPE" rel-entity-name="FixedAssetAssocType">
+            <key-map field-name="fixedAssetAssocTypeId"/>
+        </relation>
+    </entity>
+
+    <entity entity-name="RequirementFixedAsset" package-name="org.apache.ofbiz.manufacturing.mrp" title="A resource a routing task of a requirement was planned on">
+        <description>Written by a Constrained MRP run with the production requirement it proposes, one row per routing task
+            and resource, and removed with it. Approving the requirement carries the rows onto the Production Run.</description>
+        <field name="requirementId" type="id"/>
+        <field name="workEffortId" type="id"><description>The routing task.</description></field>
+        <field name="fixedAssetId" type="id"/>
+        <field name="fixedAssetAssocTypeId" type="id"><description>Empty for the primary or a member of its group,
+            otherwise FA_ASSOC_ALTERNATE or FA_ASSOC_SIMULT.</description></field>
+        <field name="estimatedStartDate" type="date-time"/>
+        <field name="estimatedCompletionDate" type="date-time"/>
+        <field name="estimatedMilliSeconds" type="floating-point"><description>Working time booked on this resource.</description></field>
+        <prim-key field="requirementId"/>
+        <prim-key field="workEffortId"/>
+        <prim-key field="fixedAssetId"/>
+        <relation type="one" fk-name="REQFA_REQ" rel-entity-name="Requirement">
+            <key-map field-name="requirementId"/>
+        </relation>
+        <relation type="one" fk-name="REQFA_WEFF" rel-entity-name="WorkEffort">
+            <key-map field-name="workEffortId"/>
+        </relation>
+        <relation type="one" fk-name="REQFA_FA" rel-entity-name="FixedAsset">
+            <key-map field-name="fixedAssetId"/>
+        </relation>
+        <relation type="one-nofk" rel-entity-name="FixedAssetAssocType">
+            <key-map field-name="fixedAssetAssocTypeId"/>
+        </relation>
+    </entity>
+
     <extend-entity entity-name="Facility">
         <!-- The mode and the planning rule a run of this facility uses when it names none. Set on Facility Planning;
              MRP only reads them. -->

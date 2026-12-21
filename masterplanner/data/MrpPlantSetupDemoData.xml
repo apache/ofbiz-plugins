@@ -24,10 +24,47 @@ under the License.
          MrpPlantDemoData.xml and on the transfer network of MrpTransferDemoData.xml, so it is loaded after both:
            ./gradlew "ofbiz -l readers=mrpPlantDemo,mrpTransferDemo,mrpPlantSetupDemo" -->
 
+    <!-- Alternate and simultaneous resources. AMC_ALT can apply the transfer in AMC's place, taking 400 s a deck
+         where AMC takes 300 s; LAM_ALT can laminate in LAM's place; the transfer die AMC_SIMULT is held beside AMC
+         whenever AMC applies a transfer. Each has a calendar of its own. -->
+    <TechDataCalendarWeek calendarWeekId="CW_AMC_ALT" description="AMC_ALT Work Week - 5 days, 8 hours/day"
+            mondayStartTime="08:30:00" mondayCapacity="28800000" tuesdayStartTime="08:30:00" tuesdayCapacity="28800000"
+            wednesdayStartTime="08:30:00" wednesdayCapacity="28800000" thursdayStartTime="08:30:00"
+            thursdayCapacity="28800000" fridayStartTime="08:30:00" fridayCapacity="28800000"/>
+    <TechDataCalendarWeek calendarWeekId="CW_AMC_SIMULT" description="AMC_SIMULT Work Week - 5 days, 8 hours/day"
+            mondayStartTime="08:30:00" mondayCapacity="28800000" tuesdayStartTime="08:30:00" tuesdayCapacity="28800000"
+            wednesdayStartTime="08:30:00" wednesdayCapacity="28800000" thursdayStartTime="08:30:00"
+            thursdayCapacity="28800000" fridayStartTime="08:30:00" fridayCapacity="28800000"/>
+    <TechDataCalendarWeek calendarWeekId="CW_LAM_ALT" description="LAM_ALT Work Week - 5 days, 8 hours/day"
+            mondayStartTime="08:30:00" mondayCapacity="28800000" tuesdayStartTime="08:30:00" tuesdayCapacity="28800000"
+            wednesdayStartTime="08:30:00" wednesdayCapacity="28800000" thursdayStartTime="08:30:00"
+            thursdayCapacity="28800000" fridayStartTime="08:30:00" fridayCapacity="28800000"/>
+    <TechDataCalendar calendarId="CAL_AMC_ALT" description="Production Calendar for AMC_ALT Machine"
+            calendarWeekId="CW_AMC_ALT"/>
+    <TechDataCalendar calendarId="CAL_AMC_SIMULT" description="Calendar for the AMC Transfer Die"
+            calendarWeekId="CW_AMC_SIMULT"/>
+    <TechDataCalendar calendarId="CAL_LAM_ALT" description="Production Calendar for LAM_ALT Machine"
+            calendarWeekId="CW_LAM_ALT"/>
+
+    <FixedAsset fixedAssetId="AMC_ALT" fixedAssetTypeId="GROUP_EQUIPMENT" fixedAssetName="Second transfer machine"
+            serialNumber="AMC-002" locatedAtFacilityId="MFG_PLANT" calendarId="CAL_AMC_ALT"/>
+    <FixedAsset fixedAssetId="LAM_ALT" fixedAssetTypeId="GROUP_EQUIPMENT" fixedAssetName="Second laminating machine"
+            serialNumber="LAM-002" locatedAtFacilityId="MFG_PLANT" calendarId="CAL_LAM_ALT"/>
+    <FixedAsset fixedAssetId="AMC_SIMULT" fixedAssetTypeId="EQUIPMENT" fixedAssetName="Deck transfer die"
+            serialNumber="DIE-001" locatedAtFacilityId="MFG_PLANT" calendarId="CAL_AMC_SIMULT"/>
+
+    <WorkEffortFixedAssetAssoc workEffortId="MANUF10171" fixedAssetId="AMC" fixedAssetIdTo="AMC_ALT"
+            fixedAssetAssocTypeId="FA_ASSOC_ALTERNATE" fromDate="2024-01-01 00:00:00" sequenceNum="1"
+            estimatedMilliSeconds="400000"/>
+    <WorkEffortFixedAssetAssoc workEffortId="MANUF10171" fixedAssetId="AMC" fixedAssetIdTo="AMC_SIMULT"
+            fixedAssetAssocTypeId="FA_ASSOC_SIMULT" fromDate="2024-01-01 00:00:00" sequenceNum="1"/>
+    <WorkEffortFixedAssetAssoc workEffortId="MANUF20169" fixedAssetId="LAM" fixedAssetIdTo="LAM_ALT"
+            fixedAssetAssocTypeId="FA_ASSOC_ALTERNATE" fromDate="2024-01-01 00:00:00" sequenceNum="1"/>
+
     <!-- The plant's planning rules. Each ranks the demand types the same way; they differ in what idle machine
          time is used for and in how requirements are grouped. PLNT_USE_IDLE_CAPC is the plant's default. -->
     <MrpRule mrpRuleId="PLNT_USE_IDLE_CAPC" ruleName="Plant: use idle capacity"
-            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock; the plan fence honoured"/>
+            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock; the plan fence honoured; alternate machines used"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
             settingValue="Y" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="02" settingEnumId="MRS_IDL_CAP_USE_ENUM"
@@ -51,6 +88,8 @@ under the License.
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="11" settingEnumId="MRS_DMD_EVT_TYPE"
             settingValue="SALES_FORECAST" sequenceNum="70" fromDate="2024-01-01 00:00:00"/>
     <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="12" settingEnumId="MRS_HONOR_PLAN_FENCE"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="13" settingEnumId="MRS_USE_ALT_RES"
             settingValue="Y" fromDate="2024-01-01 00:00:00"/>
 
     <MrpRule mrpRuleId="PLNT_LEAVE_CAPC_IDLE" ruleName="Plant: strict on priority, capacity may stay idle"

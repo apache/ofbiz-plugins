@@ -288,6 +288,20 @@ under the License.
     </form>
 
     <!-- Planning time fences, starting on what the engine does when the rule says nothing. -->
+    <form name="SetMrpRuleUseAltRes" type="single" target="createMrpRuleSetting">
+        <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
+        <field name="settingEnumId"><hidden value="MRS_USE_ALT_RES"/></field>
+        <field name="settingValue" title="${uiLabelMap.CommonValue}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleUseAltResHelp}">
+            <drop-down no-current-selected-key="N">
+                <option key="Y" description="${uiLabelMap.ManufacturingMrpUseAltResYes}"/>
+                <option key="N" description="${uiLabelMap.ManufacturingMrpUseAltResNo}"/>
+            </drop-down>
+        </field>
+        <field name="effectiveFromDate" title="${uiLabelMap.ManufacturingMrpRuleEffectiveFrom}"
+                tooltip="${uiLabelMap.ManufacturingMrpRuleEffectiveFromHelp}"><date-time/></field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit/></field>
+    </form>
     <form name="SetMrpRuleHonorPlanFence" type="single" target="createMrpRuleSetting">
         <field name="mrpRuleId"><hidden value="${mrpRuleId}"/></field>
         <field name="settingEnumId"><hidden value="MRS_HONOR_PLAN_FENCE"/></field>
