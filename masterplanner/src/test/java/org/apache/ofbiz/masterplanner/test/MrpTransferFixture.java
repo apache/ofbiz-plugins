@@ -417,6 +417,17 @@ public abstract class MrpTransferFixture implements JupiterTestHelper {
         return result;
     }
 
+    /**
+     * A Facility Group run in the mode given. An Unconstrained group run clears only its members' events, so the
+     * suite may use it; a single-facility Unconstrained run clears every facility's.
+     */
+    protected final Map<String, Object> runGroup(String groupId, String mode) throws Exception {
+        Map<String, Object> result = getDispatcher().runSync("runMrp", UtilMisc.toMap("facilityGroupId", groupId,
+                "mrpMode", mode, "planningHorizonDays", HORIZON_DAYS, "userLogin", userLogin()));
+        assertFalse(ServiceUtil.isError(result), ServiceUtil.getErrorMessage(result));
+        return result;
+    }
+
     protected final Map<String, Object> runGroupExpectingError(String groupId) throws Exception {
         Map<String, Object> result = getDispatcher().runSync("runMrp", UtilMisc.toMap("facilityGroupId", groupId,
                 "mrpMode", CONSTRAINED, "planningHorizonDays", HORIZON_DAYS, "userLogin", userLogin()));
