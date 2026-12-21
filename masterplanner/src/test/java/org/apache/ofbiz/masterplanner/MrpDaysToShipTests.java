@@ -40,7 +40,8 @@ import org.junit.jupiter.api.Test;
  * <p>Decision 2026-10-14 (A): without a SHIPPING calendar at the facility, days to ship are counted as stock OFBiz's
  * MRP counts them, eight working hours a day through the calendar of the routing task the time is added to for a
  * made product, and through the SUPPLIER calendar for a bought one. A bought product falls back to the DEFAULT
- * calendar when there is no SUPPLIER calendar, and to calendar days when there is neither.</p>
+ * calendar when there is no SUPPLIER calendar, and to calendar days when there is neither. Before this, the
+ * Constrained mode counted calendar days and the classic mode walked the DEFAULT calendar.</p>
  *
  * <p>A calendar here is a {@link Week} of working days and the walk moves whole working days, keeping the time of
  * day, as OFBiz's own walk does through an eight-hour shift.</p>
