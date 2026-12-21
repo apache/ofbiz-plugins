@@ -32,6 +32,10 @@
     <test-case case-name="mrp-open-run-progress-tests">
         <jupiter-test-suite class-name="org.apache.ofbiz.masterplanner.test.MrpOpenRunProgressTests"/>
     </test-case>
+    <!-- Builds and removes its own MRPXF_ fixture, so it needs no data file. -->
+    <test-case case-name="mrp-planned-yield-tests">
+        <jupiter-test-suite class-name="org.apache.ofbiz.masterplanner.test.MrpPlannedYieldTests"/>
+    </test-case>
 
     <test-case case-name="mrp-order-reading-tests">
         <jupiter-test-suite class-name="org.apache.ofbiz.masterplanner.test.MrpOrderReadingTests"/>

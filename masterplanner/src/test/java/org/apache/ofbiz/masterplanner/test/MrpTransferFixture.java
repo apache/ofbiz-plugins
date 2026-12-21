@@ -727,6 +727,9 @@ public abstract class MrpTransferFixture implements JupiterTestHelper {
         like(d, "FacilityGroup", "facilityGroupId");
         like(d, "InventoryTransfer", "inventoryTransferId");
         like(d, "WorkEffortInventoryAssign", "workEffortId");
+        // A BoM line may name the routing operation consuming it, so it lets go of the operation before it goes.
+        d.storeByCondition("ProductAssoc", UtilMisc.toMap("routingWorkEffortId", null),
+                EntityCondition.makeCondition("productId", EntityOperator.LIKE, PREFIX + "%"));
         // A routing task's resources and a run task's assigned resources, before the work efforts and assets.
         like(d, "WorkEffortFixedAssetAssign", "workEffortId");
         like(d, "WorkEffortFixedAssetAssoc", "workEffortId");
