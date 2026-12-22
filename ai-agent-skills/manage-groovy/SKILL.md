@@ -127,6 +127,7 @@ String newId = result.newProductId
 - **Date-Effective Existence Checks**: For date-effective entities, push the date filtering into the query itself with `.filterByDate()` or `.filterByDate("fromField", "thruField")` before calling `.queryCount()`. Do not fetch rows and then filter them in memory just to answer "does one exist?".
 - **Large Result Sets**: **NEVER** use `queryList()` for queries that could return thousands of rows (e.g., all orders). Use `queryIterator()` to get an `EntityListIterator` and **must** wrap it in a `try-finally` block to ensure `.close()` is called.
 - **Missing Cache Usage**: For highly-read, rarely-changed data (e.g., `StatusItem`, `Geo`), missing `.cache(true)` bypasses the entity cache and impacts database performance unnecessarily.
+- **Single-Field Extraction**: When you only need ONE field from a result list, use `.getFieldList('fieldName')` instead of `.select('fieldName').queryList()*.fieldName`. `getFieldList` selects the field, iterates and extracts the values in a single call (it also disables cache and skips null values):
 
 ### Services & Orchestration:
 - **Top-Level Logic**: **NEVER** write business logic outside of a method block in a service file. It causes unpredictable shared-state issues.
@@ -247,4 +248,11 @@ def processComplexOrder() {
     
     return success()
 }
+```
+
+**Single-Field Extraction Example 1: Resolve field list**:
+```groovy
+List partyIds = from('PartyGroup')
+        .where(statusId: parameters.statusId)
+        .getFieldList('partyId')
 ```
