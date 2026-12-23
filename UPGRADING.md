@@ -91,6 +91,9 @@ upgrade.
 
 ### ecommerce
 
+* The category tree of the side panel (`jstree`) is loaded by the decorator, `CommonScreens.xml`, and no longer by
+  `ProductCategories.ftl` with `importLibrary`. The theme loads `readmore` from its `dist/readmore.js` path, and the
+  profile error box reads its title with `getJSONuiLabels`. See the framework notes.
 * The PayPal and WorldPay requests (`callPayPal`, `callWorldPay`, `payPal*`, `setPayPalCheckout`, `worldPayNotify`)
   are removed with the payment gateways ([#295](https://github.com/apache/ofbiz-plugins/pull/295)).
 * The controller no longer declares the `http` view handler

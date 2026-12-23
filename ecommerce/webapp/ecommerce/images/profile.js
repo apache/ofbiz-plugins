@@ -185,8 +185,9 @@ function getServerError(data) {
     if (data._ERROR_MESSAGE_LIST_ != undefined) {
         serverErrorHash = data._ERROR_MESSAGE_LIST_;
 
-        var CommonErrorMessage2 = getJSONuiLabel("CommonUiLabels", "CommonErrorMessage2");
-        showErrorAlert(CommonErrorMessage2, serverErrorHash);
+        getJSONuiLabels(["CommonErrorMessage2"], (result) => {
+            showErrorAlert(result.responseJSON ? result.responseJSON.CommonErrorMessage2 : '', serverErrorHash);
+        });
         jQuery.each(serverErrorHash, function(error, message){
             if (error != undefined) {
                 serverError += message;

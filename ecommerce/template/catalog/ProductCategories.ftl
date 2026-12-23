@@ -67,21 +67,20 @@
 
   <#-------------------------------------------------------------------------------------create Tree-->
   function createTree() {
-    importLibrary(["/common/js/node_modules/jstree/dist/jstree.min.js"], function(){
+    // jstree is loaded by the screen
       jQuery(function () {
-        jQuery("#tree").jstree({
-          "core": {
-            "themes": {
-                        "url": "/common/js/node_modules/jstree/dist/themes/default/style.min.css",
-                        "icons": false
-                    },
-            "data": rawdata,
-          },
-          "state": {"key": "ec_categories_tree"},
-          "plugins": ["themes", "state"]
-        });
-      });
+    jQuery("#tree").jstree({
+      "core": {
+        "themes": {
+                    "url": "/common/js/node_modules/jstree/dist/themes/default/style.min.css",
+                    "icons": false
+                },
+        "data": rawdata,
+      },
+      "state": {"key": "ec_categories_tree"},
+      "plugins": ["themes", "state"]
     });
+      });
   }
 
   <#-------------------------------------------------------------------------------------callDocument function-->

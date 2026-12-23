@@ -53,6 +53,8 @@ under the License.
                     <field-map field-name="webSiteId"/>
                 </entity-and>
                 <set field="layoutSettings.javaScripts[]" value="/common/js/util/miscAjaxFunctions.js" global="true" />
+                <!-- the category tree of the side panel (productCategories) -->
+                <set field="layoutSettings.javaScripts[]" value="/common/js/node_modules/jstree/dist/jstree.min.js" global="true"/>
                 <set field="bodyStyle" value="${groovy:
                         if(sections?.get(&quot;left-column&quot;) &amp;&amp; sections?.get(&quot;right-column&quot;)) &quot;col-lg-6&quot;
                         else if (sections?.get(&quot;left-column&quot;) || sections?.get(&quot;right-column&quot;)) &quot;col-lg-9&quot;
