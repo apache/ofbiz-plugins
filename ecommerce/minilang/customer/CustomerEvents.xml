@@ -938,13 +938,13 @@ under the License.
                 org.apache.ofbiz.common.login.LoginServices.checkNewPassword(newUserLogin, null, password, confirmPassword, passwordHint, error_list, true, locale)
             </script>
             <check-errors/>
-            <set-service-fields service-name="createUserLogin"  map="userLoginMap" to-map="userLoginCtx"/>
+            <set-service-fields service-name="createPartyUserLogin" map="userLoginMap" to-map="userLoginCtx"/>
 
             <!-- call the service with the system account to get around security constraints for this special create -->
             <entity-one entity-name="UserLogin" value-field="userLoginCtx.userLogin" auto-field-map="false">
                 <field-map field-name="userLoginId" value="system"/>
             </entity-one>
-            <call-service service-name="createUserLogin" in-map-name="userLoginCtx"/>
+            <call-service service-name="createPartyUserLogin" in-map-name="userLoginCtx"/>
             <entity-one entity-name="UserLogin" value-field="userLogin">
                 <field-map field-name="userLoginId" from-field="userLoginMap.userLoginId"/>
             </entity-one>
