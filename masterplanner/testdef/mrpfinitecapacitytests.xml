@@ -40,5 +40,9 @@
     <test-case case-name="mrp-order-reading-tests">
         <jupiter-test-suite class-name="org.apache.ofbiz.masterplanner.test.MrpOrderReadingTests"/>
     </test-case>
+    <!-- Builds and removes its own MRPXF_ fixture, so it needs no data file. -->
+    <test-case case-name="mrp-component-at-several-tasks-tests">
+        <jupiter-test-suite class-name="org.apache.ofbiz.masterplanner.test.MrpComponentAtSeveralTasksTests"/>
+    </test-case>
 
 </test-suite>
