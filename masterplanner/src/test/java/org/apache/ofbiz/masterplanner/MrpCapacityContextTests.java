@@ -21,11 +21,13 @@ package org.apache.ofbiz.masterplanner;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.Calendar;
+import java.util.List;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 
@@ -72,6 +74,89 @@ public final class MrpCapacityContextTests {
     @AfterEach
     public void tearDown() {
         TimeZone.setDefault(originalZone);
+    }
+
+    /** With capacity off, two identical orders on one machine get the same dates: nothing queues. */
+    @Test
+    public void withCapacityOffIdenticalOrdersShareTheirDates() {
+        Timestamp monday = midnight(2026, Calendar.JANUARY, 5);
+        MrpCapacityContext ctx = contextFrom(monday, Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
+                Calendar.THURSDAY, Calendar.FRIDAY);
+        ctx.switchCapacityOff();
+        Timestamp due = new Timestamp(midnight(2026, Calendar.JANUARY, 9).getTime() + SHIFT_OPENS + EIGHT_HOURS);
+        List<MrpCapacityContext.TaskLoad> tasks = List.of(new MrpCapacityContext.TaskLoad("T1", ASSET,
+                6L * 60L * MINUTE));
+
+        MrpCapacityContext.OrderSchedule first = ctx.scheduleOrder(tasks, due);
+        MrpCapacityContext.OrderSchedule second = ctx.scheduleOrder(tasks, due);
+
+        assertEquals(first.getRequirementStartDate(), second.getRequirementStartDate());
+        assertFalse(second.isLate());
+        assertEquals(new Timestamp(due.getTime() - 6L * 60L * MINUTE), second.getRequirementStartDate(),
+                "six hours before the Friday close");
+        assertTrue(first.getAllocations().isEmpty(), "nothing is booked");
+    }
+
+    /** With capacity off, a task spans the calendar's working hours and skips a day the machine does not work. */
+    @Test
+    public void withCapacityOffATaskWalksTheCalendar() {
+        Timestamp monday = midnight(2026, Calendar.JANUARY, 5);
+        // Works Monday, Wednesday and Thursday: Tuesday is a day off, as an exception day would make it.
+        MrpCapacityContext ctx = contextFrom(monday, Calendar.MONDAY, Calendar.WEDNESDAY, Calendar.THURSDAY);
+        ctx.switchCapacityOff();
+        Timestamp due = new Timestamp(midnight(2026, Calendar.JANUARY, 7).getTime() + SHIFT_OPENS + 4L * 60L * MINUTE);
+        // Twelve hours: four on Wednesday morning, none on Tuesday, eight on Monday.
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(List.of(
+                new MrpCapacityContext.TaskLoad("T1", ASSET, 12L * 60L * MINUTE)), due);
+
+        assertEquals(new Timestamp(monday.getTime() + SHIFT_OPENS), s.getRequirementStartDate());
+        assertFalse(s.isLate());
+    }
+
+    /** With capacity off, a Saturday given hours, as overtime gives it, is worked. */
+    @Test
+    public void withCapacityOffOvertimeIsWorked() {
+        Timestamp friday = midnight(2026, Calendar.JANUARY, 9);
+        MrpCapacityContext ctx = contextFrom(friday, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.MONDAY);
+        ctx.switchCapacityOff();
+        Timestamp due = new Timestamp(midnight(2026, Calendar.JANUARY, 12).getTime() + SHIFT_OPENS);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(List.of(
+                new MrpCapacityContext.TaskLoad("T1", ASSET, 4L * 60L * MINUTE)), due);
+
+        assertEquals(new Timestamp(midnight(2026, Calendar.JANUARY, 10).getTime() + SHIFT_OPENS + 4L * 60L * MINUTE),
+                s.getRequirementStartDate(), "the last four hours of Saturday's shift");
+    }
+
+    /** With capacity off, the requirement records each task's primary machine and when it runs there. */
+    @Test
+    public void withCapacityOffEachTaskIsRecordedOnItsPrimary() {
+        Timestamp monday = midnight(2026, Calendar.JANUARY, 5);
+        MrpCapacityContext ctx = contextFrom(monday, Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY);
+        ctx.switchCapacityOff();
+        Timestamp due = new Timestamp(midnight(2026, Calendar.JANUARY, 7).getTime() + SHIFT_OPENS + EIGHT_HOURS);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(List.of(
+                new MrpCapacityContext.TaskLoad("T1", ASSET, 2L * 60L * MINUTE)), due);
+
+        List<MrpTaskResources.Booking> rows = s.getResourceBookings().get("T1");
+        assertEquals(1, rows.size());
+        assertEquals(ASSET, rows.get(0).fixedAssetId());
+        assertNull(rows.get(0).assocTypeId(), "the primary");
+        assertEquals(new Timestamp(due.getTime() - 2L * 60L * MINUTE), rows.get(0).start());
+        assertEquals(due, rows.get(0).end());
+    }
+
+    /** With capacity off, an order too long to finish by its date is dated forward from the run's start, and is late. */
+    @Test
+    public void withCapacityOffAnOrderTooLongForItsDateIsLate() {
+        Timestamp monday = midnight(2026, Calendar.JANUARY, 5);
+        MrpCapacityContext ctx = contextFrom(monday, Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY);
+        ctx.switchCapacityOff();
+        Timestamp due = new Timestamp(monday.getTime() + SHIFT_OPENS + 4L * 60L * MINUTE);
+        MrpCapacityContext.OrderSchedule s = ctx.scheduleOrder(List.of(
+                new MrpCapacityContext.TaskLoad("T1", ASSET, 8L * 60L * MINUTE)), due);
+
+        assertTrue(s.isLate());
+        assertEquals(new Timestamp(monday.getTime() + SHIFT_OPENS), s.getRequirementStartDate());
     }
 
     /** Local midnight of a date, in the zone imposed above. */
