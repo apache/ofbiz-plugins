@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -339,6 +340,85 @@ public class MrpRuleInForceTests {
             assertNull(MrpRuleInForce.aggregationPeriodsOf(refused), refused);
         }
         assertNull(MrpRuleInForce.aggregationPeriodsOf(null));
+    }
+
+    /** A checked Unconstrained run reads every setting but the three about capacity. */
+    @Test
+    public void aCheckedUnconstrainedRunReadsEverySettingButCapacity() {
+        Set<String> expected = new LinkedHashSet<>(MrpRuleInForce.knownSettings());
+        expected.removeAll(UtilMisc.toList(MrpRuleInForce.SETTING_USE_ALT_RES, MrpRuleInForce.SETTING_SPLIT_ALT_RES,
+                MrpRuleInForce.SETTING_IDLE_CAPACITY_USE));
+        assertEquals(expected, MrpRuleInForce.settingsReadIn(MrpServices.MODE_UNCONSTRAINED, true));
+        assertEquals(MrpRuleInForce.knownSettings(), MrpRuleInForce.settingsReadIn(MrpServices.MODE_CONSTRAINED, true),
+                "the box changes nothing for a Constrained run");
+        assertTrue(MrpRuleInForce.settingsReadIn(MrpServices.MODE_UNCONSTRAINED, false).isEmpty(), "unchecked");
+    }
+
+    /** Only the box lets an Unconstrained run take a rule; a run with no mode at all is Unconstrained. */
+    @Test
+    public void theBoxLetsAnUnconstrainedRunTakeRules() {
+        assertTrue(MrpRuleInForce.modeTakesRules(MrpServices.MODE_UNCONSTRAINED, true));
+        assertTrue(MrpRuleInForce.modeTakesRules(null, true));
+        assertFalse(MrpRuleInForce.modeTakesRules(MrpServices.MODE_UNCONSTRAINED, false));
+    }
+
+    /** A checked run with nothing picked and no default records the engine default, with nothing overridden. */
+    @Test
+    public void aCheckedRunWithNoRuleRecordsTheEngineDefault() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleChecked(null, null);
+
+        assertEquals(MrpRuleInForce.ENGINE_DEFAULT_RULE_ID, rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.ENGINE_DEFAULT, rule.getSource());
+        assertNull(rule.overriddenIndicator());
+    }
+
+    /** A checked run settles its rule exactly as a Constrained run: the facility's default first. */
+    @Test
+    public void aCheckedRunUsesTheFacilityDefault() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleChecked(null, "DEFAULT");
+
+        assertEquals("DEFAULT", rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.FACILITY_DEFAULT, rule.getSource());
+        assertEquals("N", rule.overriddenIndicator());
+    }
+
+    /** The engine default picked by name is an ordinary rule: picked, and different from the default. */
+    @Test
+    public void theEngineDefaultPickedIsAnOrdinaryPick() throws Exception {
+        MrpRuleInForce.SettledRule rule = settleChecked(MrpRuleInForce.ENGINE_DEFAULT_RULE_ID, "DEFAULT");
+
+        assertEquals(MrpRuleInForce.RuleSource.PICKED, rule.getSource());
+        assertEquals("Y", rule.overriddenIndicator());
+    }
+
+    /** A Constrained run with no rule keeps recording none, box or not. */
+    @Test
+    public void aConstrainedRunWithNoRuleStillRecordsNone() throws Exception {
+        MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(MrpServices.MODE_CONSTRAINED, true, "FAC", null, null,
+                null, new Defaults(null, null));
+
+        assertNull(rule.getMrpRuleId());
+        assertEquals(MrpRuleInForce.RuleSource.NONE, rule.getSource());
+    }
+
+    /** A rule picked for an Unconstrained run without the box is still refused. */
+    @Test
+    public void aRuleWithoutTheBoxIsRefused() throws Exception {
+        assertNull(MrpRuleInForce.settle(MrpServices.MODE_UNCONSTRAINED, false, "FAC", null, "PICKED", null,
+                new NoDefaultMayBeRead()));
+    }
+
+    /** Only the classic run reads the Default Years Offset. */
+    @Test
+    public void onlyTheClassicRunReadsTheYearsOffset() {
+        assertTrue(MrpServices.readsYearsOffset(MrpServices.MODE_UNCONSTRAINED, false));
+        assertFalse(MrpServices.readsYearsOffset(MrpServices.MODE_UNCONSTRAINED, true));
+        assertFalse(MrpServices.readsYearsOffset(MrpServices.MODE_CONSTRAINED, false));
+    }
+
+    private static MrpRuleInForce.SettledRule settleChecked(String picked, String facilityDefault) throws Exception {
+        return MrpRuleInForce.settle(MrpServices.MODE_UNCONSTRAINED, true, "FAC", null, picked, null,
+                new Defaults(facilityDefault, null));
     }
 
     private static MrpRuleInForce.SettledRule settle(String mode, String picked, String facilityDefault)

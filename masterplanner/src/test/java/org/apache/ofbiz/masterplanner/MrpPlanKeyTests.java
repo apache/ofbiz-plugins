@@ -94,4 +94,12 @@ public class MrpPlanKeyTests {
         otherRule.put("isSimulation", "Y");
         assertFalse(key.headersOfKind(true).mapMatches(null, otherRule));
     }
+
+    /** Only an Unconstrained plan with no rule is the classic engine's; a checked plan always records a rule. */
+    @Test
+    public void onlyAnUnconstrainedPlanWithNoRuleIsClassic() {
+        assertTrue(new MrpPlanKey("F", MrpServices.MODE_UNCONSTRAINED, null).isClassic());
+        assertFalse(new MrpPlanKey("F", MrpServices.MODE_UNCONSTRAINED, "MRP_ENGINE_DEFAULT").isClassic());
+        assertFalse(new MrpPlanKey("F", MrpServices.MODE_CONSTRAINED, null).isClassic());
+    }
 }
