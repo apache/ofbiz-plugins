@@ -21,6 +21,7 @@ package org.apache.ofbiz.masterplanner;
 import java.util.Collection;
 import java.util.List;
 
+import org.apache.ofbiz.base.util.UtilValidate;
 import org.apache.ofbiz.entity.GenericValue;
 import org.apache.ofbiz.entity.condition.EntityCondition;
 import org.apache.ofbiz.entity.condition.EntityOperator;
@@ -30,8 +31,9 @@ import org.apache.ofbiz.entity.condition.EntityOperator;
  *
  * <p>A Facility holds, per key, one proposed plan and one simulation side by side, and a run replaces only the plan of
  * its own key and kind, so plans of the same Facility made under other rules, or the other kind under the same rule,
- * stay to be compared. A run under no rule has the empty rule as its key, and so has every run of the Unconstrained
- * mode, which reads no rule.</p>
+ * stay to be compared. A run under no rule has the empty rule as its key. The classic Unconstrained engine reads no
+ * rule, so its plans all have the empty rule; an Unconstrained run with Apply planning rules always records a rule, the
+ * engine default included, so its plans never share a key with the classic plan.</p>
  *
  * @param facilityId the facility planned
  * @param mrpModeEnumId the mode, MRP_CONSTRAINED or MRP_UNCONSTRAINED
@@ -76,6 +78,16 @@ public record MrpPlanKey(String facilityId, String mrpModeEnumId, String mrpRule
     public static MrpPlanKey of(GenericValue header) {
         return new MrpPlanKey(header.getString("facilityId"), header.getString("mrpModeEnumId"),
                 header.getString("mrpRuleId"));
+    }
+
+    /**
+     * Whether this is the classic engine's plan: Unconstrained, under no rule. Every other plan - Constrained, or
+     * Unconstrained with planning rules - is made and cleared by the Constrained engine.
+     *
+     * @return true for the classic plan's key
+     */
+    public boolean isClassic() {
+        return !MrpServices.MODE_CONSTRAINED.equals(mrpModeEnumId) && UtilValidate.isEmpty(mrpRuleId);
     }
 
     /**

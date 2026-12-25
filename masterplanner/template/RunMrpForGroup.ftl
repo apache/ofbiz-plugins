@@ -50,6 +50,16 @@ under the License.
         </select>
       </td>
     </tr>
+    <#-- Only when a member will be planned Unconstrained: plan those members through the planning rules, with
+         capacity off. Ticking it redraws the form, which then offers the rules for them. -->
+    <#if groupApplyRulesOffered>
+    <tr>
+      <td class="label">${uiLabelMap.ManufacturingMrpApplyRules}</td>
+      <td><input type="checkbox" name="applyRules" value="Y"<#if (parameters.applyRules!"") == "Y"> checked="checked"</#if>
+          title="${uiLabelMap.ManufacturingMrpApplyRulesTooltip}"
+          onclick="document.RunMrpForGroup.action='<@ofbizUrl>RunMrp</@ofbizUrl>';document.RunMrpForGroup.submit()"/></td>
+    </tr>
+    </#if>
     <#-- A rule for the whole run, offered only when a member will be planned in a mode that reads rules. -->
     <#if groupRulesOffered>
     <tr>

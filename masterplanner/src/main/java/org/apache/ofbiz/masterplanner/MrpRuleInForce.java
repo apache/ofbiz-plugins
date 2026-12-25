@@ -19,9 +19,12 @@
 package org.apache.ofbiz.masterplanner;
 
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.apache.ofbiz.base.util.Debug;
 import org.apache.ofbiz.base.util.UtilMisc;
@@ -111,6 +114,19 @@ public final class MrpRuleInForce {
      */
     public static final String SETTING_SPLIT_ALT_RES = "MRS_SPLIT_ALT_RES";
 
+    /**
+     * The rule an Unconstrained run with planning rules records when no rule settles for a facility. It carries no
+     * setting, so it plans exactly as the engine does under no rule, and the row and the engine cannot drift apart.
+     * Seeded, and refused any change by {@link MrpRuleServices}.
+     */
+    public static final String ENGINE_DEFAULT_RULE_ID = "MRP_ENGINE_DEFAULT";
+    /**
+     * The settings about capacity, which an Unconstrained run with planning rules leaves unread: a capacity decision
+     * needs the true load on each primary resource, and alternates with unlimited capacity would hide it.
+     */
+    private static final Set<String> CAPACITY_SETTINGS = Collections.unmodifiableSet(new LinkedHashSet<>(
+            UtilMisc.toList(SETTING_USE_ALT_RES, SETTING_SPLIT_ALT_RES, SETTING_IDLE_CAPACITY_USE)));
+
     /** The remainder no source can cover is made or bought at the destination. */
     public static final String RESIDUAL_AT_DESTINATION = "MRP_RESID_DEST";
     /**
@@ -151,6 +167,11 @@ public final class MrpRuleInForce {
                 SETTING_USE_ALT_RES, SETTING_SPLIT_ALT_RES)));
     }
 
+    /** As {@link #settingsReadIn(String, boolean)}, for a run without Apply planning rules. */
+    public static Set<String> settingsReadIn(String mrpModeEnumId) {
+        return settingsReadIn(mrpModeEnumId, false);
+    }
+
     /**
      * The settings the engine planning in this mode reads, and so the only ones a rule used in that mode may
      * carry.
@@ -160,18 +181,61 @@ public final class MrpRuleInForce {
      * than data because which settings an engine reads is a fact about the engine, exactly as
      * {@link #knownSettings()} is.</p>
      *
+     * @param applyRules whether the run has Apply planning rules ticked, which matters only for an Unconstrained run:
+     *        it then plans through the Constrained engine with capacity off, and reads every setting but the three
+     *        about capacity
      * @return an unmodifiable set, empty for a mode that reads no setting or is not recognised
      */
-    public static Set<String> settingsReadIn(String mrpModeEnumId) {
+    public static Set<String> settingsReadIn(String mrpModeEnumId, boolean applyRules) {
         if (MrpServices.MODE_CONSTRAINED.equals(mrpModeEnumId)) {
             return knownSettings();
+        }
+        if (applyRules) {
+            Set<String> read = new LinkedHashSet<>(knownSettings());
+            read.removeAll(CAPACITY_SETTINGS);
+            return Collections.unmodifiableSet(read);
         }
         return Collections.emptySet();
     }
 
     /** Whether a run in this mode can use a planning rule: whether its engine reads any setting at all. */
     public static boolean modeTakesRules(String mrpModeEnumId) {
-        return !settingsReadIn(mrpModeEnumId).isEmpty();
+        return modeTakesRules(mrpModeEnumId, false);
+    }
+
+    /** As {@link #modeTakesRules(String)}, for a run with or without Apply planning rules. */
+    public static boolean modeTakesRules(String mrpModeEnumId, boolean applyRules) {
+        return !settingsReadIn(mrpModeEnumId, applyRules).isEmpty();
+    }
+
+    /** The settings about capacity, which an Unconstrained run with planning rules does not read. */
+    public static Set<String> capacitySettings() {
+        return CAPACITY_SETTINGS;
+    }
+
+    /** Whether this is the seeded engine default rule, which no one may change. */
+    public static boolean isEngineDefault(String mrpRuleId) {
+        return ENGINE_DEFAULT_RULE_ID.equals(mrpRuleId);
+    }
+
+    /**
+     * The settings a rule carries as of a moment that a run will not read, so the run can say so rather than leave a
+     * planner believing they were applied.
+     *
+     * @param read the settings the run reads, as {@link #settingsReadIn(String, boolean)} gives them
+     * @param asOf the moment whose settings apply - the run's own start
+     * @return the setting ids, sorted, each once; empty for no rule
+     */
+    public static List<String> settingsSetButNotRead(Delegator delegator, String mrpRuleId, Set<String> read,
+            Timestamp asOf) throws GenericEntityException {
+        if (UtilValidate.isEmpty(mrpRuleId)) {
+            return Collections.emptyList();
+        }
+        Set<String> unread = new TreeSet<>(EntityQuery.use(delegator).from("MrpRuleSetting").select("settingEnumId")
+                .where("mrpRuleId", mrpRuleId).filterByDate(asOf).distinct().getFieldList("settingEnumId"));
+        unread.removeAll(read);
+        unread.retainAll(knownSettings());
+        return new ArrayList<>(unread);
     }
 
     /**
@@ -200,6 +264,11 @@ public final class MrpRuleInForce {
         FACILITY_DEFAULT("ManufacturingMrpRuleFromFacilityDefault"),
         /** The default rule of the Facility Group being run, for a member with no default of its own. */
         GROUP_DEFAULT("ManufacturingMrpRuleFromGroupDefault"),
+        /**
+         * No rule was picked and no default is set, in an Unconstrained run with planning rules: it records the seeded
+         * {@link #ENGINE_DEFAULT_RULE_ID}, which plans in the engine's own order.
+         */
+        ENGINE_DEFAULT("ManufacturingMrpRuleFromEngineDefault"),
         /** No rule: nothing was picked and no default is set, so the engine's own order applies. */
         NONE("ManufacturingMrpRuleFromNone");
 
@@ -224,12 +293,19 @@ public final class MrpRuleInForce {
         String ofGroup(String facilityGroupId) throws GenericEntityException;
     }
 
+    /** As {@link #settle(Delegator, String, boolean, String, String, String, String)}, without Apply planning rules. */
+    public static SettledRule settle(Delegator delegator, String mrpModeEnumId, String facilityId,
+            String runFacilityGroupId, String pickedRuleId, String groupPickRuleId) throws GenericEntityException {
+        return settle(delegator, mrpModeEnumId, false, facilityId, runFacilityGroupId, pickedRuleId, groupPickRuleId);
+    }
+
     /**
      * Decide which rule a run of this facility uses, reading the defaults from the database.
      *
      * <p>A picked rule must exist: an unattended run pinned to a rule that has since been removed must fail where it
      * can be seen rather than plan under something else.</p>
      *
+     * @param applyRules whether the run has Apply planning rules ticked
      * @param runFacilityGroupId the Facility Group whose run this facility is planned in, or empty for a run of its
      *        own
      * @param pickedRuleId the rule picked on Run MRP or passed by the caller for this facility, or empty for none
@@ -237,12 +313,12 @@ public final class MrpRuleInForce {
      * @return the settled rule; {@link SettledRule#NONE} when no rule applies; or null when a pick is refused, the
      *         caller telling the refusals apart with {@link #modeTakesRules} and {@link #unknownRule}
      */
-    public static SettledRule settle(Delegator delegator, String mrpModeEnumId, String facilityId,
+    public static SettledRule settle(Delegator delegator, String mrpModeEnumId, boolean applyRules, String facilityId,
             String runFacilityGroupId, String pickedRuleId, String groupPickRuleId) throws GenericEntityException {
-        if (modeTakesRules(mrpModeEnumId) && unknownRule(delegator, pickedRuleId, groupPickRuleId) != null) {
+        if (modeTakesRules(mrpModeEnumId, applyRules) && unknownRule(delegator, pickedRuleId, groupPickRuleId) != null) {
             return null;
         }
-        return settle(mrpModeEnumId, facilityId, runFacilityGroupId, pickedRuleId, groupPickRuleId,
+        return settle(mrpModeEnumId, applyRules, facilityId, runFacilityGroupId, pickedRuleId, groupPickRuleId,
                 new DefaultRules() {
                     @Override
                     public String ofFacility(String defaultFacilityId) throws GenericEntityException {
@@ -271,13 +347,17 @@ public final class MrpRuleInForce {
      * default - so it is reported as that rule's own source.</p>
      *
      * <p>A mode that reads no rule plans under none: a rule picked for the facility is refused rather than recorded
-     * on a plan it cannot change, while a rule picked for the whole group run simply does not reach such a member.</p>
+     * on a plan it cannot change, while a rule picked for the whole group run simply does not reach such a member.
+     * An Unconstrained run with Apply planning rules settles exactly as a Constrained one, and records
+     * {@link #ENGINE_DEFAULT_RULE_ID} when nothing settles.</p>
      *
+     * @param applyRules whether the run has Apply planning rules ticked
      * @return the settled rule; {@link SettledRule#NONE} when no rule applies; or null when the pick is refused
      */
-    public static SettledRule settle(String mrpModeEnumId, String facilityId, String runFacilityGroupId,
-            String pickedRuleId, String groupPickRuleId, DefaultRules defaults) throws GenericEntityException {
-        if (!modeTakesRules(mrpModeEnumId)) {
+    public static SettledRule settle(String mrpModeEnumId, boolean applyRules, String facilityId,
+            String runFacilityGroupId, String pickedRuleId, String groupPickRuleId, DefaultRules defaults)
+            throws GenericEntityException {
+        if (!modeTakesRules(mrpModeEnumId, applyRules)) {
             return UtilValidate.isEmpty(pickedRuleId) ? SettledRule.NONE : null;
         }
         String facilityDefault = defaults.ofFacility(facilityId);
@@ -290,7 +370,19 @@ public final class MrpRuleInForce {
             settled = new SettledRule(groupDefault, RuleSource.GROUP_DEFAULT, resolvedDefault);
         }
         settled = pickedOver(settled, groupPickRuleId, RuleSource.GROUP_PICK, resolvedDefault);
-        return pickedOver(settled, pickedRuleId, RuleSource.PICKED, resolvedDefault);
+        settled = pickedOver(settled, pickedRuleId, RuleSource.PICKED, resolvedDefault);
+        // An Unconstrained run with planning rules always records a rule, so its plan's key can never be mistaken for
+        // the classic plan's, whose rule is empty.
+        if (settled.getMrpRuleId() == null && applyRules && !MrpServices.MODE_CONSTRAINED.equals(mrpModeEnumId)) {
+            return SettledRule.ENGINE_DEFAULT;
+        }
+        return settled;
+    }
+
+    /** As {@link #settle(String, boolean, String, String, String, String, DefaultRules)}, without Apply planning rules. */
+    public static SettledRule settle(String mrpModeEnumId, String facilityId, String runFacilityGroupId,
+            String pickedRuleId, String groupPickRuleId, DefaultRules defaults) throws GenericEntityException {
+        return settle(mrpModeEnumId, false, facilityId, runFacilityGroupId, pickedRuleId, groupPickRuleId, defaults);
     }
 
     /** The pick in place of the rule that would apply without it, unless nothing was picked or it is that rule. */
@@ -341,6 +433,9 @@ public final class MrpRuleInForce {
 
         /** No rule: nothing was picked and no default is set, or the mode takes none, so the engine's order applies. */
         public static final SettledRule NONE = new SettledRule(null, RuleSource.NONE, null);
+        /** The seeded engine default, recorded by an Unconstrained run with planning rules when nothing settles. */
+        public static final SettledRule ENGINE_DEFAULT = new SettledRule(ENGINE_DEFAULT_RULE_ID,
+                RuleSource.ENGINE_DEFAULT, null);
 
         private final String mrpRuleId;
         private final RuleSource source;
@@ -365,13 +460,13 @@ public final class MrpRuleInForce {
         /**
          * What {@code MrpRun.isRuleOverridden} records: Y when the rule used differs from the facility's default - in
          * a Facility Group run, the group's default when the facility has none - N when it is that default, null
-         * when no rule is used.
+         * when no rule is used or the engine default stands in for none.
          *
          * <p>"Nobody overrode the default" and "there was no rule to override" are different facts, and a plan's
          * history should not merge them.</p>
          */
         public String overriddenIndicator() {
-            if (mrpRuleId == null) {
+            if (mrpRuleId == null || source == RuleSource.ENGINE_DEFAULT) {
                 return null;
             }
             return mrpRuleId.equals(defaultRuleId) ? "N" : "Y";

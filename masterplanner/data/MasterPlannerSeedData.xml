@@ -62,6 +62,11 @@ under the License.
     <Enumeration description="Constrained (Finite Capacity)" enumCode="CONSTRAINED" enumId="MRP_CONSTRAINED" enumTypeId="MRP_MODE" sequenceId="01"/>
     <Enumeration description="Unconstrained (Infinite Capacity)" enumCode="UNCONSTRAINED" enumId="MRP_UNCONSTRAINED" enumTypeId="MRP_MODE" sequenceId="02"/>
 
+    <!-- The rule an Unconstrained run with Apply planning rules records when a facility has none. It carries no
+         setting, so it plans as the engine does under no rule; the rule services refuse any change. -->
+    <MrpRule mrpRuleId="MRP_ENGINE_DEFAULT" ruleName="Engine default"
+            description="Carries no setting, so it plans as the engine does under no rule: demand in the engine's own order, dated demand first, and no transfer proposed. An Unconstrained run with Apply planning rules records it when no rule is set. Copy it to plan differently."/>
+
     <!-- What held a demand back at one level of its plan, recorded on the RequirementPeggingConstraint rows of its
          RequirementPegging by a Constrained run: what limited the quantity when the demand is short, otherwise what
          made it late. -->

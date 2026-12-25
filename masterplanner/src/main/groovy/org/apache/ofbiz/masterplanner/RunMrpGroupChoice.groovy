@@ -28,18 +28,23 @@ facilityGroupId = parameters.facilityGroupId
 if (facilityGroupId) {
     showYearsOffset = false
     rulesOffered = false
+    // Apply planning rules is offered when a member will be planned Unconstrained, and reaches only those members.
+    applyRulesOffered = false
     now = UtilDateTime.nowTimestamp()
     memberRows = MrpFacilityGroupRun.membersOf(delegator, facilityGroupId, now).collect { facilityId ->
         mode = MrpServices.resolveMode(delegator, facilityId, parameters.mrpMode)
-        showYearsOffset = showYearsOffset || MrpServices.readsYearsOffset(mode)
+        unconstrained = mode != MrpServices.MODE_CONSTRAINED
+        applyRulesOffered = applyRulesOffered || unconstrained
+        applies = unconstrained && parameters.applyRules == 'Y'
+        showYearsOffset = showYearsOffset || MrpServices.readsYearsOffset(mode, applies)
         row = [facilityId: facilityId,
                facility: from('Facility').where('facilityId', facilityId).cache(true).queryOne(),
                mode: mode ? from('Enumeration').where('enumId', mode).cache(true).queryOne() : null,
-               takesRules: MrpRuleInForce.modeTakesRules(mode), unpicked: null, chosen: null]
+               takesRules: MrpRuleInForce.modeTakesRules(mode, applies), unpicked: null, chosen: null]
         if (row.takesRules) {
             rulesOffered = true
             // A rule picked for the whole run that does not exist settles to nothing; the run refuses it.
-            settled = MrpRuleInForce.settle(delegator, mode, facilityId, facilityGroupId, null,
+            settled = MrpRuleInForce.settle(delegator, mode, applies, facilityId, facilityGroupId, null,
                     parameters.groupMrpRuleId)
             unpickedRuleId = settled?.mrpRuleId
             row.unpicked = unpickedRuleId ? from('MrpRule').where('mrpRuleId', unpickedRuleId).queryOne() : null
@@ -50,6 +55,7 @@ if (facilityGroupId) {
     context.memberRows = memberRows
     context.showGroupYearsOffset = showYearsOffset
     context.groupRulesOffered = rulesOffered
+    context.groupApplyRulesOffered = applyRulesOffered
     context.mrpRules = from('MrpRule').orderBy('ruleName').queryList()
     context.mrpModes = from('Enumeration').where('enumTypeId', 'MRP_MODE').orderBy('sequenceId').cache(true).queryList()
     context.facilityGroups = from('FacilityGroup').orderBy('facilityGroupName').cache(true).queryList()

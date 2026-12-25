@@ -1480,8 +1480,10 @@ public final class MrpConstrainedPlanner {
                 // cannot erase machine time the level could genuinely use. Material limits the QUANTITY through a
                 // component's own materialCeiling, and a procurable component is a lead-time delay dated by
                 // Phases 2 and 3.
-                node.unitsByAsset = capacityByAsset(frozen.productId, node.taskWorkEfforts, null, false);
-                BigDecimal capacityUnits = fewestUnits(node.unitsByAsset);
+                // With capacity off no machine caps a quantity: the level makes what it needs.
+                node.unitsByAsset = capacityContext.isCapacityOff() ? new LinkedHashMap<>()
+                        : capacityByAsset(frozen.productId, node.taskWorkEfforts, null, false);
+                BigDecimal capacityUnits = capacityContext.isCapacityOff() ? null : fewestUnits(node.unitsByAsset);
                 node.ceiling = (capacityUnits == null) ? null
                         : MrpBottleneckSizer.capacityCeiling(node.availableBefore.add(capacityUnits), node.ratioPerFg);
                 // Null capacity means capacity does not bind, so the whole demand - lot included - is makeable as far
@@ -1815,6 +1817,10 @@ public final class MrpConstrainedPlanner {
      */
     private Map<String, MrpChainSizer.Result> chainSizing(List<PlanNode> nodes,
             Map<String, List<PlanNode>> childrenByParent) {
+        // With capacity off a machine never cuts a quantity, so the chain is not sized (R25).
+        if (capacityContext.isCapacityOff()) {
+            return Map.of();
+        }
         PlanNode root = nodes.stream().filter(n -> n.depth == 0 || n.parentProductId == null).findFirst().orElse(null);
         if (root == null) {
             return Map.of();
