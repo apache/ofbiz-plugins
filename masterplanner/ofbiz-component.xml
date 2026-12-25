@@ -83,6 +83,7 @@ under the License.
     <test-suite loader="main" location="testdef/mrptimefencetests.xml"/>
     <test-suite loader="main" location="testdef/mrpscenariotests.xml"/>
     <test-suite loader="main" location="testdef/mrpaltresourcetests.xml"/>
+    <test-suite loader="main" location="testdef/mrpunconstrainedrulestests.xml"/>
     <test-suite loader="main" location="testdef/masterplannersecuritytests.xml"/>
 
     <!-- No position: every free position next to Manufacturing is taken by a stock application. -->
