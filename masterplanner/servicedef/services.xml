@@ -50,6 +50,9 @@ under the License.
         <!-- Finite-capacity planning: MRP_CONSTRAINED or MRP_UNCONSTRAINED.
              When omitted, resolved from Facility.defaultMrpModeEnumId (null defaults to MRP_UNCONSTRAINED = current behavior). -->
         <attribute name="mrpMode" type="String" mode="IN" optional="true"/>
+        <!-- Y plans an Unconstrained run through the planning rules, as a Constrained run, with capacity off: every task on
+             its primary resource, with unlimited capacity. Refused with the Constrained mode. -->
+        <attribute name="applyRules" type="String" mode="IN" optional="true"/>
         <!-- Planning horizon in days; bounds the finite scheduler and its termination guards. Defaults to 180 when omitted. -->
         <attribute name="planningHorizonDays" type="Integer" mode="IN" optional="true"/>
         <!-- The planning rule picked for this run; any rule may be picked for any facility. When omitted the
@@ -140,6 +143,9 @@ under the License.
              it replaces only the earlier simulation of its Facility, mode and rule, never the proposed plan, and
              nothing plans from it. For a facility group it applies to every member. -->
         <attribute name="isSimulation" type="String" mode="IN" optional="true"/>
+        <!-- Y for an Unconstrained run with planning rules: every task on its primary resource with unlimited capacity,
+             the three capacity settings unread, and the run recorded as MRP_UNCONSTRAINED. Set by executeMrp only. -->
+        <attribute name="capacityOff" type="String" mode="IN" optional="true"/>
         <attribute name="mrpName" type="String" mode="IN" optional="true"/>
         <attribute name="defaultYearsOffset" type="Integer" mode="IN" optional="true"/>
         <attribute name="msgResult" type="List" mode="OUT" optional="true"/>
@@ -163,6 +169,9 @@ under the License.
         <attribute name="facilityGroupId" type="String" mode="IN" optional="false"/>
         <!-- Empty: each member plans in its own default mode. Given: every member plans in this mode. -->
         <attribute name="mrpMode" type="String" mode="IN" optional="true"/>
+        <!-- Y plans every member whose mode resolves Unconstrained through the planning rules with capacity off; a member
+             planned Constrained is not affected. Refused with the Constrained mode. -->
+        <attribute name="applyRules" type="String" mode="IN" optional="true"/>
         <!-- The rule every member plans under unless one is picked for it in memberRuleIds; refused when mrpMode is
              given and reads no rule. -->
         <attribute name="groupMrpRuleId" type="String" mode="IN" optional="true"/>
@@ -259,8 +268,9 @@ under the License.
         <auto-attributes include="pk" mode="INOUT" optional="false"/>
         <auto-attributes include="nonpk" mode="IN" optional="true"/>
     </service>
-    <service name="updateMrpRule" default-entity-name="MrpRule" engine="entity-auto" invoke="update" auth="true">
-        <description>Update an MRP planning rule</description>
+    <service name="updateMrpRule" default-entity-name="MrpRule" engine="java" auth="true"
+            location="org.apache.ofbiz.masterplanner.MrpRuleServices" invoke="updateMrpRule">
+        <description>Update an MRP planning rule; the engine default (MRP_ENGINE_DEFAULT) cannot be changed</description>
         <auto-attributes include="pk" mode="IN" optional="false"/>
         <auto-attributes include="nonpk" mode="IN" optional="true"/>
     </service>

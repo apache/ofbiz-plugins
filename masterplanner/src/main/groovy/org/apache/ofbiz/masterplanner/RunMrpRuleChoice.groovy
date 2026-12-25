@@ -27,11 +27,16 @@ mrpMode = facilityId ? MrpServices.resolveMode(delegator, facilityId, parameters
 // the pair too, for callers that never see this screen.
 context.facilityChosen = facilityId as boolean
 context.groupChosen = parameters.facilityGroupId as boolean
+// Apply planning rules is offered only for an Unconstrained run - the mode picked, else the facility's default - as a
+// Constrained run applies them anyway. Ticking it redraws the form: the rule appears and the years offset goes.
+context.applyRulesOffered = mrpMode != MrpServices.MODE_CONSTRAINED
+applyRules = context.applyRulesOffered && parameters.applyRules == 'Y'
+context.applyRulesChecked = applyRules
 // Default Years Offset is offered only where the engine reads it.
-context.showYearsOffset = MrpServices.readsYearsOffset(mrpMode)
+context.showYearsOffset = MrpServices.readsYearsOffset(mrpMode, applyRules)
 // Rules are read only by a mode that takes them, so only there is a rule offered. The facility's default rule is
 // preselected; the facility field clears the pick when it changes, so a new facility starts from its own default.
-ruleOffered = facilityId && MrpRuleInForce.modeTakesRules(mrpMode)
+ruleOffered = facilityId && MrpRuleInForce.modeTakesRules(mrpMode, applyRules)
 if (ruleOffered) {
     defaultRuleId = MrpRuleInForce.defaultRuleOf(delegator, facilityId)
     context.facilityHasNoDefaultRule = !defaultRuleId

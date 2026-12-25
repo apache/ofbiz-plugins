@@ -56,6 +56,13 @@ under the License.
                 </entity-options>
             </drop-down>
         </field>
+        <!-- Only for an Unconstrained run: plan it through the planning rules, with capacity off. Ticking it redraws
+             the form, which then offers the rule and drops the years offset. -->
+        <field name="applyRules" title="${uiLabelMap.ManufacturingMrpApplyRules}" use-when="applyRulesOffered"
+                tooltip="${uiLabelMap.ManufacturingMrpApplyRulesTooltip}" event="onclick"
+                action="javascript:(document.RunMrp.action = 'RunMrp'),(document.RunMrp.submit())">
+            <check><option key="Y" description=" "/></check>
+        </field>
         <!-- Shown only where the mode reads planning rules. Any rule may be picked; RunMrpRuleChoice.groovy
              preselects the facility's default rule, and left empty the run uses that default too. -->
         <field name="mrpRuleId" title="${uiLabelMap.ManufacturingMrpRule}" use-when="ruleOffered"
@@ -68,8 +75,14 @@ under the License.
         </field>
         <!-- A facility without a default plans under no rule unless one is picked, which the planner is told before
              running. also-hidden="false" so the warning's text is not submitted. -->
-        <field name="noDefaultRule" title=" " use-when="ruleOffered &amp;&amp; facilityHasNoDefaultRule">
+        <field name="noDefaultRule" title=" "
+                use-when="ruleOffered &amp;&amp; facilityHasNoDefaultRule &amp;&amp; !applyRulesChecked">
             <display description="${uiLabelMap.ManufacturingMrpRuleNoDefaultWarning}" also-hidden="false"/>
+        </field>
+        <!-- With Apply planning rules, a facility without a default plans under the engine default. -->
+        <field name="noDefaultRuleEngineDefault" title=" "
+                use-when="ruleOffered &amp;&amp; facilityHasNoDefaultRule &amp;&amp; applyRulesChecked">
+            <display description="${uiLabelMap.ManufacturingMrpRuleNoDefaultEngineDefaultWarning}" also-hidden="false"/>
         </field>
         <!-- A simulation (Scenario Planning): its requirements are Simulated, next to the proposed plan, until they
              are approved or rejected. For a Facility Group it applies to every member. -->

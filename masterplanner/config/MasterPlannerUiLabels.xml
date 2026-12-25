@@ -265,6 +265,9 @@
     <property key="ManufacturingMrpRuleNew">
         <value xml:lang="en">New Planning Rule</value>
     </property>
+    <property key="ManufacturingMrpRuleEngineDefaultLocked">
+        <value xml:lang="en">The engine default cannot be changed. Copy it to plan differently.</value>
+    </property>
     <property key="ManufacturingMrpRuleNotFound">
         <value xml:lang="en">There is no planning rule ${mrpRuleId}.</value>
     </property>
@@ -349,8 +352,14 @@
     <property key="ManufacturingMrpRuleFromGroupDefault">
         <value xml:lang="en">${facilityId}: planned under planning rule ${mrpRuleId}, the default rule of facility group ${facilityGroupId}, as the facility has none of its own.</value>
     </property>
+    <property key="ManufacturingMrpRuleFromEngineDefault">
+        <value xml:lang="en">${facilityId}: planned under the engine default (MRP_ENGINE_DEFAULT), as no rule was picked and no default rule is set: demand in the engine's own order, dated demand first, and no transfer proposed.</value>
+    </property>
     <property key="ManufacturingMrpRuleFromNone">
         <value xml:lang="en">${facilityId}: planned under no planning rule, as none was picked and no default rule is set: demand in the engine's own order, dated demand first, idle capacity fully used, and no transfer proposed.</value>
+    </property>
+    <property key="ManufacturingMrpRuleNoDefaultEngineDefaultWarning">
+        <value xml:lang="en">This facility has no default planning rule. Unless you pick one, it plans under the engine default (MRP_ENGINE_DEFAULT): demand in the engine's own order, dated demand first, and no transfer proposed.</value>
     </property>
     <property key="ManufacturingMrpRuleNoDefaultWarning">
         <value xml:lang="en">This facility has no default planning rule. Unless you pick one, it plans under none: demand in the engine's own order, dated demand first, idle capacity fully used, and no transfer proposed.</value>
@@ -360,6 +369,18 @@
     </property>
     <property key="ManufacturingMrpRunHeaderNotRecorded">
         <value xml:lang="en">The run for facility ${facilityId} could not record its run header, so its plan cannot be kept: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpApplyRules">
+        <value xml:lang="en">Apply planning rules</value>
+    </property>
+    <property key="ManufacturingMrpApplyRulesTooltip">
+        <value xml:lang="en">Plan this Unconstrained run under the facility's planning rule, exactly as a Constrained run, with every operation on its primary resource and unlimited capacity. Compared with the Constrained plan, it shows what capacity costs.</value>
+    </property>
+    <property key="ManufacturingMrpApplyRulesOnlyUnconstrained">
+        <value xml:lang="en">Apply planning rules is for an Unconstrained run only; mode ${mrpModeEnumId} was asked for. A Constrained run always applies the planning rules.</value>
+    </property>
+    <property key="ManufacturingMrpUnconstrainedCapacitySettingsNotRead">
+        <value xml:lang="en">${facilityId}: rule ${mrpRuleId} sets ${settings}, which an Unconstrained run does not read: it keeps every task on its primary resource, with unlimited capacity.</value>
     </property>
     <property key="ManufacturingMrpRuleModeTakesNoRules">
         <value xml:lang="en">Mode ${mrpModeEnumId} does not use planning rules, so no rule can be picked for it.</value>

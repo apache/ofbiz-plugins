@@ -182,7 +182,7 @@ public final class MrpDraftPlan {
      * of record, in one transaction.
      *
      * <p>First each member's previous plan is removed, exactly as a run used to clear it before planning - the
-     * Constrained members one by one in the run's order, then the Unconstrained ones together - leaving this run's
+     * members the Constrained engine planned one by one, by their own keys, then the classic ones together - leaving this run's
      * events and headers out. Then the drafts become proposed, and every member's header replaces the previous one
      * and is stamped finished. Plain statements throughout, as one service call per requirement would make the
      * publication as slow as the run that wrote them.</p>
@@ -217,7 +217,9 @@ public final class MrpDraftPlan {
             // group's or its default (Scenario Planning).
             Map<String, MrpPlanKey> constrained = new HashMap<>();
             for (GenericValue header : headers) {
-                if (MrpServices.MODE_CONSTRAINED.equals(header.getString("mrpModeEnumId"))) {
+                // Every member the Constrained engine planned, an Unconstrained one with planning rules included,
+                // replaces the plan of its own key; only the classic members are cleared together below.
+                if (!MrpPlanKey.of(header).isClassic()) {
                     constrained.put(header.getString("facilityId"), MrpPlanKey.of(header));
                 }
             }

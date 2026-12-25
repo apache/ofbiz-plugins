@@ -79,55 +79,76 @@ under the License.
             <widgets>
                 <decorator-screen name="CommonMrpDecorator" location="${parameters.mainDecoratorLocation}">
                     <decorator-section name="body">
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRule}">
-                            <include-form name="EditMrpRule" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
+                        <section>
+                            <!-- The engine default is read-only: its settings list (empty), history and Copy stay. -->
+                            <condition>
+                                <if-compare field="mrpRuleId" operator="not-equals" value="MRP_ENGINE_DEFAULT"/>
+                            </condition>
+                            <widgets>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRule}">
+                                    <include-form name="EditMrpRule" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                            <fail-widgets>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRule}: ${mrpRule.ruleName} [${mrpRuleId}]">
+                                    <label text="${mrpRule.description}"/>
+                                    <label style="h3" text="${uiLabelMap.ManufacturingMrpRuleEngineDefaultLocked}"/>
+                                </screenlet>
+                            </fail-widgets>
+                        </section>
                         <screenlet title="${uiLabelMap.ManufacturingMrpRuleSettings}">
                             <label text="${uiLabelMap.ManufacturingMrpRuleSettingsDatedHelp}"/>
                             <include-grid name="ListMrpRuleSettings" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleLadderAdd}">
-                            <include-form name="AddMrpRuleLadderEntry" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleDatedDemand}">
-                            <include-form name="SetMrpRuleDatedDemandFirst" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleIdleCapacity}">
-                            <include-form name="SetMrpRuleIdleCapacity" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleGenerateTransfers}">
-                            <include-form name="SetMrpRuleGenerateTransfers" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleTransferResidual}">
-                            <include-form name="SetMrpRuleTransferResidual" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleTransferKeepsMinimum}">
-                            <include-form name="SetMrpRuleTransferKeepsMinimum" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleAllowSubstitutes}">
-                            <include-form name="SetMrpRuleAllowSubstitutes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleSubstituteKeepsMinimum}">
-                            <include-form name="SetMrpRuleSubstituteKeepsMinimum" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleSubstituteWholeOnly}">
-                            <include-form name="SetMrpRuleSubstituteWholeOnly" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleDemandAggregation}">
-                            <include-form name="SetMrpRuleDemandAggregation" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleRequirementAggregation}">
-                            <include-form name="SetMrpRuleRequirementAggregation" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleHonorPlanFence}">
-                            <include-form name="SetMrpRuleHonorPlanFence" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleUseAltRes}">
-                            <include-form name="SetMrpRuleUseAltRes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
-                        <screenlet title="${uiLabelMap.ManufacturingMrpRuleSplitAltRes}">
-                            <include-form name="SetMrpRuleSplitAltRes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
-                        </screenlet>
+                        <section>
+                            <condition>
+                                <if-compare field="mrpRuleId" operator="not-equals" value="MRP_ENGINE_DEFAULT"/>
+                            </condition>
+                            <widgets>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleLadderAdd}">
+                                    <include-form name="AddMrpRuleLadderEntry" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleDatedDemand}">
+                                    <include-form name="SetMrpRuleDatedDemandFirst" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleIdleCapacity}">
+                                    <include-form name="SetMrpRuleIdleCapacity" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleGenerateTransfers}">
+                                    <include-form name="SetMrpRuleGenerateTransfers" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleTransferResidual}">
+                                    <include-form name="SetMrpRuleTransferResidual" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleTransferKeepsMinimum}">
+                                    <include-form name="SetMrpRuleTransferKeepsMinimum" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleAllowSubstitutes}">
+                                    <include-form name="SetMrpRuleAllowSubstitutes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleSubstituteKeepsMinimum}">
+                                    <include-form name="SetMrpRuleSubstituteKeepsMinimum" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleSubstituteWholeOnly}">
+                                    <include-form name="SetMrpRuleSubstituteWholeOnly" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleDemandAggregation}">
+                                    <include-form name="SetMrpRuleDemandAggregation" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleRequirementAggregation}">
+                                    <include-form name="SetMrpRuleRequirementAggregation" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleHonorPlanFence}">
+                                    <include-form name="SetMrpRuleHonorPlanFence" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleUseAltRes}">
+                                    <include-form name="SetMrpRuleUseAltRes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                                <screenlet title="${uiLabelMap.ManufacturingMrpRuleSplitAltRes}">
+                                    <include-form name="SetMrpRuleSplitAltRes" location="component://masterplanner/widget/MrpRuleForms.xml"/>
+                                </screenlet>
+                            </widgets>
+                        </section>
                         <screenlet name="MrpRuleSettingHistory" title="${uiLabelMap.ManufacturingMrpRuleSettingHistory}" collapsible="true" initially-collapsed="true">
                             <include-grid name="ListMrpRuleSettingHistory" location="component://masterplanner/widget/MrpRuleForms.xml"/>
                         </screenlet>

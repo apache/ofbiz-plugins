@@ -74,6 +74,42 @@ public final class MrpRuleServices {
     }
 
     /**
+     * The refusal of any change to the engine default, or null for any other rule. A plan recorded under the engine
+     * default must always mean the engine's own order, so the rule is never changed; a planner copies it instead.
+     */
+    private static Map<String, Object> refuseEngineDefault(String mrpRuleId, Locale locale) {
+        if (!MrpRuleInForce.isEngineDefault(mrpRuleId)) {
+            return null;
+        }
+        return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleEngineDefaultLocked",
+                locale));
+    }
+
+    /** Change a rule's name or description, refused for the engine default. */
+    public static Map<String, Object> updateMrpRule(DispatchContext ctx, Map<String, ? extends Object> context) {
+        Delegator delegator = ctx.getDelegator();
+        Locale locale = (Locale) context.get("locale");
+        String mrpRuleId = (String) context.get("mrpRuleId");
+        Map<String, Object> refused = refuseEngineDefault(mrpRuleId, locale);
+        if (refused != null) {
+            return refused;
+        }
+        try {
+            GenericValue rule = EntityQuery.use(delegator).from("MrpRule").where("mrpRuleId", mrpRuleId).queryOne();
+            if (rule == null) {
+                return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpRuleNotFound",
+                        UtilMisc.toMap("mrpRuleId", mrpRuleId), locale));
+            }
+            rule.setNonPKFields(context);
+            rule.store();
+        } catch (GenericEntityException e) {
+            Debug.logError(e, "Could not update planning rule " + mrpRuleId, MODULE);
+            return ServiceUtil.returnError(e.getMessage());
+        }
+        return ServiceUtil.returnSuccess();
+    }
+
+    /**
      * Add one setting to a rule, from a moment, refusing a value the engine would not honour.
      *
      * <p>A rule holds at most one row in force per non-ladder setting, so setting one again ends the value in
@@ -87,6 +123,10 @@ public final class MrpRuleServices {
         Delegator delegator = ctx.getDelegator();
         Locale locale = (Locale) context.get("locale");
         String mrpRuleId = (String) context.get("mrpRuleId");
+        Map<String, Object> refused = refuseEngineDefault(mrpRuleId, locale);
+        if (refused != null) {
+            return refused;
+        }
         String settingEnumId = (String) context.get("settingEnumId");
         String settingValue = (String) context.get("settingValue");
         // Empty means the setting's own default, so it is stored as no qualifier at all.
@@ -148,6 +188,10 @@ public final class MrpRuleServices {
         Locale locale = (Locale) context.get("locale");
         String mrpRuleId = (String) context.get("mrpRuleId");
         String seqId = (String) context.get("mrpRuleSettingSeqId");
+        Map<String, Object> refused = refuseEngineDefault(mrpRuleId, locale);
+        if (refused != null) {
+            return refused;
+        }
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp effectiveFrom = effectiveFrom(context, now);
         if (effectiveFrom.before(now)) {
@@ -226,6 +270,10 @@ public final class MrpRuleServices {
         Locale locale = (Locale) context.get("locale");
         String mrpRuleId = (String) context.get("mrpRuleId");
         String seqId = (String) context.get("mrpRuleSettingSeqId");
+        Map<String, Object> refused = refuseEngineDefault(mrpRuleId, locale);
+        if (refused != null) {
+            return refused;
+        }
         Timestamp now = UtilDateTime.nowTimestamp();
         Timestamp effectiveFrom = effectiveFrom(context, now);
         if (effectiveFrom.before(now)) {
@@ -260,6 +308,10 @@ public final class MrpRuleServices {
         Locale locale = (Locale) context.get("locale");
         String mrpRuleId = (String) context.get("mrpRuleId");
         String seqId = (String) context.get("mrpRuleSettingSeqId");
+        Map<String, Object> refused = refuseEngineDefault(mrpRuleId, locale);
+        if (refused != null) {
+            return refused;
+        }
         try {
             GenericValue setting = EntityQuery.use(delegator).from("MrpRuleSetting")
                     .where("mrpRuleId", mrpRuleId, "mrpRuleSettingSeqId", seqId).queryOne();

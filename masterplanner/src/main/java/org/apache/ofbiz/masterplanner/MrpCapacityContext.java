@@ -93,6 +93,26 @@ public final class MrpCapacityContext {
     }
 
     /**
+     * Capacity switched off, for an Unconstrained run with planning rules: every task runs on its primary resource,
+     * which runs any number of tasks at once, each in the working hours of the resource's calendar. Nothing is
+     * booked, so nothing queues, and the plan differs from a Constrained one by exactly what capacity costs.
+     */
+    private boolean capacityOff;
+
+    /**
+     * Switch capacity off for the rest of the run. Called after the production runs already on the floor are seeded:
+     * they stay supply at the dates the seeding gave them, and nothing planned afterwards reads what they hold.
+     */
+    public void switchCapacityOff() {
+        capacityOff = true;
+    }
+
+    /** Whether capacity is switched off for this run ({@link #switchCapacityOff}). */
+    public boolean isCapacityOff() {
+        return capacityOff;
+    }
+
+    /**
      * Package-private so the calendar arithmetic, which every date this class reports comes out of, can be
      * unit-tested against a hand-built ledger; {@link #createAndSeed} cannot be reached without a database.
      */
@@ -453,12 +473,12 @@ public final class MrpCapacityContext {
                 } else {
                     // No machine, so no capacity: the step books nothing, and any number of them run at once. One
                     // with a time still takes it, walked back through the default calendar as the classic engine
-                    // walks it, so the step before it finishes that much earlier and a part it consumes is needed
-                    // when it starts. With no time it starts at the moment it must be done by.
+                    // walks it - with capacity off, every step, through its own resource's calendar - so the step
+                    // before it finishes that much earlier and a part it consumes is needed when it starts. With no
+                    // time it starts at the moment it must be done by.
                     long time = timeWithoutCapacity(t);
                     if (time > 0L) {
-                        Timestamp taskStart = workStartBack(this::noMachineDay, limit, time, "the default calendar",
-                                t.workEffortId);
+                        Timestamp taskStart = workStartBack(dayOf(t), limit, time, calendarLabel(t), t.workEffortId);
                         if (taskStart.getTime() < notBefore) {
                             feasible = false; // it would have to start before now, or before its parts are there
                             break;
@@ -471,8 +491,8 @@ public final class MrpCapacityContext {
                 }
             }
             if (feasible) {
-                return withResources(rendered(starts, tasks, allocationsOf(placed), earliestStartDate, false, false,
-                        untrackedStart, untrackedEnd), heldAlongside, placements);
+                return withResources(tasks, rendered(starts, tasks, allocationsOf(placed), earliestStartDate, false,
+                        false, untrackedStart, untrackedEnd), heldAlongside, placements);
             }
         }
 
@@ -490,7 +510,7 @@ public final class MrpCapacityContext {
         // material peg of its own, since one that is waiting cannot start before its own parts arrive.
         // Nor for an order with a choice of resources: the window was held on one machine, and an order that could
         // run elsewhere is placed option by option below instead.
-        if (earliestStartDate == null && tasks.stream().noneMatch(TaskLoad::hasAlternatives)) {
+        if (!capacityOff && earliestStartDate == null && tasks.stream().noneMatch(TaskLoad::hasAlternatives)) {
             OrderSchedule filled = fillIdleWindow(tasks, starts, requiredByDate);
             if (filled != null) {
                 TaskLoad only = firstTracked(tasks);
@@ -498,7 +518,7 @@ public final class MrpCapacityContext {
                     placements.put(only.workEffortId, new Placement(null, List.of(), filled.getAllocations(),
                             List.of(), List.of()));
                 }
-                return withResources(filled, List.of(), placements);
+                return withResources(tasks, filled, List.of(), placements);
             }
             starts.clear();
         }
@@ -567,7 +587,12 @@ public final class MrpCapacityContext {
                     // Begun once the work before it is done, and walked forward through the default calendar.
                     Timestamp from = later(later(dayStart(startOff), endOfBookedWork(allocations)),
                             earliestStartDate);
-                    long[] window = workWindowForward(this::noMachineDay, from, time);
+                    if (capacityOff) {
+                        // Every step is timed here with capacity off, so each waits for the one before it to end,
+                        // and none starts before the run does.
+                        from = later(later(from, untrackedEnd), new Timestamp(runStartMillis));
+                    }
+                    long[] window = workWindowForward(dayOf(t), from, time);
                     untrackedStart = earlier(untrackedStart, new Timestamp(window[0]));
                     untrackedEnd = later(untrackedEnd, new Timestamp(window[1]));
                     starts.put(t.workEffortId, new Timestamp(window[0]));
@@ -588,7 +613,7 @@ public final class MrpCapacityContext {
             ledger.releaseAll(idleAheadOfPeg);
             idleAheadOfPeg.clear();
         }
-        return withResources(rendered(starts, tasks, allocations, earliestStartDate, true, horizonExceeded,
+        return withResources(tasks, rendered(starts, tasks, allocations, earliestStartDate, true, horizonExceeded,
                 untrackedStart, untrackedEnd), heldAlongside, placements);
     }
 
@@ -1096,7 +1121,7 @@ public final class MrpCapacityContext {
      * An order's schedule with what it holds beside its machines and every resource each step was booked on: the
      * machines it ran on, by the key actually booked, then each resource held beside them for the same window.
      */
-    private OrderSchedule withResources(OrderSchedule schedule, List<Allocation> held,
+    private OrderSchedule withResources(List<TaskLoad> tasks, OrderSchedule schedule, List<Allocation> held,
             Map<String, Placement> placements) {
         schedule.heldAlongside = new ArrayList<>(held);
         Map<String, List<MrpTaskResources.Booking>> bookings = new LinkedHashMap<>();
@@ -1107,8 +1132,27 @@ public final class MrpCapacityContext {
             }
             bookings.put(workEffortId, merged(rows));
         });
-        schedule.resourceBookings = bookings;
+        schedule.resourceBookings = capacityOff ? primaryBookings(tasks, schedule.getTaskStartDates()) : bookings;
         return schedule;
+    }
+
+    /**
+     * With capacity off, each step on its primary resource, from its start for its own time through that resource's
+     * calendar, so the requirement records the load each primary carries - the input a capacity decision needs.
+     */
+    private Map<String, List<MrpTaskResources.Booking>> primaryBookings(List<TaskLoad> tasks,
+            Map<String, Timestamp> starts) {
+        Map<String, List<MrpTaskResources.Booking>> bookings = new LinkedHashMap<>();
+        for (TaskLoad t : tasks) {
+            Timestamp start = starts.get(t.workEffortId);
+            if (t.fixedAssetId == null || t.totalTimeMillis <= 0L || start == null) {
+                continue;
+            }
+            long[] window = workWindowForward(dayOf(t), start, t.totalTimeMillis);
+            bookings.put(t.workEffortId, List.of(new MrpTaskResources.Booking(primaryOf(t), null, start,
+                    new Timestamp(window[1]), t.totalTimeMillis)));
+        }
+        return bookings;
     }
 
     /** What one placement booked: its machines, then each resource held beside them for the same window. */
@@ -1604,7 +1648,7 @@ public final class MrpCapacityContext {
             Timestamp taskStart;
             long time = timeWithoutCapacity(t);
             if (time > 0L) {
-                long[] window = workWindowForward(this::noMachineDay, readyFrom, time);
+                long[] window = workWindowForward(dayOf(t), readyFrom, time);
                 taskStart = new Timestamp(window[0]);
                 cursor = new Timestamp(window[1]);
             } else {
@@ -1617,8 +1661,12 @@ public final class MrpCapacityContext {
             }
         }
         boolean beyondHorizon = cursor != null && cursor.after(getHorizonEndDate());
-        return new OrderSchedule(starts, firstNonNull(orderStart, from), true, beyondHorizon,
+        OrderSchedule unbooked = new OrderSchedule(starts, firstNonNull(orderStart, from), true, beyondHorizon,
                 new ArrayList<>(), cursor);
+        if (capacityOff) {
+            unbooked.resourceBookings = primaryBookings(tasks, starts);
+        }
+        return unbooked;
     }
 
     /**
@@ -1684,7 +1732,7 @@ public final class MrpCapacityContext {
                 end = workStartBack(day -> projectedDay(idealAsset, day), end, t.totalTimeMillis,
                         "asset [" + idealAsset + "]", t.workEffortId);
             } else if (timeWithoutCapacity(t) > 0L) {
-                end = workStartBack(this::noMachineDay, end, t.totalTimeMillis, "the default calendar",
+                end = workStartBack(dayOf(t), end, t.totalTimeMillis, calendarLabel(t),
                         t.workEffortId);
             }
             starts.put(t.workEffortId, end); // the previous task must finish before this one begins
@@ -1794,13 +1842,48 @@ public final class MrpCapacityContext {
 
     /**
      * How long a step takes without booking any capacity: its estimate when it names no machine the ledger tracks,
-     * timed through the default calendar; nothing when it carries no time or there is no calendar to time it by.
+     * or when capacity is off, timed through the calendar {@link #dayOf} gives it; nothing when it carries no time or,
+     * for a step naming no machine, there is no default calendar to time it by.
      */
     private long timeWithoutCapacity(TaskLoad t) {
-        if (isTracked(t) || t.totalTimeMillis <= 0L || noMachineDay(runStartDayMillis) == null) {
+        if (isTracked(t) || t.totalTimeMillis <= 0L) {
             return 0L;
         }
-        return t.totalTimeMillis;
+        if (capacityOff && t.fixedAssetId != null) {
+            return t.totalTimeMillis;
+        }
+        return noMachineDay(runStartDayMillis) == null ? 0L : t.totalTimeMillis;
+    }
+
+    /**
+     * The calendar a step taking no capacity is timed through: with capacity off, its primary resource's own day -
+     * the ledger's inside the horizon, which carries exception days and overtime, the resource's calendar beyond it -
+     * and otherwise, for a step naming no machine, the default calendar.
+     */
+    private LongFunction<long[]> dayOf(TaskLoad t) {
+        if (capacityOff && t.fixedAssetId != null) {
+            String machine = primaryOf(t);
+            return day -> machineDay(machine, day);
+        }
+        return this::noMachineDay;
+    }
+
+    /** What {@link #dayOf} times a step against, for the warning when it offers no working time. */
+    private String calendarLabel(TaskLoad t) {
+        return capacityOff && t.fixedAssetId != null ? "asset [" + primaryOf(t) + "]" : "the default calendar";
+    }
+
+    /** The resource a step runs on with capacity off: the one it names, or the first member of the group it names. */
+    private String primaryOf(TaskLoad t) {
+        ensureAsset(t.fixedAssetId);
+        return ledger.membersOf(t.fixedAssetId).get(0);
+    }
+
+    /** A resource's working day: {shift opening, working millis, machines at once}, or null when it does not work. */
+    private long[] machineDay(String fixedAssetId, long dayStartMillis) {
+        long gross = grossOn(fixedAssetId, dayStartMillis);
+        return gross <= 0L ? null : new long[] {shiftStartOn(fixedAssetId, dayStartMillis), gross,
+            machinesOn(fixedAssetId, dayStartMillis)};
     }
 
     private static Timestamp earlier(Timestamp a, Timestamp b) {
@@ -1831,7 +1914,9 @@ public final class MrpCapacityContext {
      * competes for capacity.
      */
     private boolean isTracked(TaskLoad t) {
-        if (t.fixedAssetId == null || t.totalTimeMillis <= 0L) {
+        // With capacity off no task competes for capacity: each takes its own time through its resource's calendar
+        // (timeWithoutCapacity).
+        if (capacityOff || t.fixedAssetId == null || t.totalTimeMillis <= 0L) {
             return false;
         }
         ensureAsset(t.fixedAssetId); // the hook, not the builder: see ensureAsset

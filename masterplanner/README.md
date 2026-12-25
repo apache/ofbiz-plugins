@@ -117,6 +117,13 @@ The finite-capacity integration suite loads the plant itself.
   yield only: the quantity per unit on a BoM line stays what one unit consumes, and the scrap factor the component's
   own loss. A planner who has raised either to cover the product's losses should take that out before entering a
   yield, or the loss is counted twice.
+- **Unconstrained with planning rules** (OFBIZ-13989): ticking Apply planning rules on Run MRP for an Unconstrained run plans it
+  under the facility's planning rule exactly as a Constrained run, except for capacity: every operation runs on its
+  primary resource, which runs any number of operations at once, each in its calendar's working hours. The settings
+  for alternate resources, splitting and idle capacity are not read. Set against the Constrained plan of the same
+  rule, it shows what capacity costs. A facility with no rule is planned under the seeded rule Engine default
+  (`MRP_ENGINE_DEFAULT`), which plans as the engine does under no rule and cannot be changed; copy it to plan
+  differently. Unticked, the Unconstrained run is the classic one, and the two plans are kept side by side.
 
 ## Tests
 

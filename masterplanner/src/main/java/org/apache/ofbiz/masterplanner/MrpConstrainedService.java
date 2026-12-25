@@ -111,6 +111,10 @@ public final class MrpConstrainedService {
         String mrpBatchId = (String) context.get("mrpBatchId");
         // A simulation (Scenario Planning): its requirements are simulated and replace only an earlier simulation.
         boolean simulation = "Y".equals(context.get("isSimulation"));
+        // An Unconstrained run with planning rules: planned here with capacity off, and recorded in its own mode, on
+        // its header and on everything it writes, so its plan is the Unconstrained plan of its rule.
+        boolean capacityOff = "Y".equals(context.get("capacityOff"));
+        String runMode = capacityOff ? MrpServices.MODE_UNCONSTRAINED : MrpServices.MODE_CONSTRAINED;
         List<Object> msgResult = new LinkedList<>();
         // The gaps found on approved transfer requirements, which a member of a group run leaves to the run to write.
         List<Map<String, Object>> approvedTransferGaps = new LinkedList<>();
@@ -137,7 +141,7 @@ public final class MrpConstrainedService {
         // and the run header - so the three cannot disagree about which rule a plan was made under.
         MrpRuleInForce.SettledRule rule;
         try {
-            rule = MrpRuleInForce.settle(delegator, MrpServices.MODE_CONSTRAINED, facilityId, runFacilityGroupId,
+            rule = MrpRuleInForce.settle(delegator, runMode, capacityOff, facilityId, runFacilityGroupId,
                     (String) context.get("mrpRuleId"), (String) context.get("groupMrpRuleId"));
         } catch (GenericEntityException e) {
             Debug.logError(e, "executeConstrainedMrp: could not read the planning rules for " + facilityId, MODULE);
@@ -161,6 +165,21 @@ public final class MrpConstrainedService {
         msgResult.add(UtilProperties.getMessage(RESOURCE, rule.getSource().getMessageKey(),
                 UtilMisc.toMap("facilityId", facilityId, "mrpRuleId", activeRuleId,
                         "facilityGroupId", runFacilityGroupId), locale));
+        if (capacityOff) {
+            // A rule may set what an Unconstrained run does not read; said, so a planner does not believe it applied.
+            try {
+                List<String> unread = MrpRuleInForce.settingsSetButNotRead(delegator, activeRuleId,
+                        MrpRuleInForce.settingsReadIn(runMode, true), now);
+                if (!unread.isEmpty()) {
+                    msgResult.add(UtilProperties.getMessage(RESOURCE,
+                            "ManufacturingMrpUnconstrainedCapacitySettingsNotRead", UtilMisc.toMap("facilityId",
+                                    facilityId, "mrpRuleId", activeRuleId, "settings", String.join(", ", unread)),
+                            locale));
+                }
+            } catch (GenericEntityException e) {
+                Debug.logWarning(e, "executeConstrainedMrp: could not read the settings of " + activeRuleId, MODULE);
+            }
+        }
 
         // A condition that must stop the run rather than let it write a wrong plan (a facility with two levels, two
         // facilities' events on one key) surfaces as a MrpRunFailure from anywhere below, and ends the run here
@@ -181,15 +200,15 @@ public final class MrpConstrainedService {
             // Nothing here reads it - the run reads approved requirements, its own events and this run's drafts.
             String mrpId = delegator.getNextSeqId("MrpEvent");
             if (UtilValidate.isEmpty(mrpBatchId)) {
-                Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, activeRuleId,
-                        simulation, locale);
+                Map<String, Object> cleared = reInitializeConstrainedPlan(delegator, facilityId, runMode,
+                        activeRuleId, simulation, locale);
                 if (ServiceUtil.isError(cleared)) {
                     return cleared;
                 }
                 msgResult.addAll(UtilGenerics.cast(cleared.get("msgResult")));
             }
             try {
-                MrpRunHeader.write(delegator, mrpId, MrpServices.MODE_CONSTRAINED, facilityId, rule,
+                MrpRunHeader.write(delegator, mrpId, runMode, facilityId, rule,
                         (String) context.get("mrpName"), horizonDays, (Integer) context.get("defaultYearsOffset"), now,
                         runFacilityGroupId, mrpBatchId, simulation);
             } catch (GenericEntityException e) {
@@ -236,7 +255,7 @@ public final class MrpConstrainedService {
                 material.register(productId, qoh);
                 // Record the starting balance the plan nets against, as classic MRP does.
                 if (qoh.compareTo(BigDecimal.ZERO) != 0) {
-                    recordMrpEvent(locale, delegator, mrpId, productId, now, "INITIAL_QOH", qoh, facilityId, null, false, msgResult);
+                    recordMrpEvent(locale, delegator, mrpId, runMode, productId, now, "INITIAL_QOH", qoh, facilityId, null, false, msgResult);
                 }
             }
 
@@ -257,23 +276,28 @@ public final class MrpConstrainedService {
             // 1b. Approved purchase orders: firm supply already bought, each dated when it can be on site. Netted
             // before anything else so the run never re-buys what is already ordered - and so the production runs
             // placed next can be floored on parts that are still with the supplier.
-            seedPurchaseOrderSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
+            seedPurchaseOrderSupply(locale, delegator, material, facilityId, now, mrpId, runMode, msgResult);
 
             // Approved purchase requirements: a buyer has committed to these, so they are supply too, as the classic
             // engine's PROD_REQ_RECP; otherwise the run would raise a second requisition for the same need.
-            seedProductRequirementSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
+            seedProductRequirementSupply(locale, delegator, material, facilityId, now, mrpId, runMode, msgResult);
             // Transfers already agreed or already moving, at whichever end this facility is (design 10).
-            seedTransferRequirementSupply(locale, delegator, material, facilityId, now, mrpId, msgResult);
-            seedInventoryTransfers(locale, delegator, material, network, facilityId, now, mrpId, msgResult);
+            seedTransferRequirementSupply(locale, delegator, material, facilityId, now, mrpId, runMode, msgResult);
+            seedInventoryTransfers(locale, delegator, material, network, facilityId, now, mrpId, runMode, msgResult);
 
             // 1c. Capacity, with the runs already on the floor laid into it: chained through their routings, held
             // back until their components can be there, and stacked behind each other. Their output is credited to
             // the material ledger at the moment each run really finishes.
             MrpCapacityContext capacity = MrpCapacityContext.createAndSeed(delegator, facilityId, now,
                     horizonDays, material);
-            capacity.setIdleWindowFillingAllowed(
-                    MrpRuleInForce.idleWindowFillingAllowed(delegator, activeRuleId, now));
-            recordProductionRunSupply(locale, delegator, capacity, facilityId, mrpId, msgResult);
+            capacity.setIdleWindowFillingAllowed(!capacityOff
+                    && MrpRuleInForce.idleWindowFillingAllowed(delegator, activeRuleId, now));
+            recordProductionRunSupply(locale, delegator, capacity, facilityId, mrpId, runMode, msgResult);
+            // An Unconstrained run with planning rules: from here on nothing is booked. The runs on the floor are
+            // supply at the dates just given them, and occupy nothing a new order reads.
+            if (capacityOff) {
+                capacity.switchCapacityOff();
+            }
 
             // The planner is built here rather than at step 3 because booking the approved production run requirements
             // below needs its routing resolution, and they must occupy their machines before any proposal is sized
@@ -282,10 +306,11 @@ public final class MrpConstrainedService {
                     capacity, now, facilityId);
             // Routing tasks run on their alternate resources only where this facility's rule says so; the
             // resources a task needs together with its machine are held either way.
-            boolean useAltRes = MrpRuleInForce.flagIsSet(delegator, activeRuleId, MrpRuleInForce.SETTING_USE_ALT_RES, false,
-                    now);
-            boolean splitAltRes = MrpRuleInForce.flagIsSet(delegator, activeRuleId, MrpRuleInForce.SETTING_SPLIT_ALT_RES,
-                    false, now);
+            // With capacity off every task keeps to its primary resource, so neither setting is read.
+            boolean useAltRes = !capacityOff && MrpRuleInForce.flagIsSet(delegator, activeRuleId,
+                    MrpRuleInForce.SETTING_USE_ALT_RES, false, now);
+            boolean splitAltRes = !capacityOff && MrpRuleInForce.flagIsSet(delegator, activeRuleId,
+                    MrpRuleInForce.SETTING_SPLIT_ALT_RES, false, now);
             planner.useAlternateResources(useAltRes, splitAltRes, now);
             // The purchase and transfer requirements the facility proposes, merged while it plans (OFBIZ-13832).
             MrpRequirementMerges merges = null;
@@ -327,13 +352,13 @@ public final class MrpConstrainedService {
 
             // 1d. Approved production run requirements, booked into capacity and netted as supply.
             List<GenericValue> approvedInternal = seedInternalRequirementSupply(locale, delegator, planner, material,
-                    facilityId, now, mrpId, msgResult);
+                    facilityId, now, mrpId, runMode, msgResult);
             timer.mark(PhaseTimer.SEED);
 
             // 2. Collect demands and sort them by priority class, then date.
             List<Demand> demands = new LinkedList<>();
             collectSalesOrderDemands(delegator, facilityId, demands, msgResult);
-            recordUnplacedSalesOrderLines(delegator, mrpId, facilityId, now, locale);
+            recordUnplacedSalesOrderLines(delegator, mrpId, runMode, facilityId, now, locale);
             int salesDemandCount = demands.size();
             collectProductionRunComponentDemands(capacity, demands);
             collectInternalRequirementComponentDemands(planner, approvedInternal, demands);
@@ -444,14 +469,14 @@ public final class MrpConstrainedService {
                 // The demand side of the plan, one event per member at its own date, signed negative like classic
                 // MRP's requirement events.
                 for (Demand member : members) {
-                    recordMrpEvent(locale, delegator, mrpId, member.getProductId(),
+                    recordMrpEvent(locale, delegator, mrpId, runMode, member.getProductId(),
                             MrpDemandBatches.plannedAt(member, now), member.getMrpEventTypeId(),
                             member.getQuantity().negate(), facilityId, member.getEventName(), false, msgResult);
                 }
                 // A demand for a product this facility does not stock stays on record but is not planned: nothing is made
                 // or bought for it here, so no bill of materials is exploded and no machine time is booked for it.
                 if (!stocked.contains(demand.getProductId())) {
-                    recordNotStocked(delegator, mrpId, demand.getProductId(), facilityId, now);
+                    recordNotStocked(delegator, mrpId, runMode, demand.getProductId(), facilityId, now);
                     continue;
                 }
                 if (demand.isConsumingOnly()) {
@@ -528,7 +553,7 @@ public final class MrpConstrainedService {
                     for (Demand member : members) {
                         substitution.release(substituteNeeds.get(member));
                     }
-                    recordSubstitutions(locale, delegator, mrpId, facilityId, planner.takeSubstitutionUses(),
+                    recordSubstitutions(locale, delegator, mrpId, runMode, facilityId, planner.takeSubstitutionUses(),
                             msgResult);
                 }
                 timer.mark(PhaseTimer.PLAN);
@@ -567,7 +592,7 @@ public final class MrpConstrainedService {
                     }
                 }
                 created += persist(locale, delegator, dispatcher, userLogin, facilityId, due, plan, members,
-                        ++planningSequenceNum, pegging, mrpId, activeRuleId, runFacilityGroupId, simulation, now,
+                        ++planningSequenceNum, pegging, mrpId, runMode, activeRuleId, runFacilityGroupId, simulation, now,
                         stocked, msgResult, timer);
                 // Each residual of a batch is re-dated for its own destination, from its own date and shortfall.
                 for (int i = 0; i < members.size(); i++) {
@@ -580,7 +605,7 @@ public final class MrpConstrainedService {
             }
             if (merges != null) {
                 created += writeMergedRequirements(locale, delegator, dispatcher, userLogin, facilityId, merges,
-                        pegging, mrpId, activeRuleId, runFacilityGroupId, simulation, msgResult, timer);
+                        pegging, mrpId, runMode, activeRuleId, runFacilityGroupId, simulation, msgResult, timer);
             }
             try {
                 writePegging(delegator, pegging);
@@ -689,8 +714,8 @@ public final class MrpConstrainedService {
      * @param mrpRuleId the rule the run plans under, or null for none
      * @param simulation whether the run is a simulation, which replaces only the key's simulated requirements
      */
-    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId, String mrpRuleId,
-            boolean simulation, Locale locale) {
+    static Map<String, Object> reInitializeConstrainedPlan(Delegator delegator, String facilityId,
+            String mrpModeEnumId, String mrpRuleId, boolean simulation, Locale locale) {
         try {
             MrpDraftPlan.removeUnfinishedPlans(delegator, UtilMisc.toList(facilityId), null);
         } catch (GenericEntityException e) {
@@ -700,7 +725,7 @@ public final class MrpConstrainedService {
                     UtilMisc.toMap("facilityId", facilityId, "errorString", e.getMessage()), locale));
         }
         return reInitializeConstrainedPlan(delegator,
-                new MrpPlanKey(facilityId, MrpServices.MODE_CONSTRAINED, mrpRuleId), simulation,
+                new MrpPlanKey(facilityId, mrpModeEnumId, mrpRuleId), simulation,
                 UtilMisc.toSet(facilityId), null, locale);
     }
 
@@ -753,7 +778,7 @@ public final class MrpConstrainedService {
             Set<String> replacedRuns = MrpRunHeader.replacedRuns(delegator, key, simulation, touchedRuns, keptMrpIds);
             EntityCondition ofFacility = EntityCondition.makeCondition(
                     EntityCondition.makeCondition("facilityId", facilityId),
-                    EntityCondition.makeCondition("mrpModeEnumId", MrpServices.MODE_CONSTRAINED));
+                    EntityCondition.makeCondition("mrpModeEnumId", key.mrpModeEnumId()));
             EntityCondition staying = replacedRuns.isEmpty() ? ofFacility : EntityCondition.makeCondition(ofFacility,
                     EntityOperator.AND, EntityCondition.makeCondition("mrpId", EntityOperator.NOT_IN, replacedRuns));
             delegator.removeByCondition("MrpEvent",
@@ -830,10 +855,10 @@ public final class MrpConstrainedService {
      * Write one mode-stamped {@code MrpEvent} of this run's plan. A failure is reported but does not abort the
      * run: the events are the plan's readable projection, while the {@code Requirement}s are its output.
      */
-    private static void recordMrpEvent(Locale locale, Delegator delegator, String mrpId, String productId, Timestamp eventDate,
+    private static void recordMrpEvent(Locale locale, Delegator delegator, String mrpId, String runMode, String productId, Timestamp eventDate,
             String mrpEventTypeId, BigDecimal quantity, String facilityId, String eventName, boolean isLate,
             List<Object> msgResult) {
-        recordMrpEvent(locale, delegator, mrpId, productId, eventDate, mrpEventTypeId, quantity, facilityId, null,
+        recordMrpEvent(locale, delegator, mrpId, runMode, productId, eventDate, mrpEventTypeId, quantity, facilityId, null,
                 eventName, isLate, msgResult);
     }
 
@@ -841,7 +866,7 @@ public final class MrpConstrainedService {
      * As above, for an event that arrives from another facility: {@code facilityIdFrom} is recorded on it. A
      * {@link MrpRunFailure} from the write is deliberately not caught here — it stops the run (design §9.2).
      */
-    private static void recordMrpEvent(Locale locale, Delegator delegator, String mrpId, String productId, Timestamp eventDate,
+    private static void recordMrpEvent(Locale locale, Delegator delegator, String mrpId, String runMode, String productId, Timestamp eventDate,
             String mrpEventTypeId, BigDecimal quantity, String facilityId, String facilityIdFrom, String eventName,
             boolean isLate, List<Object> msgResult) {
         if (productId == null || eventDate == null || quantity == null) {
@@ -851,7 +876,7 @@ public final class MrpConstrainedService {
             InventoryEventPlannedServices.createOrUpdateMrpEvent(
                     UtilMisc.<String, Object>toMap("mrpId", mrpId, "productId", productId, "eventDate", eventDate,
                             "mrpEventTypeId", mrpEventTypeId),
-                    quantity, facilityId, facilityIdFrom, eventName, isLate, MrpServices.MODE_CONSTRAINED, delegator);
+                    quantity, facilityId, facilityIdFrom, eventName, isLate, runMode, delegator);
         } catch (GenericEntityException e) {
             Debug.logError(e, "Could not record " + mrpEventTypeId + " event for " + productId + ": " + e.getMessage(), MODULE);
             msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpConstrainedEventRecordError",
@@ -897,14 +922,14 @@ public final class MrpConstrainedService {
      * Two events per substitution, so both products' trails add up on the MRP Log - the substitute's stock drawn and
      * the component covered, each naming the other product and the parent it served - and a line in the messages.
      */
-    private static void recordSubstitutions(Locale locale, Delegator delegator, String mrpId, String facilityId,
+    private static void recordSubstitutions(Locale locale, Delegator delegator, String mrpId, String runMode, String facilityId,
             List<MrpSubstitution.Use> uses, List<Object> msgResult) {
         for (MrpSubstitution.Use use : uses) {
             MrpSubstitution.Draw draw = use.draw();
             String parent = UtilValidate.isEmpty(use.parentProductId()) ? "" : use.parentProductId();
-            recordMrpEvent(locale, delegator, mrpId, draw.substituteProductId(), use.date(), "PROP_SUBST_ISSUE",
+            recordMrpEvent(locale, delegator, mrpId, runMode, draw.substituteProductId(), use.date(), "PROP_SUBST_ISSUE",
                     draw.drawn().negate(), facilityId, use.componentProductId() + ":" + parent, false, msgResult);
-            recordMrpEvent(locale, delegator, mrpId, use.componentProductId(), use.date(), "PROP_SUBST_RECP",
+            recordMrpEvent(locale, delegator, mrpId, runMode, use.componentProductId(), use.date(), "PROP_SUBST_RECP",
                     draw.covered(), facilityId, draw.substituteProductId() + ":" + parent, false, msgResult);
             msgResult.add(UtilProperties.getMessage(RESOURCE, "ManufacturingMrpSubstituteUsed",
                     UtilMisc.toMap("facilityId", facilityId, "covered", draw.covered().stripTrailingZeros()
@@ -920,13 +945,13 @@ public final class MrpConstrainedService {
      * none was raised for it here. Dated at the run's start, the report is one row per product however many demands
      * reach it; it carries the facility and mode so the next constrained run clears it with the rest of the plan.
      */
-    private static void recordNotStocked(Delegator delegator, String mrpId, String productId, String facilityId,
+    private static void recordNotStocked(Delegator delegator, String mrpId, String runMode, String productId, String facilityId,
             Timestamp now) {
         try {
             delegator.createOrStore(delegator.makeValue("MrpEvent", UtilMisc.toMap("mrpId", mrpId,
                     "productId", productId, "eventDate", now, "mrpEventTypeId", "ERROR",
                     "eventName", MrpServices.notStockedMessage(facilityId), "facilityId", facilityId,
-                    "mrpModeEnumId", MrpServices.MODE_CONSTRAINED)));
+                    "mrpModeEnumId", runMode)));
         } catch (GenericEntityException e) {
             Debug.logError(e, "Could not report that " + productId + " is not stocked at " + facilityId, MODULE);
         }
@@ -976,14 +1001,14 @@ public final class MrpConstrainedService {
      * facility and mode, so they show among this run's messages and the next constrained run here clears them with
      * the rest of the plan.
      */
-    private static void recordUnplacedSalesOrderLines(Delegator delegator, String mrpId, String facilityId,
+    private static void recordUnplacedSalesOrderLines(Delegator delegator, String mrpId, String runMode, String facilityId,
             Timestamp now, Locale locale) {
         try {
             for (MrpOrderLines.SalesLine line : MrpOrderLines.unplacedSalesOrderLines(delegator)) {
                 delegator.createOrStore(delegator.makeValue("MrpEvent", UtilMisc.toMap("mrpId", mrpId,
                         "productId", line.productId(), "eventDate", now, "mrpEventTypeId", "ERROR",
                         "eventName", MrpOrderLines.unplacedMessage(line, locale), "facilityId", facilityId,
-                        "mrpModeEnumId", MrpServices.MODE_CONSTRAINED)));
+                        "mrpModeEnumId", runMode)));
             }
         } catch (GenericEntityException e) {
             Debug.logError(e, "Could not report the sales order lines no facility plans", MODULE);
@@ -1006,11 +1031,11 @@ public final class MrpConstrainedService {
      * contributes just the balance still to come; what has landed is already in the on-hand figure.</p>
      */
     private static void seedPurchaseOrderSupply(Locale locale, Delegator delegator, MrpMaterialLedger material,
-            String facilityId, Timestamp now, String mrpId, List<Object> msgResult) {
+            String facilityId, Timestamp now, String mrpId, String runMode, List<Object> msgResult) {
         try {
             for (FirmQuantity po : purchaseOrderReceipts(delegator, facilityId, now)) {
                 material.scheduleReceipt(po.productId(), po.quantity(), po.date());
-                recordMrpEvent(locale, delegator, mrpId, po.productId(), po.date(), "PUR_ORDER_RECP", po.quantity(),
+                recordMrpEvent(locale, delegator, mrpId, runMode, po.productId(), po.date(), "PUR_ORDER_RECP", po.quantity(),
                         facilityId, po.reference(), false, msgResult);
             }
         } catch (GenericEntityException e) {
@@ -1172,7 +1197,7 @@ public final class MrpConstrainedService {
      * moment, so its output is left out rather than credited at a date the plan cannot stand behind.</p>
      */
     private static void recordProductionRunSupply(Locale locale, Delegator delegator, MrpCapacityContext capacity,
-            String facilityId, String mrpId, List<Object> msgResult) {
+            String facilityId, String mrpId, String runMode, List<Object> msgResult) {
         for (MrpCapacityBuilder.CommittedRun run : capacity.getCommittedRuns()) {
             String productId = run.getProductId();
             if (productId == null) {
@@ -1206,7 +1231,7 @@ public final class MrpConstrainedService {
                 Debug.logVerbose("executeConstrainedMrp: open run " + run.getWorkEffortId() + " delivers "
                         + run.getRemainingQuantity() + " of " + productId + " from " + completion + startedAt, MODULE);
             }
-            recordMrpEvent(locale, delegator, mrpId, productId, completion, "MANUF_ORDER_RECP",
+            recordMrpEvent(locale, delegator, mrpId, runMode, productId, completion, "MANUF_ORDER_RECP",
                     run.getRemainingQuantity(), facilityId, run.getWorkEffortId(), false, msgResult);
         }
     }
@@ -1460,14 +1485,14 @@ public final class MrpConstrainedService {
      * overdue rather than unavailable.</p>
      */
     private static void seedProductRequirementSupply(Locale locale, Delegator delegator,
-            MrpMaterialLedger material, String facilityId, Timestamp now, String mrpId, List<Object> msgResult) {
+            MrpMaterialLedger material, String facilityId, Timestamp now, String mrpId, String runMode, List<Object> msgResult) {
         try {
             for (GenericValue requirement : approvedRequirements(delegator, "PRODUCT_REQUIREMENT", facilityId)) {
                 String productId = requirement.getString("productId");
                 BigDecimal quantity = requirement.getBigDecimal("quantity");
                 Timestamp arrival = notBeforeHorizonStart(requirement.getTimestamp("requiredByDate"), now);
                 material.scheduleReceipt(productId, quantity, arrival);
-                recordMrpEvent(locale, delegator, mrpId, productId, arrival, "PROD_REQ_RECP", quantity,
+                recordMrpEvent(locale, delegator, mrpId, runMode, productId, arrival, "PROD_REQ_RECP", quantity,
                         facilityId, requirement.getString("requirementId"), false, msgResult);
                 if (Debug.verboseOn()) {
                     Debug.logVerbose("executeConstrainedMrp: approved purchase requirement "
@@ -1487,14 +1512,14 @@ public final class MrpConstrainedService {
      * deleted by a run.
      */
     private static void seedTransferRequirementSupply(Locale locale, Delegator delegator, MrpMaterialLedger material,
-            String facilityId, Timestamp now, String mrpId, List<Object> msgResult) {
+            String facilityId, Timestamp now, String mrpId, String runMode, List<Object> msgResult) {
         try {
             for (GenericValue requirement : approvedRequirements(delegator, "TRANSFER_REQUIREMENT", facilityId)) {
                 String productId = requirement.getString("productId");
                 BigDecimal quantity = requirement.getBigDecimal("quantity");
                 Timestamp arrival = notBeforeHorizonStart(requirement.getTimestamp("requiredByDate"), now);
                 material.scheduleReceipt(productId, quantity, arrival);
-                recordMrpEvent(locale, delegator, mrpId, productId, arrival, "TRANSFER_REQ_RECP", quantity,
+                recordMrpEvent(locale, delegator, mrpId, runMode, productId, arrival, "TRANSFER_REQ_RECP", quantity,
                         facilityId, requirement.getString("facilityIdFrom"), requirement.getString("requirementId"),
                         false, msgResult);
             }
@@ -1510,7 +1535,7 @@ public final class MrpConstrainedService {
      * on-hand until the transfer completes. One row per item moved, so the quantity is the item's.
      */
     private static void seedInventoryTransfers(Locale locale, Delegator delegator, MrpMaterialLedger material,
-            MrpTransferNetwork network, String facilityId, Timestamp now, String mrpId, List<Object> msgResult) {
+            MrpTransferNetwork network, String facilityId, Timestamp now, String mrpId, String runMode, List<Object> msgResult) {
         try {
             for (GenericValue transfer : EntityQuery.use(delegator).from("InventoryTransfer").where(
                     EntityCondition.makeCondition("statusId", EntityOperator.IN,
@@ -1537,7 +1562,7 @@ public final class MrpConstrainedService {
                     }
                     receipt = notBeforeHorizonStart(receipt, now);
                     material.scheduleReceipt(productId, quantity, receipt);
-                    recordMrpEvent(locale, delegator, mrpId, productId, receipt, "INV_XFER_RECP", quantity, facilityId,
+                    recordMrpEvent(locale, delegator, mrpId, runMode, productId, receipt, "INV_XFER_RECP", quantity, facilityId,
                             transfer.getString("facilityId"), transferId, false, msgResult);
                 } else {
                     // Deducted whatever the facility's ladder says, even one that leaves INV_XFER_REQ out:
@@ -1546,7 +1571,7 @@ public final class MrpConstrainedService {
                     // stock already committed to a movement is not demand to plan.
                     Timestamp dispatch = notBeforeHorizonStart(transfer.getTimestamp("sendDate"), now);
                     material.allocate(productId, quantity);
-                    recordMrpEvent(locale, delegator, mrpId, productId, dispatch, "INV_XFER_REQ", quantity.negate(),
+                    recordMrpEvent(locale, delegator, mrpId, runMode, productId, dispatch, "INV_XFER_REQ", quantity.negate(),
                             facilityId, null, transferId, false, msgResult);
                 }
             }
@@ -1582,7 +1607,7 @@ public final class MrpConstrainedService {
      */
     private static List<GenericValue> seedInternalRequirementSupply(Locale locale, Delegator delegator,
             MrpConstrainedPlanner planner, MrpMaterialLedger material, String facilityId, Timestamp now,
-            String mrpId, List<Object> msgResult) {
+            String mrpId, String runMode, List<Object> msgResult) {
         List<GenericValue> booked = new LinkedList<>();
         try {
             for (GenericValue requirement : approvedRequirements(delegator, "INTERNAL_REQUIREMENT", facilityId)) {
@@ -1600,7 +1625,7 @@ public final class MrpConstrainedService {
                     completion = requiredBy;
                 }
                 material.scheduleReceipt(productId, quantity, completion);
-                recordMrpEvent(locale, delegator, mrpId, productId, completion, "INTERNAL_REQ_RECP", quantity,
+                recordMrpEvent(locale, delegator, mrpId, runMode, productId, completion, "INTERNAL_REQ_RECP", quantity,
                         facilityId, requirement.getString("requirementId"), false, msgResult);
                 if (Debug.verboseOn()) {
                     Debug.logVerbose("executeConstrainedMrp: approved internal requirement "
@@ -1967,8 +1992,9 @@ public final class MrpConstrainedService {
         String productId = requirement.getString("productId");
         BigDecimal quantity = requirement.getBigDecimal("quantity");
         List<GenericValue> named = EntityQuery.use(delegator).from("MrpEvent")
-                .where("facilityId", destination, "productId", productId, "mrpEventTypeId", "PROP_TRANSFER_RECP",
-                        "mrpModeEnumId", MrpServices.MODE_CONSTRAINED).queryList().stream()
+                // Whatever mode the destination planned in: the event names the one requirement it is for.
+                .where("facilityId", destination, "productId", productId, "mrpEventTypeId", "PROP_TRANSFER_RECP")
+                .queryList().stream()
                 .filter(event -> ReceiptName.split(event.getString("eventName"), requirementId) != null)
                 .collect(Collectors.toList());
         GenericValue event = named.size() == 1 ? named.get(0) : null;
@@ -1982,6 +2008,8 @@ public final class MrpConstrainedService {
             }
             return;
         }
+        // The moved receipt keeps the mode of the plan it belongs to.
+        String eventMode = event.getString("mrpModeEnumId");
         if (name.isAlone()) {
             if (compareQuantities(eventQuantity, quantity) != 0) {
                 if (Debug.verboseOn()) {
@@ -2002,7 +2030,7 @@ public final class MrpConstrainedService {
                 "mrpId", event.getString("mrpId"), "productId", productId, "eventDate", arrival,
                 "mrpEventTypeId", "PROP_TRANSFER_RECP"), quantity, destination, source,
                 "*" + requirementId + " (" + requirement.getTimestamp("requirementStartDate") + ")*", late,
-                MrpServices.MODE_CONSTRAINED, delegator);
+                eventMode, delegator);
     }
 
     /**
@@ -2286,7 +2314,7 @@ public final class MrpConstrainedService {
      */
     private static int persist(Locale locale, Delegator delegator, LocalDispatcher dispatcher, GenericValue userLogin, String facilityId,
             Timestamp requiredByDate, DemandPlan plan, List<Demand> members, long planningSequenceNum,
-            List<GenericValue> pegging, String mrpId, String mrpRuleId, String facilityGroupId, boolean simulation,
+            List<GenericValue> pegging, String mrpId, String runMode, String mrpRuleId, String facilityGroupId, boolean simulation,
             Timestamp now, Set<String> stocked, List<Object> msgResult, PhaseTimer timer) {
         int count = 0;
         Map<String, String> requirementIdByProduct = new HashMap<>();
@@ -2311,10 +2339,10 @@ public final class MrpConstrainedService {
             if (stocked.contains(so.getProductId())) {
                 timer.mark(PhaseTimer.PERSIST);
                 requirementId = createRequirement(locale, dispatcher, userLogin, facilityId,
-                        requirementFields(so, requiredByDate), mrpRuleId, facilityGroupId, simulation);
+                        requirementFields(so, requiredByDate), mrpRuleId, facilityGroupId, simulation, runMode);
                 timer.mark(PhaseTimer.REQUIREMENTS);
             } else {
-                recordNotStocked(delegator, mrpId, so.getProductId(), facilityId, now);
+                recordNotStocked(delegator, mrpId, runMode, so.getProductId(), facilityId, now);
             }
             if (requirementId != null) {
                 count++;
@@ -2342,7 +2370,7 @@ public final class MrpConstrainedService {
                     ? "*" + requirementId + " (" + startDate + ")*" : null;
             String eventType = so.isTransfer() ? "PROP_TRANSFER_RECP"
                     : (so.isManufactured() ? "PROP_MANUF_O_RECP" : "PROP_PUR_O_RECP");
-            recordMrpEvent(locale, delegator, mrpId, so.getProductId(), receiptDate, eventType,
+            recordMrpEvent(locale, delegator, mrpId, runMode, so.getProductId(), receiptDate, eventType,
                     so.getQuantity(), facilityId, so.getFacilityIdFrom(), eventName, late, msgResult);
         }
         // Demand side: what each level of this plan takes from its components, so the event trail reconciles -
@@ -2353,7 +2381,7 @@ public final class MrpConstrainedService {
             if (need.getQuantity() == null || need.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            recordMrpEvent(locale, delegator, mrpId, need.getProductId(), need.getNeededByDate(), "MRP_REQUIREMENT",
+            recordMrpEvent(locale, delegator, mrpId, runMode, need.getProductId(), need.getNeededByDate(), "MRP_REQUIREMENT",
                     need.getQuantity().negate(), facilityId, "*" + need.getParentProductId() + "*", false,
                     msgResult);
         }
@@ -2386,21 +2414,21 @@ public final class MrpConstrainedService {
      */
     private static int writeMergedRequirements(Locale locale, Delegator delegator, LocalDispatcher dispatcher,
             GenericValue userLogin, String facilityId, MrpRequirementMerges merges, List<GenericValue> pegging,
-            String mrpId, String mrpRuleId, String facilityGroupId, boolean simulation, List<Object> msgResult,
+            String mrpId, String runMode, String mrpRuleId, String facilityGroupId, boolean simulation, List<Object> msgResult,
             PhaseTimer timer) {
         int count = 0;
         Map<String, String> requirementIdByPlaceholder = new HashMap<>();
         for (MrpRequirementMerges.Merged merged : merges.requirements()) {
             timer.mark(PhaseTimer.PERSIST);
             String requirementId = createRequirement(locale, dispatcher, userLogin, facilityId, merged.fields(),
-                    mrpRuleId, facilityGroupId, simulation);
+                    mrpRuleId, facilityGroupId, simulation, runMode);
             timer.mark(PhaseTimer.REQUIREMENTS);
             requirementIdByPlaceholder.put(merged.getPlaceholderId(), requirementId);
             if (requirementId == null) {
                 continue;
             }
             count++;
-            recordMrpEvent(locale, delegator, mrpId, merged.getProductId(), merged.getRequiredByDate(),
+            recordMrpEvent(locale, delegator, mrpId, runMode, merged.getProductId(), merged.getRequiredByDate(),
                     merged.isTransfer() ? "PROP_TRANSFER_RECP" : "PROP_PUR_O_RECP", merged.getQuantity(), facilityId,
                     merged.getFacilityIdFrom(), "*" + requirementId + " (" + merged.getStartDate() + ")*",
                     merged.isLate(), msgResult);
@@ -2447,7 +2475,7 @@ public final class MrpConstrainedService {
 
     private static String createRequirement(Locale locale, LocalDispatcher dispatcher, GenericValue userLogin,
             String facilityId, Map<String, Object> fields, String mrpRuleId, String facilityGroupId,
-            boolean simulation) {
+            boolean simulation, String runMode) {
         // The run is already permitted: its requirements are written by the system user, as stock MRP's are.
         Map<String, Object> params = UtilMisc.toMap("userLogin",
                 MrpRequirementServices.systemUserLogin(dispatcher.getDelegator()));
@@ -2462,8 +2490,9 @@ public final class MrpConstrainedService {
         // Everything below goes in on the one create, rather than being read back and stored a second time: the
         // service takes every non-key Requirement field, its hooks see the same values, and a run writing thousands
         // of requirements saves two round trips on each.
-        // Mode goes on every constrained requirement (mode-scoped re-initialization depends on it).
-        params.put("mrpModeEnumId", MrpServices.MODE_CONSTRAINED);
+        // Mode goes on every requirement this engine writes - Constrained, or Unconstrained with planning rules - as
+        // the plan key reads it (mode-scoped re-initialization depends on it).
+        params.put("mrpModeEnumId", runMode);
         // So is the rule it was planned under: an approved requirement outlives the run header that recorded it, and
         // with the rule's dated settings and this row's creation time it can still be read against exactly the
         // settings that produced it.

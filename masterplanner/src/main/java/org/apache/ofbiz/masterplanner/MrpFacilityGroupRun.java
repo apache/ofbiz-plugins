@@ -96,9 +96,17 @@ public final class MrpFacilityGroupRun {
         String facilityGroupId = (String) context.get("facilityGroupId");
         String requestedMode = (String) context.get("mrpMode");
         String groupPickRuleId = (String) context.get("groupMrpRuleId");
+        // Apply planning rules reaches only the members planned Unconstrained; with the Constrained mode asked for,
+        // every member reads its rules already, and the box would say it does not.
+        boolean applyRules = "Y".equals(context.get("applyRules"));
+        if (applyRules && MrpServices.MODE_CONSTRAINED.equals(requestedMode)) {
+            return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE,
+                    "ManufacturingMrpApplyRulesOnlyUnconstrained", UtilMisc.toMap("mrpModeEnumId", requestedMode),
+                    locale));
+        }
         // A rule for the whole run, in a mode every member then plans in and none reads, could only be ignored.
         if (UtilValidate.isNotEmpty(groupPickRuleId) && UtilValidate.isNotEmpty(requestedMode)
-                && !MrpRuleInForce.modeTakesRules(requestedMode)) {
+                && !MrpRuleInForce.modeTakesRules(requestedMode, applyRules)) {
             return ServiceUtil.returnError(UtilProperties.getMessage(MRP_RESOURCE, "ManufacturingMrpRuleModeTakesNoRules",
                     UtilMisc.toMap("mrpModeEnumId", requestedMode), locale));
         }
@@ -143,11 +151,12 @@ public final class MrpFacilityGroupRun {
         }
         // Transfer planning (OFBIZ-7356): plan by level, highest first, so every in-run source is planned after
         // the destinations drawing on it; a facility with two levels stops the run here, before anything is written.
-        // Transfers are Constrained-only, and an Unconstrained cycle must not change: a cycle whose members all plan
-        // Unconstrained resolves no network and keeps the membership order, with no new reason to refuse.
+        // Transfers are planned by the Constrained engine only, which also plans every member of a run with Apply
+        // planning rules; a classic Unconstrained cycle must not change: a cycle whose members all plan classic
+        // resolves no network and keeps the membership order, with no new reason to refuse.
         MrpTransferNetwork network = null;
         List<Object> msgResult = new LinkedList<>();
-        if (anyMemberPlansConstrained(delegator, members, requestedMode)) {
+        if (applyRules || anyMemberPlansConstrained(delegator, members, requestedMode)) {
             try {
                 network = MrpTransferNetwork.forGroupRun(delegator, now, members);
             } catch (MrpRunFailure e) {
@@ -174,8 +183,9 @@ public final class MrpFacilityGroupRun {
             for (String facilityId : members) {
                 try {
                     MrpRuleInForce.SettledRule rule = MrpRuleInForce.settle(delegator,
-                            MrpServices.resolveMode(delegator, facilityId, requestedMode), facilityId, facilityGroupId,
-                            memberRuleIds.get(facilityId), groupPickRuleId);
+                            MrpServices.resolveMode(delegator, facilityId, requestedMode),
+                            appliesRules(delegator, facilityId, requestedMode, applyRules), facilityId,
+                            facilityGroupId, memberRuleIds.get(facilityId), groupPickRuleId);
                     if (rule != null) {
                         runRuleIds.put(facilityId, rule.getMrpRuleId());
                     }
@@ -223,6 +233,10 @@ public final class MrpFacilityGroupRun {
                     "userLogin", context.get("userLogin"), "locale", locale);
             if (UtilValidate.isNotEmpty(requestedMode)) {
                 memberIn.put("mrpMode", requestedMode);
+            }
+            // The box reaches only a member planned Unconstrained; one planned Constrained reads its rules anyway.
+            if (appliesRules(delegator, facilityId, requestedMode, applyRules)) {
+                memberIn.put("applyRules", "Y");
             }
             // The group goes under another name: facilityGroupId on executeMrp would start a cycle of its own. Every
             // member gets it, whatever its mode, so each requirement it proposes can be found with the group's.
@@ -326,6 +340,16 @@ public final class MrpFacilityGroupRun {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether Apply planning rules reaches this member: ticked for the run, and the member plans Unconstrained, its
+     * mode resolved exactly as its own run resolves it.
+     */
+    private static boolean appliesRules(Delegator delegator, String facilityId, String requestedMode,
+            boolean applyRules) {
+        return applyRules && !MrpServices.MODE_CONSTRAINED.equals(MrpServices.resolveMode(delegator, facilityId,
+                requestedMode));
     }
 
     /**
