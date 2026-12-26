@@ -50,6 +50,7 @@ under the License.
     <service-resource type="model" loader="main" location="servicedef/services.xml"/>
 
     <test-suite loader="main" location="testdef/masterplannersecuritytests.xml"/>
+    <test-suite loader="main" location="testdef/mrprequirementtests.xml"/>
 
     <!-- No position: every free position next to Manufacturing is taken by a stock application. -->
     <webapp name="masterplanner"
