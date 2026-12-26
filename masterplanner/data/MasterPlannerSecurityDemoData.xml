@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<entity-engine-xml>
+    <!-- The demo users of Master Planner's admin groups. Their password is the stock demo password of admin, and they
+         must change it at first login. A customer install loads no demo data, so it never carries these logins. -->
+    <Party partyId="MP_ADMIN" partyTypeId="PERSON" statusId="PARTY_ENABLED"/>
+    <Person partyId="MP_ADMIN" firstName="Master Planner" lastName="Admin"/>
+    <UserLogin userLoginId="mpadmin" partyId="MP_ADMIN" userFullName="Master Planner Admin" enabled="Y"
+            requirePasswordChange="Y" currentPassword="{SHA}47b56994cbc2b6d10aa1be30f70165adb305a41a"/>
+    <UserLoginSecurityGroup userLoginId="mpadmin" groupId="MPADMIN" fromDate="2001-01-01 12:00:00.0"/>
+
+    <Party partyId="SCP_ADMIN" partyTypeId="PERSON" statusId="PARTY_ENABLED"/>
+    <Person partyId="SCP_ADMIN" firstName="Supply Chain Planner" lastName="Admin"/>
+    <UserLogin userLoginId="scpadmin" partyId="SCP_ADMIN" userFullName="Supply Chain Planner Admin" enabled="Y"
+            requirePasswordChange="Y" currentPassword="{SHA}47b56994cbc2b6d10aa1be30f70165adb305a41a"/>
+    <UserLoginSecurityGroup userLoginId="scpadmin" groupId="SCPADMIN" fromDate="2001-01-01 12:00:00.0"/>
+
+    <!-- Stock admin keeps Master Planner: FULLADMIN is defined in stock demo data, so its grant is demo data too. -->
+    <SecurityGroupPermission fromDate="2001-05-13 12:00:00.0" groupId="FULLADMIN" permissionId="MASTERPLANNER_ADMIN"/>
+</entity-engine-xml>
