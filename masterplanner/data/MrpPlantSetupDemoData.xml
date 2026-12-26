@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<entity-engine-xml>
+    <!-- The demo plant set up for planning, the way a planner sets up a plant: the data each planning feature of
+         this plugin is shown with. What is dated from the day it is loaded, such as the sales orders, is in
+         MrpPlantSetupDatedDemoData.xml, loaded on the same reader. It builds on the demo plant of
+         MrpPlantDemoData.xml and on the transfer network of MrpTransferDemoData.xml, so it is loaded after both:
+           ./gradlew "ofbiz -l readers=mrpPlantDemo,mrpTransferDemo,mrpPlantSetupDemo" -->
+
+    <!-- The plant's planning rules. Both rank the demand types the same way; they differ in what idle
+         machine time is used for. PLNT_USE_IDLE_CAPC is the plant's default. -->
+    <MrpRule mrpRuleId="PLNT_USE_IDLE_CAPC" ruleName="Plant: use idle capacity"
+            description="Dated demand first, idle machine time filled with later demand; substitutes allowed while they keep their minimum stock"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="02" settingEnumId="MRS_IDL_CAP_USE_ENUM"
+            settingValue="MRP_CAPC_FULL" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="03" settingEnumId="MRS_ALLOW_PROD_SUBST"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="04" settingEnumId="MRS_SUBST_KEEP_MIN"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="05" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="SALES_ORDER_SHIP" sequenceNum="10" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="06" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="MANUF_ORDER_REQ" sequenceNum="20" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="07" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="INV_XFER_REQ" sequenceNum="30" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="08" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="INTERNAL_REQ_REQ" sequenceNum="40" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="09" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="TRANSFER_REQ_REQ" sequenceNum="50" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="10" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="REQUIRED_MRP" sequenceNum="60" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_USE_IDLE_CAPC" mrpRuleSettingSeqId="11" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="SALES_FORECAST" sequenceNum="70" fromDate="2024-01-01 00:00:00"/>
+
+    <MrpRule mrpRuleId="PLNT_LEAVE_CAPC_IDLE" ruleName="Plant: strict on priority, capacity may stay idle"
+            description="Dated demand first; machine time no higher-ranked demand needs is left idle rather than given to later demand"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="01" settingEnumId="MRS_DATED_DMD_FIRST"
+            settingValue="Y" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="02" settingEnumId="MRS_IDL_CAP_USE_ENUM"
+            settingValue="MRP_CAPC_NONE" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="03" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="SALES_ORDER_SHIP" sequenceNum="10" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="04" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="MANUF_ORDER_REQ" sequenceNum="20" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="05" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="INV_XFER_REQ" sequenceNum="30" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="06" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="INTERNAL_REQ_REQ" sequenceNum="40" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="07" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="TRANSFER_REQ_REQ" sequenceNum="50" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="08" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="REQUIRED_MRP" sequenceNum="60" fromDate="2024-01-01 00:00:00"/>
+    <MrpRuleSetting mrpRuleId="PLNT_LEAVE_CAPC_IDLE" mrpRuleSettingSeqId="09" settingEnumId="MRS_DMD_EVT_TYPE"
+            settingValue="SALES_FORECAST" sequenceNum="70" fromDate="2024-01-01 00:00:00"/>
+
+    <!-- The plant plans under PLNT_USE_IDLE_CAPC and has a lane of its own to store 1; each facility group
+         takes the rule of its members. -->
+    <Facility facilityId="MFG_PLANT" defaultMrpRuleId="PLNT_USE_IDLE_CAPC"/>
+    <FacilityGroup facilityGroupId="MFGX_PLANTS" defaultMrpRuleId="PLNT_USE_IDLE_CAPC"/>
+    <FacilityGroup facilityGroupId="MFGX_DCS" defaultMrpRuleId="MFGX_XFER_DC"/>
+    <FacilityGroup facilityGroupId="MFGX_STORES" defaultMrpRuleId="MFGX_XFER_STORE"/>
+    <FacilityAssoc facilityId="MFG_PLANT" facilityIdTo="MFG_STORE1" facilityAssocTypeId="BACKUP_FACILITY"
+            fromDate="2026-01-01 00:00:00"/>
+
+    <!-- A supplier for each component the plant buys that the demo plant leaves without one. -->
+    <SupplierProduct productId="DRVM52105036FAS" partyId="SUP_001" availableFromDate="2024-01-01 00:00:00"
+            supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="3" minimumOrderQuantity="0" lastPrice="5.00"
+            currencyUomId="USD" supplierProductId="DRVM52105036FAS-SUP" canDropShip="N"/>
+    <SupplierProduct productId="DRVM62105036CA" partyId="SUP_001" availableFromDate="2024-01-01 00:00:00"
+            supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="5" minimumOrderQuantity="0" lastPrice="10.00"
+            currencyUomId="USD" supplierProductId="SUP_DRVM62105036CA" canDropShip="N"/>
+    <SupplierProduct productId="DRSASOCWC2" partyId="SUP_002" availableFromDate="2024-01-01 00:00:00"
+            supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="1" minimumOrderQuantity="1" lastPrice="1.50"
+            currencyUomId="USD" supplierProductId="DRSASOCWC2_SUP" canDropShip="N"/>
+    <SupplierProduct productId="DRTGPSOSR12" partyId="SUP_003" availableFromDate="2024-01-01 00:00:00"
+            supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="2" minimumOrderQuantity="1" lastPrice="2.50"
+            currencyUomId="USD" supplierProductId="DRTGPSOSR12_SUP" canDropShip="N"/>
+
+    <!-- A second-grade veneer core can stand in for the veneer core when the core runs short. It is cheaper, comes
+         from the same supplier, and the plant keeps ten of it. The plant holds 50 and none of the veneer core, so a
+         run with substitution allowed can use the 40 above the minimum stock instead of waiting for the supplier. -->
+    <Product productId="DRVM62105036CB" productTypeId="RAW_MATERIAL" internalName="veneer maple core, second grade"
+            productName="veneer maple core, second grade" inventoryItemTypeId="NON_SERIAL_INV_ITEM"
+            isVirtual="N" isVariant="N" billOfMaterialLevel="2" inShippingBox="N"
+            lotIdFilledIn="Allowed"/>
+    <ProductPrice productId="DRVM62105036CB" productPriceTypeId="DEFAULT_PRICE" productPricePurposeId="PURCHASE"
+            currencyUomId="USD" productStoreGroupId="_NA_" fromDate="2024-01-01 00:00:00" price="4.50"/>
+    <ProductPrice productId="DRVM62105036CB" productPriceTypeId="LIST_PRICE" productPricePurposeId="PURCHASE"
+            currencyUomId="USD" productStoreGroupId="_NA_" fromDate="2024-01-01 00:00:00" price="4.50"/>
+    <SupplierProduct productId="DRVM62105036CB" partyId="SUP_001" availableFromDate="2024-01-01 00:00:00"
+            supplierPrefOrderId="10_MAIN_SUPPL" standardLeadTimeDays="5" minimumOrderQuantity="0" lastPrice="4.50"
+            currencyUomId="USD" supplierProductId="SUP_DRVM62105036CB" canDropShip="N"/>
+    <ProductFacility productId="DRVM62105036CB" facilityId="MFG_PLANT" minimumStock="10" reorderQuantity="10"
+            daysToShip="1"/>
+    <ProductAssoc productId="DRVM62105036CA" productIdTo="DRVM62105036CB" productAssocTypeId="PRODUCT_SUBSTITUTE"
+            fromDate="2024-01-01 00:00:00"/>
+    <InventoryItem inventoryItemId="MFGX9008" inventoryItemTypeId="NON_SERIAL_INV_ITEM" productId="DRVM62105036CB"
+            facilityId="MFG_PLANT" ownerPartyId="Company" currencyUomId="USD" unitCost="4.50"
+            datetimeReceived="2026-01-05 08:00:00.000"/>
+    <InventoryItemDetail inventoryItemId="MFGX9008" inventoryItemDetailSeqId="0001" effectiveDate="2026-01-05 08:00:00.000"
+            availableToPromiseDiff="50" quantityOnHandDiff="50" accountingQuantityDiff="50"/>
+
+    <!-- The roles the demo sales orders give OFBiz's demo customer, which the dated part of the setup writes. -->
+    <PartyRole partyId="DemoCustCompany" roleTypeId="SHIP_TO_CUSTOMER"/>
+    <PartyRole partyId="DemoCustCompany" roleTypeId="PLACING_CUSTOMER"/>
+    <PartyRole partyId="DemoCustCompany" roleTypeId="END_USER_CUSTOMER"/>
+</entity-engine-xml>
