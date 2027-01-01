@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<entity-engine-xml>
+    <!-- The MRP plugin's seed data: its enumerations, MRP event types and requirement statuses, and the event
+         types of the release it classifies, stored over the shipped rows with the fields the plugin adds. -->
+
+    <!-- What an MRP event is: Demand and Supply are what a run reads, Proposed Demand and Proposed Supply what it
+         writes. Demand is the demand MRP plans, so it is what a planning rule can rank. -->
+    <EnumerationType description="MRP Event Class" enumTypeId="MRP_EVENT_CLASS" hasTable="N"/>
+    <Enumeration description="Demand" enumCode="DEMAND" enumId="MRP_EVTC_DEMAND" enumTypeId="MRP_EVENT_CLASS" sequenceId="10"/>
+    <Enumeration description="Supply" enumCode="SUPPLY" enumId="MRP_EVTC_SUPPLY" enumTypeId="MRP_EVENT_CLASS" sequenceId="20"/>
+    <Enumeration description="Proposed Demand" enumCode="PROP_DEMAND" enumId="MRP_EVTC_PROP_DEMAND" enumTypeId="MRP_EVENT_CLASS" sequenceId="30"/>
+    <Enumeration description="Proposed Supply" enumCode="PROP_SUPPLY" enumId="MRP_EVTC_PROP_SUPPLY" enumTypeId="MRP_EVENT_CLASS" sequenceId="40"/>
+    <Enumeration description="Other" enumCode="OTHER" enumId="MRP_EVTC_OTHER" enumTypeId="MRP_EVENT_CLASS" sequenceId="50"/>
+
+    <MrpEventType mrpEventTypeId="REQUIRED_MRP" description="Required planning because QOH is less than minimum quantity" eventTypeName="Minimum Stock" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="INITIAL_QOH" description="Initial QOH" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="MRP_REQUIREMENT" description="Mrp requirement" mrpEventClassEnumId="MRP_EVTC_PROP_DEMAND"/>
+    <MrpEventType mrpEventTypeId="MANUF_ORDER_RECP" description="Manufacturing Order receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="MANUF_ORDER_REQ" description="Manufacturing Order requirement" eventTypeName="Production Run" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="PROP_MANUF_O_RECP" description="Proposed Manufacturing Order receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="PUR_ORDER_RECP" description="Purchase Order receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="PROD_REQ_RECP" description="Product Requirement Receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="PROP_PUR_O_RECP" description="Proposed Purchase Order receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="SALES_ORDER_SHIP" description="Sales order shipment" eventTypeName="Sales Order" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="SALES_FORECAST" description="Sales Forecast" eventTypeName="Sales Forecast" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+    <MrpEventType mrpEventTypeId="ERROR" description="Error" mrpEventClassEnumId="MRP_EVTC_OTHER"/>
+    <MrpEventType mrpEventTypeId="PROP_TRANSFER_RECP" description="Proposed Transfer receipt" mrpEventClassEnumId="MRP_EVTC_PROP_SUPPLY"/>
+
+    <TechDataCalendarWeek calendarWeekId="SHIPPING" description="8hours/days working weekdays, used for facility daysToShip calculation" mondayStartTime="08:30:00" mondayCapacity="2.88E7" tuesdayStartTime="08:30:00" tuesdayCapacity="2.88E7" wednesdayStartTime="08:30:00" wednesdayCapacity="2.88E7" thursdayStartTime="08:30:00" thursdayCapacity="2.88E7" fridayStartTime="08:30:00" fridayCapacity="2.88E7"/>
+    <TechDataCalendar calendarId="SHIPPING" description="Calendar used for facility daysToShip date calculation (working weekdays)" calendarWeekId="SHIPPING"/>
+
+    <!-- Both sides of an APPROVED internal (manufacturing) requirement, which the classic engine ignores: the
+         output it will deliver and the components it will consume, recorded by the constrained engine. -->
+    <MrpEventType mrpEventTypeId="INTERNAL_REQ_RECP" description="Approved Internal Requirement receipt" mrpEventClassEnumId="MRP_EVTC_SUPPLY"/>
+    <MrpEventType mrpEventTypeId="INTERNAL_REQ_REQ" description="Approved Internal Requirement component requirement" eventTypeName="Approved Production Run Requirement" mrpEventClassEnumId="MRP_EVTC_DEMAND"/>
+
+    <!-- MRP mode enumeration (Constrained = finite capacity, Unconstrained = infinite capacity) -->
+    <EnumerationType description="MRP Mode" enumTypeId="MRP_MODE" hasTable="N"/>
+    <Enumeration description="Constrained (Finite Capacity)" enumCode="CONSTRAINED" enumId="MRP_CONSTRAINED" enumTypeId="MRP_MODE" sequenceId="01"/>
+    <Enumeration description="Unconstrained (Infinite Capacity)" enumCode="UNCONSTRAINED" enumId="MRP_UNCONSTRAINED" enumTypeId="MRP_MODE" sequenceId="02"/>
+
+    <!-- What held a demand back at one level of its plan, recorded on the RequirementPeggingConstraint rows of its
+         RequirementPegging by a Constrained run: what limited the quantity when the demand is short, otherwise what
+         made it late. -->
+    <EnumerationType description="MRP Constraint" enumTypeId="MRP_CONSTRAINT" hasTable="N"/>
+    <Enumeration description="Capacity: the work center was booked too full to do the work before the need" enumCode="CAPACITY" enumId="MRP_CNST_CAPACITY" enumTypeId="MRP_CONSTRAINT" sequenceId="01"/>
+    <Enumeration description="Calendar: no working time at all before the need" enumCode="CALENDAR" enumId="MRP_CNST_CALENDAR" enumTypeId="MRP_CONSTRAINT" sequenceId="02"/>
+    <Enumeration description="Material: a component could not be had within the planning horizon" enumCode="MATERIAL" enumId="MRP_CNST_MATERIAL" enumTypeId="MRP_CONSTRAINT" sequenceId="03"/>
+    <Enumeration description="Lead time: the supplier's lead time brings a component in after it is needed" enumCode="LEAD_TIME" enumId="MRP_CNST_LEAD_TIME" enumTypeId="MRP_CONSTRAINT" sequenceId="04"/>
+    <Enumeration description="Production lead time: there is no time to make the level before the need, though no work center was booked or closed" enumCode="PROD_LEAD_TIME" enumId="MRP_CNST_MFG_LT" enumTypeId="MRP_CONSTRAINT" sequenceId="07"/>
+    <Enumeration description="Shipping: the days to ship leave too little time to be ready by the ship date" enumCode="SHIPPING" enumId="MRP_CNST_SHIPPING" enumTypeId="MRP_CONSTRAINT" sequenceId="05"/>
+
+
+    <FacilityCalendarType facilityCalendarTypeId="SHIPPING" description="Shipping/handling working calendar"/>
+
+</entity-engine-xml>
