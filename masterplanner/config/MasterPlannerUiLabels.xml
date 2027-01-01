@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements.  See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership.  The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+-->
+<resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="MrpMasterPlanning">
+        <value xml:lang="en">Master Planning</value>
+    </property>
+    <property key="MrpApplication">
+        <value xml:lang="en">Supply Chain Planner</value>
+    </property>
+    <property key="MrpViewPermissionError">
+        <value xml:lang="en">You do not have permission to view this page. (&quot;MASTERPLANNER_VIEW&quot; or &quot;MASTERPLANNER_ADMIN&quot; needed)</value>
+    </property>
+    <property key="MrpRequirementRemoveConfirm">
+        <value xml:lang="en">Remove the requirement ${requirementId}?</value>
+    </property>
+    <property key="ManufacturingMrpRequirementHasOrder">
+        <value xml:lang="en">The requirement ${requirementId} cannot be removed, because an order was placed for it.</value>
+    </property>
+    <property key="ManufacturingMrpRequirementNotFound">
+        <value xml:lang="en">There is no requirement ${requirementId}.</value>
+    </property>
+    <property key="ManufacturingMrpRequirementNotRemoved">
+        <value xml:lang="en">Could not remove the requirement ${requirementId}: ${errorString}</value>
+    </property>
+    <property key="ManufacturingMrpRequirementRemoved">
+        <value xml:lang="en">The requirement ${requirementId} was removed.</value>
+    </property>
+    <property key="ManufacturingMrpChooseFacilityOrGroup">
+        <value xml:lang="en">Choose a facility or a facility group to run MRP for.</value>
+    </property>
+</resource>
