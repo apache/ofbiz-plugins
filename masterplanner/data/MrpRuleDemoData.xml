@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<entity-engine-xml>
+
+    <!-- An example planning rule that restates the engine's own defaults, so applying it plans exactly as no
+         rule does. No facility takes it as its default rule, so loading it cannot move a single plan. -->
+    <MrpRule mrpRuleId="MRP_RULE_DEFAULT" ruleName="Engine defaults"
+            description="The engine's own planning parameters, written out as a rule. Pick it on Run MRP, or make it a facility's default rule, to see the settings a rule can carry; change a copy of it to plan differently."/>
+
+    <!-- The ladder, in the engine's default order. Position decides the rank, not the number. -->
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00001" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_ORDER_SHIP" sequenceNum="10"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00002" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="MANUF_ORDER_REQ" sequenceNum="20"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00003" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="INTERNAL_REQ_REQ" sequenceNum="30"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00004" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="REQUIRED_MRP" sequenceNum="50"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00005" settingEnumId="MRS_DMD_EVT_TYPE" settingValue="SALES_FORECAST" sequenceNum="60"/>
+
+    <!-- Both are also what an absent setting means; stated so the example shows every setting. -->
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00006" settingEnumId="MRS_DATED_DMD_FIRST" settingValue="Y"/>
+    <MrpRuleSetting mrpRuleId="MRP_RULE_DEFAULT" mrpRuleSettingSeqId="00007" settingEnumId="MRS_IDL_CAP_USE_ENUM" settingValue="MRP_CAPC_FULL"/>
+
+</entity-engine-xml>
