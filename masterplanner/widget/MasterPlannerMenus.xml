@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<menus xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Menu" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Menu http://ofbiz.apache.org/dtds/widget-menu.xsd">
+    <!-- The Supply Chain Planner's tabs, Planning Setup first as a plan starts from it. -->
+    <menu name="MrpAppBar" id="app-navigation" type="simple" default-menu-item-name="MasterPlanning"
+          default-selected-style="selected" menu-container-style="button-bar tab-bar"
+          selected-menuitem-context-field-name="headerItem">
+        <menu-item name="PlanningSetup" title="${uiLabelMap.MrpPlanningSetup}">
+            <link target="EditFacilityPlanning"/>
+        </menu-item>
+        <menu-item name="MasterPlanning" title="${uiLabelMap.MrpMasterPlanning}">
+            <link target="main"/>
+        </menu-item>
+    </menu>
+
+    <!-- Planning Setup: what the runs read about facilities, facility groups, their lanes and products. -->
+    <menu name="PlanningSetupTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml">
+        <menu-item name="EditFacilityPlanning" title="${uiLabelMap.MrpFacilityPlanning}">
+            <link target="EditFacilityPlanning"/>
+        </menu-item>
+        <menu-item name="EditFacilityGroupPlanning" title="${uiLabelMap.MrpFacilityGroupPlanning}">
+            <link target="EditFacilityGroupPlanning"/>
+        </menu-item>
+    </menu>
+
+    <!-- Master Planning: running MRP and its results. -->
+    <menu name="MasterPlanningTabBar" extends="CommonTabBarMenu" extends-resource="component://common/widget/CommonMenus.xml">
+        <!-- First, because a planner configures the rules a run obeys before running it. -->
+        <menu-item name="FindMrpRule" title="${uiLabelMap.ManufacturingMrpRules}">
+            <link target="FindMrpRule"/>
+        </menu-item>
+        <menu-item name="RunMrp" title="${uiLabelMap.ManufacturingRunMrp}">
+            <link target="RunMrp"/>
+        </menu-item>
+        <menu-item name="FindMrpEventPlan" title="${uiLabelMap.ManufacturingMrpLog}">
+            <link target="FindMrpEventPlan"/>
+        </menu-item>
+        <menu-item name="FindRequirements" title="${uiLabelMap.OrderRequirements}">
+            <link target="FindRequirements"/>
+        </menu-item>
+    </menu>
+</menus>
