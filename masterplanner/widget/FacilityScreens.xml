@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<!-- Copied as is from Facility (applications/product/widget/facility/FacilityScreens.xml) for Planning Setup: only
+     locations, the decorators and the menu selection fields differ, and links to Facility pages not copied go to
+     Facility itself. The list of facilities always has its search, while Facility offers one only when there are more
+     than ten. Only the screens of the Facility tabs Planning Setup shows are copied: find, edit, groups and
+     locations. -->
+<screens xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Screen" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Screen http://ofbiz.apache.org/dtds/widget-screen.xsd">
+
+    <screen name="FindFacility">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ProductFindFacilities"/>
+                <set field="tabButtonItem" value="FindFacility"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="FacilityMainDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <section>
+                            <condition>
+                                <if-service-permission service-name="masterPlannerPermissionService" main-action="VIEW"/>
+                            </condition>
+                            <widgets>
+                                <include-menu name="FacilityActionBar" location="${parameters.mainMenuLocation}"/>
+                                <decorator-screen name="FindScreenDecorator" location="component://common/widget/CommonScreens.xml">
+                                    <decorator-section name="search-options">
+                                        <include-form name="FindFacilityOptions" location="component://masterplanner/widget/FacilityForms.xml"/>
+                                    </decorator-section>
+                                    <decorator-section name="search-results">
+                                        <include-screen name="FacilitySearchResults"/>
+                                    </decorator-section>
+                                </decorator-screen>
+                            </widgets>
+                            <fail-widgets>
+                                <label style="h3">${uiLabelMap.ProductFacilityViewPermissionError}</label>
+                            </fail-widgets>
+                        </section>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+    <screen name="FacilitySearchResults">
+        <section>
+            <condition>
+                <if-service-permission service-name="masterPlannerPermissionService" main-action="VIEW"/>
+            </condition>
+            <actions>
+                <property-map resource="ProductUiLabels" map-name="uiLabelMap" global="true"/>
+                <property-map resource="CommonUiLabels" map-name="uiLabelMap" global="true"/>
+            </actions>
+            <widgets>
+                <include-grid name="FindFacility" location="component://masterplanner/widget/FacilityForms.xml"/>
+            </widgets>
+        </section>
+    </screen>
+    <screen name="EditFacility">
+        <section>
+            <actions>
+                <set field="titleProperty" value="ProductNewFacility"/>
+                <set field="tabButtonItem" value="FindFacility"/>
+                <set field="subTabButtonItem" value="EditFacility"/>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/facility/EditFacility.groovy"/>
+            </actions>
+            <widgets>
+                <section>
+                    <condition>
+                        <not><if-empty field="facility"/></not>
+                    </condition>
+                    <actions>
+                        <set field="titleProperty" value="ProductEditFacility"/>
+                    </actions>
+                    <widgets>
+                        <decorator-screen name="CommonFacilityDecorator" location="${parameters.mainDecoratorLocation}">
+                            <decorator-section name="body">
+                                <section>
+                                    <condition>
+                                        <if-service-permission service-name="masterPlannerPermissionService" main-action="VIEW"/>
+                                    </condition>
+                                    <widgets>
+                                        <section>
+                                            <condition>
+                                                <not><if-empty field="facilityId"/></not>
+                                            </condition>
+                                            <widgets>
+                                                <container style="page-title">
+                                                    <label>${uiLabelMap.ProductEditFacility} ${facility.facilityName} [${facilityId}]</label>
+                                                </container>
+                                                <platform-specific><html><html-template location="component://masterplanner/template/facility/EditFacility.ftl"/></html></platform-specific>
+                                                <!-- Not Facility's: the MRP settings the plugin adds to Facility, with their own Update. -->
+                                                <screenlet title="${uiLabelMap.MrpFacilityPlanning}">
+                                                    <include-form name="EditFacilityPlanning" location="component://masterplanner/widget/FacilityPlanningForms.xml"/>
+                                                </screenlet>
+                                            </widgets>
+                                        </section>
+                                    </widgets>
+                                    <fail-widgets>
+                                        <label style="h3">${uiLabelMap.ProductFacilityViewPermissionError}</label>
+                                    </fail-widgets>
+                                </section>
+                            </decorator-section>
+                        </decorator-screen>
+                    </widgets>
+                    <fail-widgets>
+                        <decorator-screen name="FacilityMainDecorator" location="${parameters.mainDecoratorLocation}">
+                            <decorator-section name="body">
+                                <section>
+                                    <condition>
+                                        <if-service-permission service-name="masterPlannerPermissionService" main-action="VIEW"/>
+                                    </condition>
+                                    <widgets>
+                                        <label style="h1">${uiLabelMap.ProductNewFacility}</label>
+                                        <platform-specific><html><html-template location="component://masterplanner/template/facility/EditFacility.ftl"/></html></platform-specific>
+                                    </widgets>
+                                    <fail-widgets>
+                                        <label style="h3">${uiLabelMap.ProductFacilityViewPermissionError}</label>
+                                    </fail-widgets>
+                                </section>
+                            </decorator-section>
+                        </decorator-screen>
+                    </fail-widgets>
+                </section>
+            </widgets>
+        </section>
+    </screen>
+    <screen name="FindFacilityLocation">
+        <section>
+            <actions>
+                <set field="subTabButtonItem" value="FindFacilityLocation"/>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/facility/FindFacilityLocation.groovy"/>
+                <entity-one entity-name="Facility" value-field="facility"/>
+                <property-map resource="ProductUiLabels" map-name="uiLabelMap"/>
+                <set field="title" from-field="uiLabelMap.PageTitleFindFacilityLocation"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonFacilityDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <screenlet title="${title}">
+                            <platform-specific>
+                                <html><html-template location="component://masterplanner/template/facility/FindFacilityLocation.ftl"/></html>
+                            </platform-specific>
+                        </screenlet>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+    <screen name="EditFacilityLocation">
+        <section>
+            <actions>
+                <set field="subTabButtonItem" value="FindFacilityLocation"/>
+                <script location="component://masterplanner/src/main/groovy/org/apache/ofbiz/masterplanner/facility/EditFacilityLocation.groovy"/>
+                <entity-one entity-name="Facility" value-field="facility"/>
+                <property-map resource="ProductUiLabels" map-name="uiLabelMap"/>
+                <set field="title" from-field="uiLabelMap.PageTitleNewFacilityLocation"/>
+            </actions>
+            <widgets>
+                <section>
+                    <condition>
+                        <not><if-empty field="locationSeqId"/></not>
+                    </condition>
+                    <actions>
+                        <set field="title" from-field="uiLabelMap.PageTitleEditFacilityLocation"/>
+                    </actions>
+                    <widgets/>
+                </section>
+                <decorator-screen name="CommonFacilityDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <platform-specific>
+                            <html><html-template location="component://masterplanner/template/facility/EditFacilityLocation.ftl"/></html>
+                        </platform-specific>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+
+    <screen name="EditFacilityGroups">
+        <section>
+            <actions>
+                <set field="subTabButtonItem" value="EditFacilityGroups"/>
+                <set field="facilityId" from-field="parameters.facilityId"/>
+                <set field="facilityGroupId" from-field="parameters.facilityGroupId"/>
+                <set field="orderByList[]" value="sequenceNum"/>
+                <entity-one entity-name="Facility" value-field="facility"/>
+                <get-related value-field="facility" relation-name="FacilityGroupMember" list="facilityGroupMembers" order-by-list="orderByList"/>
+                <property-map resource="ProductUiLabels" map-name="uiLabelMap"/>
+                <set field="title" from-field="uiLabelMap.PageTitleEditFacilityGroups"/>
+            </actions>
+            <widgets>
+                <decorator-screen name="CommonFacilityDecorator" location="${parameters.mainDecoratorLocation}">
+                    <decorator-section name="body">
+                        <container style="page-title">
+                            <label>${title}</label>
+                        </container>
+                        <screenlet id="add-facility-group-member" title="${uiLabelMap.ProductAddFacilityGroupMember}" collapsible="true">
+                            <include-form name="AddGroupToFacility" location="component://masterplanner/widget/FacilityForms.xml"/>
+                        </screenlet>
+                        <screenlet>
+                            <include-grid name="EditFacilityGroups" location="component://masterplanner/widget/FacilityForms.xml"/>
+                        </screenlet>
+                    </decorator-section>
+                </decorator-screen>
+            </widgets>
+        </section>
+    </screen>
+</screens>
