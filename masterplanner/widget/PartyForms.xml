@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<!-- Copied as is from Party Manager (applications/party/widget/partymgr/PartyForms.xml) for Planning Setup, with
+     only the forms of the screens copied. Find Party has no user login lookup, and its results no order links. -->
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://ofbiz.apache.org/Widget-Form" xsi:schemaLocation="http://ofbiz.apache.org/Widget-Form http://ofbiz.apache.org/dtds/widget-form.xsd">
+    <form name="LookupParty" type="single" target="findparty" focus-field-name="partyId">
+        <actions>
+            <set field="states" value="${groovy: org.apache.ofbiz.common.CommonWorkers.getStateList(delegator)}"/>
+            <!-- Here is some alternate code to get states limited to a region
+                <set field="states" value="${groovy: org.apache.ofbiz.common.CommonWorkers.getAssociatedStateList(delegator,requestParameters.CUSTOMER_COUNTRY)}"/>
+            -->
+        </actions>
+        <field name="statusId"><hidden value="PARTY_ENABLED"/></field>
+        <field name="noConditionFind"><hidden value="Y"/></field>
+        <field name="extInfo" event="onClick" action="javascript:$('#ListParty' + this.value +'_body').toggle(true);collapseFindPartyOptions('ListParty' + this.value +'_body');" title="${uiLabelMap.PartyContactInformation}">
+            <radio>
+                <option key="N" description="${uiLabelMap.CommonNone}"/>
+                <option key="P" description="${uiLabelMap.PartyPostal}"/>
+                <option key="T" description="${uiLabelMap.PartyTelecom}"/>
+                <option key="O" description="${uiLabelMap.CommonOther}"/>
+            </radio>
+        </field>
+        <field name="hideFields"><hidden value="Y"/></field>
+        <field name="partyId"><text size="15" /></field>
+        <field name="externalId"><text size="15" /></field>
+        <field name="lastName"><text size="15"/></field>
+        <field name="firstName"><text size="15"/></field>
+        <field name="groupName" title="${uiLabelMap.PartyGroupName}"><text size="15"/></field>
+        <field name="roleTypeId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="RoleType" key-field-name="roleTypeId">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="partyTypeId" title="${uiLabelMap.CommonType}">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="PartyType"/>
+            </drop-down>
+        </field>
+        <field name="idValue"><text size="15"/></field>
+        <field name="partyIdentificationTypeId">
+            <drop-down allow-empty="true">
+                <entity-options entity-name="PartyIdentificationType"/>
+            </drop-down>
+        </field>
+        <field name="address1"><text size="15"/></field>
+        <field name="address2"><text size="15"/></field>
+        <field name="city"><text size="15"/></field>
+        <field name="stateProvinceGeoId">
+            <drop-down allow-empty="true">
+                <list-options list-name="states" key-name="geoId" description="${geoName}"/>
+            </drop-down>
+        </field>
+        <field name="postalCode"><text size="6"/></field>
+        <field name="countryCode" title="${uiLabelMap.CommonCountryCode}"><text size="15"/></field>
+        <field name="areaCode" title="${uiLabelMap.PartyAreaCode}"><text size="15"/></field>
+        <field name="contactNumber" title="${uiLabelMap.PartyContactNumber}"><text size="15"/></field>
+        <field name="infoString" title="${uiLabelMap.PartyContactInformation}">
+            <text size="15"/>
+        </field>
+        <field name="partyClassificationGroupId" title="${uiLabelMap.PartyClassificationGroup}" use-when="parentTypeId == null">
+            <drop-down allow-multiple="true" size="5" allow-empty="false">
+                <entity-options entity-name="PartyClassificationGroupAndType" description="${typeDescription} - ${partyClassificationGroupId}" key-field-name="partyClassificationGroupId">
+                    <entity-order-by field-name="partyClassificationGroupId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="inventoryItemId"><text size="15"/></field>
+        <field name="serialNumber"><text size="15"/></field>
+        <field name="softIdentifier"><text size="15"/></field>
+        <field name="searchButton" widget-style="search"><submit/></field>
+        <sort-order>
+            <sort-field name="extInfo"/>
+            <sort-field name="partyId"/>
+            <sort-field name="externalId"/>
+            <sort-field name="lastName"/>
+            <sort-field name="firstName"/>
+            <sort-field name="groupName"/>
+            <sort-field name="roleTypeId"/>
+            <sort-field name="partyTypeId"/>
+            <sort-field name="partyClassificationGroupId"/>
+            <field-group title="${uiLabelMap.PartyPartyIdentification}" initially-collapsed="true">
+                <sort-field name="idValue"/>
+                <sort-field name="partyIdentificationTypeId"/>
+            </field-group>
+            <field-group title="${uiLabelMap.PartyPostal}" initially-collapsed="true" id="ListPartyP">
+                <sort-field name="address1"/>
+                <sort-field name="address2"/>
+                <sort-field name="city"/>
+                <sort-field name="stateProvinceGeoId"/>
+                <sort-field name="postalCode"/>
+            </field-group>
+            <field-group title="${uiLabelMap.PartyTelecom}" initially-collapsed="true" id="ListPartyT">
+                <sort-field name="countryCode"/>
+                <sort-field name="areaCode"/>
+                <sort-field name="contactNumber"/>
+            </field-group>
+            <field-group title="${uiLabelMap.PartyContactInformationOther}" initially-collapsed="true" id="ListPartyO">
+                <sort-field name="infoString"/>
+            </field-group>
+            <field-group title="${uiLabelMap.ProductProduct}" initially-collapsed="true">
+                <sort-field name="inventoryItemId"/>
+                <sort-field name="serialNumber"/>
+                <sort-field name="softIdentifier"/>
+            </field-group>
+            <sort-field name="searchButton"/>
+        </sort-order>
+    </form>
+    <grid name="ListParty" list-name="listIt"
+          odd-row-style="alternate-row" header-row-style="header-row-2" default-table-style="basic-table hover-bar">
+        <actions>
+            <service service-name="performFindParty" auto-field-map="parameters" result-map-list="listIt"/>
+        </actions>
+        <row-actions>
+            <entity-and entity-name="UserLogin" list="logins" use-cache="true">
+                <field-map field-name="partyId" from-field="partyId"/>
+            </entity-and>
+            <set field="userLoginSize" value="${util:size(logins)}" type="Integer"/>
+            <service service-name="getPartyMainRole" result-map="mainRole">
+                <field-map field-name="partyId" from-field="partyId"/>
+                <field-map field-name="userLogin" from-field="userLogin"/>
+            </service>
+            <entity-condition entity-name="PartyClassification" list="partyClassifications" use-cache="true">
+                <condition-expr field-name="partyId" from-field="partyId"/>
+            </entity-condition>
+            <set field="partyClassificationGroupIds" value="${groovy: partyClassifications*.partyClassificationGroupId}"/>
+            <service service-name="getPartyNameForDate" result-map="partyName"/>
+        </row-actions>
+        <field name="partyId" sort-field="true" widget-style="buttontext">
+            <hyperlink description="${partyId}" target="viewprofile">
+                <parameter param-name="partyId"/>
+            </hyperlink>
+        </field>
+        <field name="ClassificationGroup" use-when="partyClassificationGroupIds.size() > 0"><display description="${partyClassificationGroupIds}"/></field>
+        <field name="userLoginId" use-when="userLoginSize > 1"><include-grid name="ListPartyUserLogin" location="component://masterplanner/widget/PartyForms.xml"/></field>
+        <field name="userLoginId" use-when="userLoginSize == 1"><display description="${logins[0].userLoginId}"/></field>
+        <field name="userLoginId" use-when="userLoginSize == 0"><display description="(${uiLabelMap.CommonNone})"/></field>
+        <field name="externalId"><display description="${externalId}"/></field>
+        <field name="name"><display description="${groovy:org.apache.ofbiz.party.party.PartyHelper.getPartyName(delegator, partyId, true)}"/></field>
+        <field name="partyTypeId" title="${uiLabelMap.CommonType}"><display-entity entity-name="PartyType"/></field>
+        <field name="mainRole" title="${uiLabelMap.PartyMainRole}"><display description="${mainRole.description}"/></field>
+        <field name="createdDate" sort-field="true"><display type="date"/></field>
+        <field name="lastModifiedDate" sort-field="true"><display type="date"/></field>
+        <sort-order>
+             <last-field name="createdDate"/>
+             <last-field name="lastModifiedDate"/>
+        </sort-order>
+    </grid>
+    <grid name="ListPartyN" extends="ListParty"/>
+    <grid name="ListPartyI" extends="ListParty">
+        <field name="idValue" sort-field="true"><display/></field>
+        <field name="partyIdentificationTypeId" sort-field="true"><display-entity entity-name="PartyIdentificationType"/></field>
+    </grid>
+    <grid name="ListPartyP" extends="ListParty">
+        <field name="city" sort-field="true"><display description="${city}, ${stateProvinceGeoId}"/></field>
+        <field name="postalCode" sort-field="true"><display/></field>
+    </grid>
+    <grid name="ListPartyT" extends="ListParty">
+        <field name="contactNumber" title="${uiLabelMap.PartyContactNumber}" sort-field="true"><display/></field>
+    </grid>
+    <grid name="ListPartyO" extends="ListParty">
+        <field name="infoString" title="${uiLabelMap.PartyContactInformation}"><display/></field>
+    </grid>
+    <grid name="ListPartyUserLogin" list-name="logins" default-table-style="basic-table" hide-header="true">
+        <field name="userLoginId"><display/></field>
+        <field name="enabled"><display/></field>
+        <field name="disabledDateTime"><display type="date"/></field>
+    </grid>
+    <form name="EditPartyGroup" type="single" target="updatePartyGroup" default-map-name="partyGroup"
+        focus-field-name="groupName" header-row-style="header-row" default-table-style="basic-table">
+        <alt-target use-when="partyGroup==null" target="createPartyGroup"/>
+        <auto-fields-service service-name="updatePartyGroup"/>
+        <field use-when="partyGroup!=null" name="partyId" title="${uiLabelMap.PartyPartyId}"><display/></field>
+        <field use-when="partyGroup==null&amp;&amp;partyId==null" name="partyId" title="${uiLabelMap.PartyPartyId}" tooltip="${uiLabelMap.CommonIdGeneratedIfEmpty}"><text/></field>
+        <field use-when="partyGroup==null&amp;&amp;partyId!=null" name="partyId" title="${uiLabelMap.PartyPartyId}" tooltip="${uiLabelMap.CommonCannotBeFound}: [${partyId}]"><display also-hidden="false"/></field>
+        <field name="groupName" required-field="true"></field>
+        <field name="partyTypeId"><ignored/></field>
+        <field name="description" title="${uiLabelMap.CommonDescription}"><text/></field>
+        <field name="preferredCurrencyUomId">
+            <drop-down allow-empty="true" no-current-selected-key="${defaultOrganizationPartyCurrencyUomId}">
+                <entity-options key-field-name="uomId" description="${description} - ${abbreviation}" entity-name="Uom">
+                    <entity-constraint name="uomTypeId" operator="equals" value="CURRENCY_MEASURE"/>
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="statusId" use-when="partyGroup==null"><hidden/></field>
+        <field name="statusId" use-when="partyGroup!=null">
+            <drop-down allow-empty="false">
+                <entity-options entity-name="StatusItem">
+                    <entity-constraint name="statusTypeId" value="PARTY_STATUS"/>
+                    <entity-order-by field-name="sequenceId"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="submitButton" title="${uiLabelMap.CommonSave}"><submit button-type="button"/></field>
+        <field name="cancelLink" use-when="partyGroup==null" title=" " widget-style="smallSubmit">
+            <hyperlink description="${uiLabelMap.CommonCancelDone}" target="backHome" also-hidden="false"/>
+        </field>
+    </form>
+    <form name="ViewPartyGroup" type="single" default-map-name="lookupGroup">
+        <auto-fields-entity entity-name="PartyGroup" default-field-type="display"/>
+        <field name="logo" use-when="partyGroupLogoLinkUrl!=null" title="${uiLabelMap.CommonOrganizationLogo}"><image alternate="${uiLabelMap.CommonOrganizationLogo}" value="${partyGroupLogoLinkUrl}" style="cssImgStandard"/></field>
+        <field name="partyTypeId"><ignored/></field>
+        <field name="comments"><ignored/></field>
+        <field name="logoImageUrl"><ignored/></field>
+        <field name="description" title="${uiLabelMap.CommonDescription}"><display/></field>
+        <field name="preferredCurrencyUomId" title="${uiLabelMap.CommonCurrency}"><display-entity entity-name="Uom" key-field-name="uomId"/></field>
+        <field name="externalId"><display/></field>
+        <field name="statusId"><display-entity entity-name="StatusItem" key-field-name="statusId"/></field>
+        <sort-order>
+            <sort-field name="logo"/>
+            <sort-field name="partyId"/>
+            <sort-field name="groupName"/>
+            <sort-field name="groupNameLocal"/>
+            <sort-field name="officeSiteName"/>
+            <sort-field name="annualRevenue"/>
+            <sort-field name="numEmployees"/>
+            <sort-field name="tickerSymbol"/>
+            <sort-field name="description"/>
+            <sort-field name="preferredCurrencyUomId"/>
+            <sort-field name="externalId"/>
+            <sort-field name="statusId"/>
+        </sort-order>
+    </form>
+    <form name="ViewPartyGroupHistory" type="list" list-name="partyNameHistoryList"
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="was" title="${uiLabelMap.PartyHistoryWas}"><display description="${groupName}"/></field>
+        <field name="changed" title="${uiLabelMap.PartyHistoryChanged}"><display description="${changeDate}"/></field>
+    </form>
+    <form name="ViewPartyPerson" type="single" default-map-name="lookupPerson">
+        <field name="personalImage" use-when="partyContentId!=null" title="${uiLabelMap.FormFieldTitle_personalImage}"><image value="${personalImage}" style="cssImgStandard"/></field>
+        <field name="partyId"><display/></field>
+        <field name="name" title="${uiLabelMap.PartyName}"><display description="${lookupPerson.personalTitle} ${lookupPerson.firstName} ${lookupPerson.middleName} ${lookupPerson.lastName}"/></field>
+        <field name="comments" title="${uiLabelMap.PartyComments}"><display/></field>
+        <field name="externalId"><display/></field>
+        <field name="statusId"><display-entity entity-name="StatusItem" key-field-name="statusId"/></field>
+    </form>
+    <form name="ViewPartyPersonHistory" type="list" list-name="partyNameHistoryList"
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="was" title="${uiLabelMap.PartyHistoryWas}"><display description="${personalTitle} ${firstName} ${middleName} ${lastName} ${suffix}"/></field>
+        <field name="changed" title="${uiLabelMap.PartyHistoryChanged}"><display description="${changeDate}"/></field>
+    </form>
+    <form name="ListPartyIdentification" list-name="listIt" type="list"
+                 default-table-style="basic-table" target="EditPartyIdentification">
+        <actions>
+            <entity-and entity-name="PartyIdentificationAndParty" >
+                <field-map field-name="partyId" from-field="partyId"/>
+            </entity-and>
+        </actions>
+        <field name="partyIdentificationTypeId"><hidden /></field>
+        <field name="partyId"><hidden /></field>
+        <field name="partyIdentTypeDesc"><display /></field>
+        <field name="idValue"><display /></field>
+        <field name="delete">
+             <hyperlink description="${uiLabelMap.CommonDelete}" target="deletePartyIdentification">
+                 <parameter param-name="partyId"/>
+                 <parameter param-name="partyIdentificationTypeId"/>
+             </hyperlink>
+        </field>
+        <field name="submit" title="${uiLabelMap.CommonUpdate}"><submit /></field>
+    </form>
+    <form name="EditPartyIdentification" type="single" list-name="partyIdents"
+                 default-table-style="basic-table" target="createPartyIdentification" focus-field-name="idValue">
+        <alt-target use-when="partyIdentification !=null" target="updatePartyIdentification"/>
+        <field name="partyIdentificationTypeId" use-when="partyIdentification == null">
+            <drop-down>
+                <entity-options entity-name="PartyIdentificationType">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="partyIdentificationTypeId" use-when="partyIdentification != null">
+            <display-entity entity-name="PartyIdentificationType"/>
+        </field>
+        <field name="partyId"><hidden /></field>
+        <field name="idValue"><text /></field>
+        <field name="submit" title="${uiLabelMap.CommonCreate}" use-when="partyIdentification == null"><submit /></field>
+        <field name="submit" title="${uiLabelMap.CommonUpdate}" use-when="partyIdentification != null"><submit /></field>
+    </form>
+    <grid name="ViewPartyRoles" list-name="partyRoles" target="viewroles"
+        default-title-style="tableheadtext"
+        odd-row-style="alternate-row" default-table-style="basic-table hover-bar">
+        <field name="roleTypeId" title="${uiLabelMap.PartyRoleTypeId}"><display/></field>
+        <field name="description" title="${uiLabelMap.PartyRole}"><display/></field>
+        <field name="parentTypeId"><display-entity entity-name="RoleType" key-field-name="roleTypeId"/></field>
+        <field name="remove">
+            <hyperlink description="${uiLabelMap.CommonRemove}" target="deleterole">
+                <parameter param-name="partyId"/>
+                <parameter param-name="roleTypeId"/>
+            </hyperlink>
+        </field>
+    </grid>
+    <form name="AddPartyRole" type="single" title="Add a role to party" target="addrole">
+        <field name="partyId"><hidden value="${parameters.partyId}"/></field>
+        <field name="roleTypeId">
+            <drop-down allow-empty="false">
+                <entity-options entity-name="RoleType">
+                    <entity-order-by field-name="description"/>
+                </entity-options>
+            </drop-down>
+        </field>
+        <field name="add" title="${uiLabelMap.CommonAdd}"><submit/></field>
+    </form>
+</forms>
